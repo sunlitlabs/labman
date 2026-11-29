@@ -26,6 +26,21 @@ Before building any of these, use the package version (namespace `Sunlit\Foundat
 - **Health**: `php artisan foundation:doctor`. Apps add checks with `app(Doctor::class)->check(...)`.
 - **Docker**: the entrypoint sources `vendor/sunlitlabs/foundation/docker/lib.sh`. The Caddyfile and base php.ini are copied from the package.
 
+## Living on the foundation
+
+- **Don't edit managed files in the app**: this block, `.claude/skills/{sunlit-foundation,feature-tracker,shared-services}/`, or anything under `vendor/sunlitlabs/foundation`. They are overwritten on the next sync. Change the package instead, or put app rules outside this block.
+- **Customise through the seams the package offers**: `config/foundation.php` (only the keys that differ, because it deep-merges), resolvers such as `Admins::resolveUsing()` and `SetupState::completeUsing()`, your own gate or middleware alias (the app's always wins), and subclasses of the extension classes.
+- **Stay current**: merge the Dependabot "sunlitlabs/foundation" PR after the tests pass, or run `composer update sunlitlabs/foundation`. Read the package `CHANGELOG.md` for anything to adopt, such as an app copy you can now delete.
+- **`php artisan foundation:doctor`** is the first check when something is off in a fresh install or a container.
+
+## Shared first: watch for code that belongs in the foundation
+
+While building anything here, watch for code that another Sunlit app has or will need: something copied from a sibling app (Haven, Tabletop Hub, LabMan, Playmark), code with no domain nouns, or the usual infrastructure (invitations, roles and permissions, per-tenant modules, notifications and push, API/MCP tokens, audit logs, uploads, UI components, Docker, platform workarounds). Then:
+
+- If the package has it, use it. If a sibling has it, extract it to the package when it is small and in scope. Otherwise write it at a clean seam and log it as a `shared-candidate` issue on `sunlitlabs/foundation`.
+- The `shared-services` skill has the signals, the extraction steps and the issue format. Check `gh issue list -R sunlitlabs/foundation --label shared-candidate` before starting infrastructure work.
+- End every task summary with a **Shared:** line (used, extracted, logged, or "nothing new").
+
 ## Workflow
 
 - Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, and delete the branch. When a chunk is stable, merge `dev` into `main` (and `master` where it exists) and push. Do this without being asked.

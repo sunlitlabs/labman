@@ -7,7 +7,7 @@ description: Use when touching admin access, first-run setup, install-wide setti
 
 # sunlitlabs/foundation
 
-The package lives at https://github.com/sunlitlabs/foundation (public). Locally it is at `C:\Users\xtrao\Development\Laravel\foundation`. Apps require it as `sunlitlabs/foundation: ^1.0` through a `vcs` repository entry in `composer.json`.
+The package lives at https://github.com/sunlitlabs/foundation (public). Locally it is at `C:\Users\xtrao\Development\Laravel\foundation`. Apps require it as `sunlitlabs/foundation: ^1.1` through a `vcs` repository entry in `composer.json`.
 
 ## What it provides
 
@@ -37,3 +37,5 @@ When a change belongs to more than one app:
 To try an unreleased package change in an app, add a `path` repository pointing at `../foundation` above the `vcs` entry, run `composer update sunlitlabs/foundation`, and remove the entry before committing.
 
 Never copy package code into an app to tweak it. Add a hook, config key or resolver to the package instead.
+
+For spotting what *should* be shared while you build an app feature, and for logging candidates, see the `shared-services` skill.
