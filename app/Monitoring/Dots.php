@@ -46,15 +46,16 @@ final class Dots
     }
 
     /**
-     * The main address's dot under 'backend', and one 'alt:<position>' dot per alternate address.
+     * The main address's dot under 'backend', the domain's under 'name', and one 'alt:<position>' dot per alternate address.
      *
      * @param  list<array<string, mixed>>  $checks
      */
     public static function server(array $checks, string $state): array
     {
-        $groups = ['backend' => []];
+        $groups = ['backend' => [], 'name' => []];
         foreach ($checks as $c) {
-            $groups[isset($c['via']) ? 'alt:'.$c['via'] : 'backend'][] = $c;
+            $key = isset($c['via']) ? 'alt:'.$c['via'] : (str_starts_with((string) $c['label'], 'name') ? 'name' : 'backend');
+            $groups[$key][] = $c;
         }
 
         return array_map(fn ($list) => self::dot($list, $state, 'all'), $groups);

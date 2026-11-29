@@ -83,6 +83,7 @@ class HealthChecker
         $targets = [];
         $order = [];
         $alternates = [];
+        $names = [];
 
         foreach ($servers as $server) {
             foreach ($server->checkPorts() as $port) {
@@ -96,8 +97,15 @@ class HealthChecker
                 $order[$server->id] = [];
             }
 
-            // Another address of the same machine: the first port, labelled with the address's own name.
             $first = $server->checkPorts()[0] ?? null;
+
+            // Its domain name too (same port, reached by name), so a broken name shows apart from a broken machine.
+            if ($first !== null && filled($server->domain)) {
+                $targets["{$server->id}#name"] = [$server->domain, $first, 'name :'.$first];
+                $names[$server->id] = "{$server->id}#name";
+            }
+
+            // Another address of the same machine: the first port, labelled with the address's own name.
             foreach ($first === null ? [] : Alternates::of($server) as $i => $alt) {
                 $targets["{$server->id}@{$i}"] = [$alt['address'], $first, $alt['label'].' :'.$first];
                 $alternates[$server->id][$i] = "{$server->id}@{$i}";
@@ -124,11 +132,16 @@ class HealthChecker
             }
 
             $state = Verdict::server($checks);
+            $byName = isset($names[$id]) ? ($results[$names[$id]] ?? null) : null;
+            // The machine answers but its name does not: DNS or the name is the problem, as for a service.
+            if ($byName !== null && ! $byName->ok && $state === Verdict::UP) {
+                $state = Verdict::DEGRADED;
+            }
             // Only the main address decides the colour, except that a dead main address with a working one is a partial outage.
             if ($state === Verdict::DOWN && collect($alts)->contains(fn (CheckResult $c) => $c->ok)) {
                 $state = Verdict::DEGRADED;
             }
-            $outcomes[$id] = ['state' => $state, 'checks' => array_merge($checks, $alts)];
+            $outcomes[$id] = ['state' => $state, 'checks' => array_merge($checks, $byName !== null ? [$byName] : [], $alts)];
         }
 
         return $outcomes;

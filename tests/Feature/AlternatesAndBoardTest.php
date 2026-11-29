@@ -114,6 +114,36 @@ class AlternatesAndBoardTest extends TestCase
         $this->assertStringContainsString('192.0.2.20', $html);
     }
 
+    public function test_a_server_tile_has_a_status_dot_on_its_domain_and_on_its_address_like_a_service_tile(): void
+    {
+        $this->actingAs($this->admin());
+        $ok = ['ok' => true, 'ms' => 2, 'detail' => 'connected'];
+        $server = Server::create(['name' => 'Nas', 'address' => '192.0.2.20', 'domain' => 'nas.example.com']);
+        $server->forceFill(['state' => 'degraded', 'checked_at' => now(), 'checks' => [['label' => 'ssh :22'] + $ok, ['label' => 'name :22', 'ok' => false, 'ms' => null, 'detail' => 'could not resolve host']]])->save();
+
+        $this->get('/')->assertOk()
+            ->assertSee('data-dot="name" data-dot-state="down"', false)
+            ->assertSee('data-dot="backend" data-dot-state="up"', false)
+            ->assertSee('tile-ip', false);
+    }
+
+    public function test_a_server_is_checked_by_its_domain_too_and_a_broken_name_is_degraded_not_down(): void
+    {
+        $port = $this->openPort();
+        $good = Server::create(['name' => 'Good', 'address' => '127.0.0.1', 'domain' => 'localhost', 'ssh_port' => $port]);
+        $bad = Server::create(['name' => 'Bad name', 'address' => '127.0.0.1', 'domain' => 'no-such-host.invalid', 'ssh_port' => $port]);
+
+        $out = (new HealthChecker)->checkServers([$good, $bad], 2);
+
+        $this->assertSame(Verdict::UP, $out[$good->id]['state']);
+        $this->assertSame(['ssh :'.$port, 'name :'.$port], array_map(fn ($c) => $c->label, $out[$good->id]['checks']));
+        $this->assertSame(Verdict::DEGRADED, $out[$bad->id]['state']);
+        $this->assertSame('could not resolve host', $out[$bad->id]['checks'][1]->detail);
+
+        $dots = \App\Monitoring\Dots::server(array_map(fn ($c) => $c->toArray(), $out[$bad->id]['checks']), 'degraded');
+        $this->assertSame(['up', 'down'], [$dots['backend']['state'], $dots['name']['state']]);
+    }
+
     public function test_the_yaml_and_mcp_carry_further_addresses_and_families(): void
     {
         $this->actingAs($this->admin());

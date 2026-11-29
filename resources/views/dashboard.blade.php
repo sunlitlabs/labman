@@ -162,11 +162,15 @@
                                 @include('partials.icon', ['model' => $server])
                                 <div class="tile-body">
                                     <span class="tile-name">{{ $server->name }}@if ($zoneName)<span class="zone-chip zone-c{{ ($zoneOf['servers'][$server->id] ?? 0) % 8 }}">{{ $zoneName }}</span>@endif</span>
+                                    @php $nameDot = $dot['name'] ?? $unknownDot; $addrDot = $dot['backend'] ?? $unknownDot; @endphp
                                     @if ($server->domain)
-                                        <a class="tile-sub" href="http://{{ $server->domain }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->domain }}">{{ $server->domain }}</a>
+                                        <a class="tile-sub" href="http://{{ $server->domain }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->domain }}"><span class="dot" data-dot="name" data-dot-state="{{ $nameDot['state'] }}" title="{{ $nameDot['title'] }}"></span>{{ $server->domain }}</a>
+                                        <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>
+                                        <a class="tile-ip mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open the machine directly, bypassing the domain name"><span class="dot" data-dot="backend" data-dot-state="{{ $addrDot['state'] }}" title="{{ $addrDot['title'] }}"></span>{{ $server->address }}</a>
+                                    @else
+                                        <a class="tile-sub mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->address }}"><span class="dot" data-dot="backend" data-dot-state="{{ $addrDot['state'] }}" title="{{ $addrDot['title'] }}"></span>{{ $server->address }}</a>
+                                        <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>
                                     @endif
-                                    <a class="tile-sub mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->address }}"><span class="dot" data-dot="backend" data-dot-state="{{ $dot['backend']['state'] ?? 'unknown' }}" title="{{ $dot['backend']['title'] ?? 'Not checked' }}"></span>{{ $server->address }}</a>
-                                    <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>
                                     @foreach ($alts as $i => $alt)
                                         @php $ad = $dot['alt:'.$i] ?? $unknownDot; @endphp
                                         <a class="tile-alt" href="{{ $alt['domain'] ? 'http://'.$alt['domain'] : 'http://'.\App\Support\Hosts::forUrl($alt['address']) }}" target="_blank" rel="noopener noreferrer" title="{{ $alt['address'] }}"><span class="dot" data-dot="alt:{{ $i }}" data-dot-state="{{ $ad['state'] }}" title="{{ $ad['title'] }}"></span><span class="alt-label">{{ $alt['label'] }}</span> {{ $alt['domain'] ?: $alt['address'] }}</a>

@@ -474,6 +474,7 @@
     checks.forEach(function (c) {
       var l = c.label;
       if (c.via !== undefined && c.via !== null) (groups['alt:' + c.via] = groups['alt:' + c.via] || []).push(c);
+      else if (kind === 'servers' && l.indexOf('name') === 0) groups.name.push(c);
       else if (kind === 'servers' || l === 'backend' || l.indexOf('tcp') === 0) groups.backend.push(c);
       else if (l.indexOf('local') === 0 || (l === 'public' && !hasLocal)) groups.name.push(c);
       else if (l.indexOf('public') === 0) groups.public.push(c);
