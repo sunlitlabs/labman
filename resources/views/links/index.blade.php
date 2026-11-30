@@ -19,7 +19,7 @@
         @foreach ($grouped as $group => $items)
             <section class="group">
                 <h2>{{ $group !== '' ? $group : 'Ungrouped' }}</h2>
-                <div class="rows">
+                <div class="rows rows-links">
                     @foreach ($items as $link)
                         <article class="row">
                             <div class="cell name withicon">

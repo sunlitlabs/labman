@@ -100,8 +100,9 @@ h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color
   display: inline-block;
 }
 .btn:hover, button:hover { border-color: var(--accent); }
-.btn-primary, button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn-danger { color: var(--down); }
+.btn-primary, .btn.primary, button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn-primary:hover, .btn.primary:hover, button.primary:hover { filter: brightness(1.08); }
+.btn-danger, button.danger { color: var(--down); }
 .btn-link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
 button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -189,6 +190,7 @@ pre.code { background: var(--bg); border: 1px solid var(--border); border-radius
 .two-up .formcard { margin: 0; }
 @media (max-width: 860px) {
   .admin { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .adminnav { min-width: 0; max-width: 100%; }
   .adminnav { position: static; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 18px; padding-bottom: 8px; border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
   .adminnav-title { display: none; }
   .adminnav-group { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -317,13 +319,17 @@ fieldset.plain { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
 .rows { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .row {
   display: grid;
-  grid-template-columns: 110px minmax(110px, 1fr) minmax(130px, 1.1fr) minmax(190px, 1.4fr) minmax(160px, 1.5fr) 96px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px 14px;
   align-items: center;
   padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
 .row:first-child { border-top: 0; }
+.rows-svc .row { grid-auto-flow: row; grid-template-columns: 110px minmax(110px, 1fr) minmax(190px, 1.4fr) minmax(170px, 1.3fr) minmax(150px, 1.4fr) 70px; }
+.rows-dns .row { grid-template-columns: minmax(0, 2.4fr) 56px minmax(0, 1.4fr) minmax(0, 1fr); }
+.rows-links .row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 150px 56px; }
 .row.head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--bg); }
 .row.clickable { cursor: pointer; }
 .row.clickable:hover { background: var(--unknown-bg); }
@@ -354,21 +360,29 @@ table.plain th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 
 
 /* ---- tablet / phone ---- */
 @media (max-width: 860px) {
-  .row { grid-template-columns: 100px 1fr 1fr; }
+  .rows-svc .row { grid-template-columns: 100px 1fr 1fr; }
   .row.head { display: none; }
-  .row .cell.detail { grid-column: 1 / -1; }
-  .row .cell.state { grid-row: 1; }
-  .row .cell.name { grid-column: 2 / -1; grid-row: 1; }
+  .rows-svc .row .cell.detail { grid-column: 1 / -1; }
+  .rows-svc .row .cell.state { grid-row: 1; }
+  .rows-svc .row .cell.name { grid-column: 2 / -1; grid-row: 1; }
+}
+@media (max-width: 700px) {
+  .rows:not(.rows-svc) .row { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .grid2 { grid-template-columns: 1fr; }
-  .row { grid-template-columns: 1fr auto; padding: 12px; }
-  .row .cell.state { grid-column: 2; grid-row: 1; justify-self: end; }
-  .row .cell.name { grid-column: 1; grid-row: 1; }
-  .row .cell.domain, .row .cell.addr, .row .cell.detail, .row .cell.actions { grid-column: 1 / -1; }
-  .row .cell.domain.is-empty { display: none; }
+  .row { padding: 12px; }
+  .rows-svc .row { grid-template-columns: 1fr auto; }
+  .rows-svc .row .cell.state { grid-column: 2; grid-row: 1; justify-self: end; }
+  .rows-svc .row .cell.name { grid-column: 1; grid-row: 1; }
+  .rows-svc .row .cell.domain, .rows-svc .row .cell.addr, .rows-svc .row .cell.detail, .rows-svc .row .cell.actions { grid-column: 1 / -1; }
+  .rows-svc .row .cell.domain.is-empty { display: none; }
   .top-inner { gap: 6px 12px; }
-  .nav { order: 3; flex-basis: 100%; }
+  .nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -4px; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; padding: 8px 9px; }
+  .who { margin-left: auto; }
+  .who > span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   table.plain thead { display: none; }
   table.plain tr { display: block; border-top: 1px solid var(--border); padding: 8px 12px; }
   table.plain td { display: block; border: 0; padding: 2px 0; }
@@ -532,7 +546,7 @@ details.formcard > summary { cursor: pointer; font-weight: 600; }
 
 /* ---- local / public domains ---- */
 .dom { display: block; }
-.scope { margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--unknown-bg); color: var(--unknown); }
+.cell small.scope, .scope { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--unknown-bg); color: var(--unknown); }
 .scope-public { background: var(--up-bg); color: var(--up); }
 .tile-public { font-size: 0.78rem; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -604,7 +618,9 @@ a.is-busy { opacity: 0.6; pointer-events: none; cursor: progress; }
 .zone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 14px; }
 .zone-card { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .zone-card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.zone-card-head h2 { margin: 0; font-size: 1.15rem; }
+.zone-card-head h2 { margin: 0; font-size: 1.15rem; text-transform: none; letter-spacing: 0; color: var(--fg); }
+.zone-card-head h2 a { color: inherit; text-decoration: none; }
+.zone-card-head h2 a:hover { color: var(--accent); text-decoration: underline; }
 .zone-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .zone-issues { margin: 4px 0; padding-left: 1.2em; }
 .zone-issues li { margin: 4px 0; overflow-wrap: anywhere; }

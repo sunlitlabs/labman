@@ -37,6 +37,16 @@
                 <p>Create accounts, change roles, approve new sign-ups and reset passwords.</p>
             </a>
         @endif
+        @if ($admin)
+            <a class="acard" href="{{ route('zones.index') }}">
+                <h3>Zones</h3>
+                <p>Trust levels that servers belong to, each with its own proxy, domains and certificates.</p>
+            </a>
+            <a class="acard" href="{{ route('dns.index') }}">
+                <h3>DNS plan</h3>
+                <p>The DNS records your zones need, ready to copy into your resolvers.</p>
+            </a>
+        @endif
     </div>
 
     @if ($admin)
@@ -52,6 +62,14 @@
                     <span class="acard-action">{{ $card['action'] }} →</span>
                 </a>
             @endforeach
+            <a class="acard" href="{{ route('workbooks.index') }}">
+                <h3>Workbooks</h3>
+                <p>Run a Semaphore playbook on the servers you pick, with a confirmation first.</p>
+            </a>
+            <a class="acard" href="{{ route('nodes.index') }}">
+                <h3>Nodes</h3>
+                <p>Other LabMan dashboards, one per zone, that this one keeps up to date.</p>
+            </a>
             <a class="acard" href="{{ route('settings.data') }}">
                 <h3>Import and export</h3>
                 <p>Move your whole configuration as a YAML file, or load one.</p>

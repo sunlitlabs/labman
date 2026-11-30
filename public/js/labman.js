@@ -559,6 +559,7 @@
     var headline = document.getElementById('headline');
     if (headline) {
       headline.textContent = watched === 0 ? 'Nothing is being monitored yet'
+        : totals.unknown === watched ? 'Waiting for the first health check'
         : trouble === 0 ? 'All systems operational'
         : trouble === 1 ? '1 item needs attention' : trouble + ' items need attention';
     }

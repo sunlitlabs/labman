@@ -38,6 +38,17 @@ class DashboardTest extends TestCase
         $this->get(route('links.index'))->assertOk()->assertSee('Private bookmark')->assertSee('not on dashboard');
     }
 
+    public function test_the_headline_does_not_claim_all_is_well_before_anything_was_checked(): void
+    {
+        $this->actingAs($this->admin());
+        Server::create(['name' => 'Nas', 'address' => '192.0.2.20']);
+
+        $this->get('/')->assertOk()->assertSee('Waiting for the first health check')->assertDontSee('All systems operational');
+
+        Server::where('name', 'Nas')->update(['state' => 'up', 'checked_at' => now()]);
+        $this->get('/')->assertOk()->assertSee('All systems operational');
+    }
+
     public function test_a_hidden_item_does_not_count_in_the_dashboard_summary_but_is_still_monitored(): void
     {
         $this->actingAs($this->admin());

@@ -82,7 +82,7 @@
             @if ($rows->isEmpty())
                 <p class="muted">{{ $resolver === 'public' ? 'No public names yet. List a public domain on a zone to plan its records.' : 'No inside records yet. Give a zone a local domain and a proxy address, or give servers a domain.' }}</p>
             @else
-                <div class="rows">
+                <div class="rows rows-dns">
                     <div class="row head" aria-hidden="true"><div>Name</div><div>Type</div><div>Answer</div><div>Zone</div></div>
                     @foreach ($rows as $r)
                         <article class="row">

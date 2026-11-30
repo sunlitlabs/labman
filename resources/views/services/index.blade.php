@@ -19,7 +19,7 @@
         @foreach ($grouped as $group => $items)
             <section class="group">
                 <h2>{{ $group !== '' ? $group : 'Ungrouped' }}</h2>
-                <div class="rows">
+                <div class="rows rows-svc">
                     <div class="row head" aria-hidden="true">
                         <div>Status</div><div>Name</div><div>Domain</div><div>Backend</div><div>Checks</div><div></div>
                     </div>

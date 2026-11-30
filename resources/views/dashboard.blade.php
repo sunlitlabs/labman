@@ -12,7 +12,7 @@
         }
         $trouble = $totals['down'] + $totals['degraded'];
         $watched = array_sum($totals);
-        $headline = $watched === 0 ? 'Nothing is being monitored yet' : ($trouble === 0 ? 'All systems operational' : ($trouble === 1 ? '1 item needs attention' : $trouble.' items need attention'));
+        $headline = $watched === 0 ? 'Nothing is being monitored yet' : ($totals['unknown'] === $watched ? 'Waiting for the first health check' : ($trouble === 0 ? 'All systems operational' : ($trouble === 1 ? '1 item needs attention' : $trouble.' items need attention')));
         $tone = $watched === 0 || $totals['unknown'] === $watched ? 'unknown' : ($totals['down'] > 0 ? 'down' : ($totals['degraded'] > 0 ? 'degraded' : 'up'));
 
         $tabs = ['all' => ['All', array_sum($kinds)]];
