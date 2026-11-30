@@ -73,7 +73,7 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/zz-labman.ini
 # Non-root: a dedicated user owns /data (the only writable place) and the bootstrap cache.
 RUN addgroup -S -g 10001 labman \
  && adduser -S -u 10001 -G labman -h /tmp -H -s /sbin/nologin labman \
- && mkdir -p /data bootstrap/cache \
+ && mkdir -p /data/storage/framework/views /data/storage/framework/cache /data/storage/logs bootstrap/cache \
  && rm -f .env \
  && php artisan package:discover --ansi \
  && chown -R labman:labman /data bootstrap/cache \
