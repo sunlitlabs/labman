@@ -3,7 +3,7 @@
 Public, self-hostable home-lab manager (Laravel 12 + FrankenPHP). These rules come first; the shared baseline follows.
 
 - **Public repository**: placeholders only (`example.com`/`example.org`/`example.dev`, RFC 5737 addresses). Nothing about the developer's own lab: no real hostnames, IPs, domains or names, in code, tests, docs or commits.
-- **Minimal dependencies**: `laravel/framework`, `symfony/yaml` and `sunlitlabs/foundation` only. MCP, Nginx Proxy Manager, Semaphore, AdGuard and git are implemented in the app. Ask before adding a package.
+- **Minimal dependencies**: `laravel/framework`, `symfony/yaml`, `sunlitlabs/foundation`, and `laravel/mcp` + `laravel/passport` (the MCP endpoint and its OAuth sign-in). NPM, Semaphore, AdGuard and git are implemented in the app. Ask before adding a package.
 - **Tests run in Docker**: `docker build --target test -t labman-test .`, then from PowerShell in the repo `docker run --rm -v "${PWD}:/app" -w /app labman-test vendor/bin/phpunit`. Git Bash mangles `-w`. Run the app with `docker compose up -d --build`, then open http://localhost:8080.
 - **Delete rule**: LabMan deletes only what it created and recorded (managed hosts, mirrors, AdGuard rewrites), and only as a ticked, previewed item.
 - Branch: work on `feature/…` branches and fast-forward `main` once the suite passes.
@@ -20,9 +20,12 @@ Before building any of these, use the package version (namespace `Sunlit\Foundat
 - **Site admins**: `Admins` (`config('foundation.admin.column')`, or `Admins::resolveUsing()`), the `admin` gate, the `admin` route middleware (404 for non-admins), and the `HasAdminFlag` trait.
 - **First-run setup**: `SetupState` + the `foundation.setup` middleware. "Complete" is cached forever once true and never cached while false.
 - **Install-wide settings**: `SettingsStore` (key/value table, JSON or raw values, config defaults). Use it for anything an admin changes at runtime, because hosted platforms cannot rewrite `.env`.
-- **Extensions**: `Extensions\HookRegistry`, `ExtensionHooks`, `SettingDefinition` for per-tenant modules and plugins.
+- **Tenancy and extensions**: `Tenancy\PermissionRegistry` and the member/role/tenant traits for groups with roles; `Extensions\Extension` + `ExtensionManager` for per-tenant modules and plugins (enable, dependencies, default permissions, settings), with `HookRegistry`, `ExtensionHooks` and `SettingDefinition`. Single-site apps use `Extensions\SiteExtensionManager` instead (install-wide, `foundation.extension:{key}` middleware).
 - **QR codes**: `Support\QrCode::svg()`. **Registration modes**: `Registration\RegistrationMode`.
 - **Security headers**: the `foundation.headers` middleware. **Proxies**: `Foundation::trustProxies($middleware)` in `bootstrap/app.php`, reading `TRUSTED_PROXIES`.
+- **Text messages**: `Sms\Sms` (double opt-in consent, STOP/HELP, swappable providers, `SmsChannel`). Never text a number any other way. **Privacy policy / SMS terms**: `foundation.legal.routes`.
+- **Notifications and web push**: `Notifications\AppNotification` (in-app list + push, per-kind switches via `HasNotificationPreferences`), `foundation.push.routes`, `<x-foundation::push-device />`.
+- **MCP servers**: `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`.
 - **Health**: `php artisan foundation:doctor`. Apps add checks with `app(Doctor::class)->check(...)`.
 - **Docker**: the entrypoint sources `vendor/sunlitlabs/foundation/docker/lib.sh`. The Caddyfile and base php.ini are copied from the package.
 
@@ -43,7 +46,7 @@ While building anything here, watch for code that another Sunlit app has or will
 
 ## Workflow
 
-- Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, and delete the branch. When a chunk is stable, merge `dev` into `main` (and `master` where it exists) and push. Do this without being asked.
+- Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, and delete the branch. When a chunk is stable, merge `dev` into `main` and push. `main` is the only release branch; never create `master`. Do this without being asked.
 - Commit and push as the last step of every task. Commit only when the test suite passes. Never commit `.env`, keys or tokens.
 - Ask whether a new repository should live under the `sunlitlabs` organization or a personal account before running `gh repo create`.
 - Write and update documentation without being asked: README, `DEPLOYMENT.md`, `docs/ARCHITECTURE.md` and guides for module authors. Update docs in the same change as the code. This replaces the Boost rule "only create documentation files if explicitly requested".
@@ -67,7 +70,7 @@ While building anything here, watch for code that another Sunlit app has or will
 ## MCP
 
 - The Laravel Boost MCP server (`php artisan boost:mcp`) is configured in `.mcp.json` when Boost is installed. Use its docs search and tinker/database tools before guessing at APIs.
-- Apps that expose their own MCP server put it at `POST /mcp`, use bearer tokens with read and write/admin scopes, and only offer an extension's tools where that extension is enabled.
+- Apps that expose their own MCP server put it at `POST /mcp` with `Foundation::mcp()`, accept bearer tokens (Sanctum, with read and write/admin abilities) and, where people should connect from Claude, OAuth (`MCP_OAUTH=true`), and only offer an extension's tools where that extension is enabled.
 
 ## Environment (the developer's Windows machine)
 

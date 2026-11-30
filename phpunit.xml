@@ -21,6 +21,8 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="LABMAN_SETUP_TOKEN" value=""/>
+        <env name="MCP_OAUTH" value="true"/>
+        <env name="APP_URL" value="https://labman.example.com"/>
         <env name="LABMAN_GIT_ALLOW_LOCAL" value="true"/>
         <env name="LABMAN_ICONS_FETCH" value="false"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

@@ -61,6 +61,7 @@ The copy button works over plain HTTP too: `navigator.clipboard` only exists in 
 | `LABMAN_SETUP_TOKEN` | unset | If set, the setup wizard also demands this value. Use it whenever the port is reachable by anyone you do not trust. |
 | `LABMAN_TRUSTED_PROXIES` | unset | Comma separated proxy IPs/CIDRs, or `*`. |
 | `LABMAN_MCP_ENABLED` | `true` | Set to `false` to switch the `/mcp` endpoint off (it then returns 404). |
+| `MCP_OAUTH` | `false` | `true` lets Claude custom connectors sign in with OAuth (needs a public https `APP_URL`). |
 | `LABMAN_MCP_ALLOWED_ORIGINS` | unset | Comma separated browser origins allowed to call `/mcp` besides LabMan's own. Non-browser clients send no `Origin` and are unaffected. |
 | `APP_KEY` | generated | Normally leave unset: the entrypoint creates one in `/data/app.key` on first start (mode 600). Setting it overrides the file. |
 | `DB_CONNECTION` | `sqlite` | `sqlite`, `mysql` or `pgsql`. |
@@ -135,11 +136,13 @@ Messages number entries from 1 (`servers[1]: 'name' is required`) and name the e
 
 ## MCP (Model Context Protocol)
 
-LabMan is an MCP server, so an AI assistant (Claude Code, Claude Desktop, any MCP client) can do what an administrator can do in the UI. The endpoint is `POST /mcp` (Streamable HTTP, stateless, JSON responses) and is authenticated with a **bearer API token** that an admin creates under **Settings > MCP access**. The token is shown once and only its SHA-256 hash is stored.
+LabMan is an MCP server, so an AI assistant (Claude Code, Claude Desktop, any MCP client) can do what an administrator can do in the UI. The endpoint is `POST /mcp` (Streamable HTTP, JSON responses) and is authenticated with a **bearer API token** that an admin creates under **Settings > MCP access**. The token is shown once and only its SHA-256 hash is stored.
 
 ```sh
 claude mcp add --transport http labman https://labman.example.com/mcp --header "Authorization: Bearer lm_xxxxxxxx"
 ```
+
+**Claude custom connector (OAuth).** Instead of a token, Claude (claude.ai, desktop, mobile) can connect with a sign-in: set `MCP_OAUTH=true` and a public https `APP_URL`, then in Claude add a custom connector with `https://labman.example.com/mcp`. You sign in to LabMan and approve it. The connector acts as the person who approved it: it can change things only if that person is an admin, otherwise it is read-only. Approved apps are listed (and can be disconnected) at `/connected-apps`, and admins see everyone's at `/admin/connected-apps`. API tokens keep working next to it. This is `laravel/mcp` plus `laravel/passport`, wired by `sunlitlabs/foundation`; the signing keys are generated into the data volume on first start (or set `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY`). Old tokens and codes pile up in the database: run `php artisan passport:purge` now and then.
 
 Two token scopes:
 
@@ -152,7 +155,7 @@ Two token scopes:
 - Tool annotations mark what is read-only and what is destructive, so clients can ask you before deleting, replacing via import, or writing to NPM. The server instructions also tell the assistant to confirm those.
 - **Tokens cannot manage tokens**: there is deliberately no tool for it, so a leaked token cannot mint more. The other things with no tool on purpose: dismissing admin notices, the zone setup wizard (zones have their own tools) and deleting users (the UI only disables them). Everything else you can do in the admin screens has a tool: servers, services, links, settings, users, zones and mirrors, the NPM connection, sync and automatic-update switch, certificates, the DNS plan, AdGuard Home, the Ansible inventory and the Semaphore connection, runs and host list (`semaphore_get/set/clear_host_sync`, `semaphore_sync_hosts`, `semaphore_list_unknown_hosts`, `semaphore_adopt_hosts`), plus `zone_changes` for the log of what was applied to a proxy.
 - An admin token is only as strong as its owner: if the admin who created it is disabled or demoted it stops working. The "cannot demote or disable yourself / the last admin" guards apply to the token's owner.
-- Rate limited (120 calls a minute per token). Browsers' `Origin` header is checked against LabMan's own origin (DNS-rebinding protection). A signed-in browser session is **not** a credential for `/mcp`.
+- Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for `/mcp`.
 
 ## Nginx Proxy Manager
 
@@ -335,7 +338,7 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 | Access rules | `app/Support/Access.php`, middleware `screen:` and `admin`, gates `view-screen` / `admin` |
 | Setup wizard | `app/Http/Controllers/SetupController.php`, middleware `RedirectToSetup` (from sunlitlabs/foundation, configured in `config/foundation.php`) |
 | Shared validation | `app/Domain` (`ServerInput`, `ServiceInput`, `SettingsInput`, `UserAdmin`): used by the forms **and** the MCP tools |
-| MCP server | `app/Mcp` (protocol, tools), `app/Http/Controllers/McpController.php`, `routes/mcp.php`, `AuthenticateApiToken` |
+| MCP server | `app/Mcp` (`LabManServer`, the tool definitions and `ToolAdapter` that serves them through laravel/mcp), `routes/ai.php`, the `labman-token` guard (`ApiToken::userFor`) |
 | Nginx Proxy Manager | `app/Npm`: `NpmClient`, `Connection` (encrypted login), `NpmSync` (plan / fingerprint / apply) |
 | Inventory sync | `app/Inventory`: `Inventory` (INI/YAML model), `GitRepo` (git CLI, token via askpass), `InventorySync` (compare / review / apply), `RepoConfig` |
 | Semaphore | `app/Semaphore`: `SemaphoreClient`, `Connection` (encrypted token), `RunOptions` (validation) |
@@ -346,7 +349,7 @@ The image is built on **FrankenPHP** (Caddy + PHP in one binary): a single small
 
 ### Dependencies
 
-Runtime: `laravel/framework` (the application framework; its bundled HTTP client does the HTTP checks and talks to NPM) and `symfony/yaml` (reading and writing the YAML config). The MCP server is implemented in the app itself (it is a small JSON-RPC protocol), so it needs no extra package. Development only: `phpunit/phpunit` (tests) and `mockery/mockery` (needed by Laravel's console test helpers). No front-end packages, no starter kit, no admin framework.
+Runtime: `laravel/framework` (the application framework; its bundled HTTP client does the HTTP checks and talks to NPM) and `symfony/yaml` (reading and writing the YAML config). The MCP server uses `laravel/mcp` (and `laravel/passport` for the optional OAuth sign-in), through `sunlitlabs/foundation`. Development only: `phpunit/phpunit` (tests) and `mockery/mockery` (needed by Laravel's console test helpers). No front-end packages, no starter kit, no admin framework.
 
 ## Development and tests
 
@@ -357,7 +360,7 @@ docker build --target test -t labman-test .
 docker run --rm labman-test
 ```
 
-The suite (PHPUnit) covers the setup wizard and its lock-out, the four screens x three roles (including the JSON endpoint), registration modes and approval, user administration guards, YAML validation messages, health-state logic against real local endpoints (PHP's built-in server and TCP listeners: redirect = answered, `expect` ranges, degraded via a failing public name, dead hosts not blocking), input validation, and HTML escaping. For MCP it covers token authentication and scopes, the protocol (initialize, batches, errors), every tool, and the token UI. For inventory sync it uses real git repositories created per test (a bare remote that LabMan clones, commits to and pushes to) and covers parsing INI and YAML, matching, every choice, the diff, conversion to YAML, stale-review refusal and rejected pushes. For Semaphore it covers the connection, the run flow (choose, confirm, start, follow, stop), option validation and the MCP tools, against an in-memory fake Semaphore. For NPM it covers connection handling and encryption, import and push plans, apply, stale-preview refusal and the guarantee that nothing is ever deleted, against an in-memory fake NPM whose responses were recorded from a real NPM 2.17 container.
+The suite (PHPUnit) covers the setup wizard and its lock-out, the four screens x three roles (including the JSON endpoint), registration modes and approval, user administration guards, YAML validation messages, health-state logic against real local endpoints (PHP's built-in server and TCP listeners: redirect = answered, `expect` ranges, degraded via a failing public name, dead hosts not blocking), input validation, and HTML escaping. For MCP it covers token authentication and scopes, the protocol (initialize, errors), OAuth connectors, every tool, and the token UI. For inventory sync it uses real git repositories created per test (a bare remote that LabMan clones, commits to and pushes to) and covers parsing INI and YAML, matching, every choice, the diff, conversion to YAML, stale-review refusal and rejected pushes. For Semaphore it covers the connection, the run flow (choose, confirm, start, follow, stop), option validation and the MCP tools, against an in-memory fake Semaphore. For NPM it covers connection handling and encryption, import and push plans, apply, stale-preview refusal and the guarantee that nothing is ever deleted, against an in-memory fake NPM whose responses were recorded from a real NPM 2.17 container.
 
 Useful one-offs against a running container:
 

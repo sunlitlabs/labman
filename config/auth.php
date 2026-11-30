@@ -42,6 +42,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // The MCP endpoint's bearer API tokens (registered in AppServiceProvider).
+        'labman-token' => [
+            'driver' => 'labman-token',
+            'provider' => 'users',
+        ],
     ],
 
     /*

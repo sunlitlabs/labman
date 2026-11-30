@@ -10,6 +10,7 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
+    use \Laravel\Passport\HasApiTokens;
 
     public const ROLE_ADMIN = 'admin';
 

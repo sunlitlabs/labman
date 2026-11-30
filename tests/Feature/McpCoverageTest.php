@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mcp\McpServer;
+use App\Mcp\LabManServer;
 use App\Models\ApiToken;
 use App\Models\Link;
 use App\Models\ProxyLog;
@@ -34,7 +34,14 @@ class McpCoverageTest extends TestCase
 
     private function tool(string $tool, array $args = [], ?string $token = null): array
     {
-        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->assertOk()->json('result');
+        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
+
+        // The package answers a tool the caller may not use (read tokens and admin tools) as a protocol error.
+        if (isset($result['error'])) {
+            return [true, $result['error']['message']];
+        }
+
+        $result = $result['result'];
 
         return [$result['isError'], $result['structuredContent'] ?? $result['content'][0]['text']];
     }
@@ -77,7 +84,7 @@ class McpCoverageTest extends TestCase
 
     public function test_every_covered_area_has_its_tools_and_they_are_admin_scoped_unless_read_only_data(): void
     {
-        $registry = collect(McpServer::registry())->keyBy('name');
+        $registry = collect(LabManServer::registry())->keyBy('name');
 
         foreach (self::COVERAGE as $area => $tools) {
             foreach ($tools as $name) {
@@ -94,7 +101,7 @@ class McpCoverageTest extends TestCase
     public function test_every_registered_tool_belongs_to_a_covered_area(): void
     {
         $covered = array_merge(...array_values(self::COVERAGE));
-        $extra = array_diff(collect(McpServer::registry())->pluck('name')->all(), $covered);
+        $extra = array_diff(collect(LabManServer::registry())->pluck('name')->all(), $covered);
 
         $this->assertSame([], array_values($extra), 'a new tool should be listed in COVERAGE so the matrix stays honest');
     }
@@ -184,7 +191,7 @@ class McpCoverageTest extends TestCase
         [$error] = $this->tool('semaphore_set_host_sync', ['project_id' => 1, 'inventory_id' => 2]);
         $this->assertTrue($error);
 
-        $byName = collect(McpServer::registry())->keyBy('name');
+        $byName = collect(LabManServer::registry())->keyBy('name');
         $this->assertTrue($byName['semaphore_list_unknown_hosts']->readOnly);
         $this->assertFalse($byName['semaphore_sync_hosts']->readOnly);
     }

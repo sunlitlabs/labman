@@ -49,12 +49,10 @@ return [
     ],
 
     /*
-    | The MCP endpoint (POST /mcp). Tokens are created by admins under Settings.
-    | LABMAN_MCP_ALLOWED_ORIGINS: comma separated browser origins allowed in addition to our own.
+    | The MCP endpoint (POST /mcp). Tokens are created by admins under Settings. Allowed browser origins: config/mcp.php.
     */
     'mcp' => [
         'enabled' => (bool) env('LABMAN_MCP_ENABLED', true),
-        'allowed_origins' => env('LABMAN_MCP_ALLOWED_ORIGINS', ''),
     ],
 
     /*

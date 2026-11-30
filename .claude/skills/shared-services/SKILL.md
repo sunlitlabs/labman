@@ -15,8 +15,9 @@ The developer runs several Laravel apps on one baseline. Code that solves the sa
 |---|---|---|---|
 | Haven | `Laravel\haven` | `main` (work on `dev`) | multi-tenant homesteads, modules, laravel/mcp server |
 | Tabletop Hub | `Laravel\tabletop-hub` | `main` (work on `dev`) | multi-tenant campaigns, plugins, web push |
-| LabMan | `Laravel\labman` | `master` | single-site home-lab manager, own MCP server; Docker-only tests; public repo, so placeholders only |
-| Playmark | `Laravel\youtube-manager` | `main` + `master` (work on `dev`) | Filament admin, Laravel Cloud |
+| LabMan | `Laravel\labman` | `main` | single-site home-lab manager, own MCP server; Docker-only tests; public repo, so placeholders only |
+| Playmark | `Laravel\youtube-manager` | `main` (work on `dev`) | Filament admin, Laravel Cloud |
+| Printshop | `Laravel\printshop` | `main` (work on `dev`) | single-site label/receipt/document printing hub; site extensions, printer drivers, media inventory |
 | laravel-starter | `Laravel\laravel-starter` | `main` | the template new apps start from |
 
 Read a sibling's code freely to compare. Don't edit a sibling app unless the user asked, and never while another session is working in it. Extract to the package, then let each app adopt it on its own branch.

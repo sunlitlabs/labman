@@ -478,7 +478,13 @@ class NpmTest extends TestCase
         [, $token] = ApiToken::issue($this->admin, 'agent', 'admin');
         [, $readToken] = ApiToken::issue($this->admin, 'viewer', 'read');
         $call = function (string $tool, array $args = [], ?string $as = null) use ($token) {
-            $r = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($as ?? $token)])->json('result');
+            $r = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($as ?? $token)])->json();
+
+            if (isset($r['error'])) {
+                return [true, $r['error']['message']];
+            }
+
+            $r = $r['result'];
 
             return [$r['isError'], $r['structuredContent'] ?? $r['content'][0]['text']];
         };
@@ -521,7 +527,7 @@ class NpmTest extends TestCase
         // Read-scope tokens cannot use any of it.
         [$error, $text] = $call('npm_push_apply', ['items' => []], $readToken);
         $this->assertTrue($error);
-        $this->assertStringContainsString("'read' scope", $text);
+        $this->assertStringContainsString('not found', $text);
 
         [, $gone] = $call('npm_remove_connection');
         $this->assertFalse($gone['connected']);

@@ -421,7 +421,13 @@ class SemaphoreTest extends TestCase
     private function tool(string $name, array $args = [], ?string $token = null): array
     {
         $token ??= $this->adminToken();
-        $r = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json('result');
+        $r = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json();
+
+        if (isset($r['error'])) {
+            return [true, $r['error']['message']];
+        }
+
+        $r = $r['result'];
 
         return [$r['isError'], $r['structuredContent'] ?? $r['content'][0]['text']];
     }
@@ -519,7 +525,7 @@ class SemaphoreTest extends TestCase
 
         [$error, $text] = $this->tool('semaphore_run_template', ['project_id' => 1, 'template_id' => 7, 'confirm' => true], $read);
         $this->assertTrue($error);
-        $this->assertStringContainsString("'read' scope", $text);
+        $this->assertStringContainsString('not found', $text);
         $this->assertSame([], $this->sem->posts());
     }
 

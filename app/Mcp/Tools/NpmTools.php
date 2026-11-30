@@ -108,7 +108,7 @@ final class NpmTools
 
                     return self::npm(function () use ($a, $z, $ctx) {
                         $result = (new NpmSync(NpmClient::fromStored($z), $z))->applyImport(self::selection($a));
-                        ProxyLog::record($z, 'import', $result['results'], 'MCP ('.$ctx->token->name.')');
+                        ProxyLog::record($z, 'import', $result['results'], $ctx->label());
                         ZoneStatus::forget($z);
 
                         return ['zone' => $z->name] + $result + ZoneTools::hint($a, $z);
@@ -128,7 +128,7 @@ final class NpmTools
 
                     return self::npm(function () use ($a, $z, $ctx) {
                         $result = (new NpmSync(NpmClient::fromStored($z), $z))->applyPush(self::selection($a));
-                        ProxyLog::record($z, 'preview', $result['results'], 'MCP ('.$ctx->token->name.')');
+                        ProxyLog::record($z, 'preview', $result['results'], $ctx->label());
                         ZoneStatus::forget($z);
 
                         return ['zone' => $z->name] + $result + ZoneTools::hint($a, $z);

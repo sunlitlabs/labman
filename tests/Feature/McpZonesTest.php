@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mcp\McpServer;
+use App\Mcp\LabManServer;
 use App\Models\ApiToken;
 use App\Models\Mirror;
 use App\Models\ProxyLog;
@@ -50,7 +50,14 @@ class McpZonesTest extends TestCase
 
     private function tool(string $tool, array $args = [], ?string $token = null): array
     {
-        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->assertOk()->json('result');
+        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
+
+        // The package answers a tool the caller may not use (read tokens and admin tools) as a protocol error.
+        if (isset($result['error'])) {
+            return [true, $result['error']['message']];
+        }
+
+        $result = $result['result'];
 
         return [$result['isError'], $result['structuredContent'] ?? $result['content'][0]['text']];
     }
@@ -104,7 +111,7 @@ class McpZonesTest extends TestCase
             $this->assertNotContains($tool, $read);
         }
 
-        $byName = collect(McpServer::registry())->keyBy('name');
+        $byName = collect(LabManServer::registry())->keyBy('name');
         foreach (['list_zones', 'zone_for_address', 'npm_preview_all', 'npm_list_certificates', 'npm_match_certificate', 'list_mirrors', 'mirror_preview', 'dns_plan'] as $readOnly) {
             $this->assertTrue($byName[$readOnly]->readOnly, $readOnly);
         }

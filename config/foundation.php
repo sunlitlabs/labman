@@ -15,6 +15,12 @@ return [
         'cache_key' => 'labman.setup.complete',
     ],
 
+    // The MCP endpoint: LabMan's own API tokens first (guard defined in config/auth.php). With
+    // MCP_OAUTH=true, Claude custom connectors sign in with OAuth as well; they act as the admin who approved them.
+    'mcp' => [
+        'guards' => ['labman-token'],
+    ],
+
     // The UI uses no inline scripts or styles, so a strict CSP is possible. A route may
     // set a stricter policy of its own (icons do); it is never replaced.
     'headers' => [

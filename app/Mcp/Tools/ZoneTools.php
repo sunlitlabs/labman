@@ -250,7 +250,7 @@ final class ZoneTools
                         try {
                             $sync = new NpmSync(NpmClient::fromStored($z), $z);
                             $result = $mode === 'import' ? $sync->applyImport($selected) : $sync->applyPush($selected);
-                            ProxyLog::record($z, $mode === 'import' ? 'import' : 'preview', $result['results'], 'MCP ('.$ctx->token->name.')');
+                            ProxyLog::record($z, $mode === 'import' ? 'import' : 'preview', $result['results'], $ctx->label());
                             ZoneStatus::forget($z);
                             $out[] = ['zone' => $z->name] + $result;
                         } catch (NpmException $e) {

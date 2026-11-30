@@ -25,8 +25,8 @@ class AppServiceProvider extends ServiceProvider
         // May this viewer (possibly a guest) see this screen? Backed by the per-screen visibility setting.
         Gate::define('view-screen', fn (?User $user, string $screen) => Access::allows($user, $screen));
 
-        // 120 MCP calls a minute per token (or per IP for unauthenticated attempts).
-        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(120)->by(($request->bearerToken() ? 't'.substr(hash('sha256', $request->bearerToken()), 0, 16) : 'ip').'|'.$request->ip()));
+        // The MCP endpoint's guard: a bearer API token stands for its owner.
+        \Illuminate\Support\Facades\Auth::viaRequest('labman-token', fn (Request $request) => \App\Models\ApiToken::userFor($request));
 
         // May this viewer open the admin panel at all (admins, or anyone allowed to see Settings or Users)?
         Gate::define('view-admin', fn (?User $user) => \App\Support\AdminNav::canEnter($user));

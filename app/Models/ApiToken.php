@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
-class ApiToken extends Model
+class ApiToken extends Model implements \Laravel\Passport\Contracts\ScopeAuthorizable
 {
     public const SCOPE_READ = 'read';
 
@@ -19,6 +19,17 @@ class ApiToken extends Model
     protected function casts(): array
     {
         return ['last_used_at' => 'datetime'];
+    }
+
+    /** Passport-style scope check, so the owner can carry this token like an OAuth one: admin tokens may do anything, read tokens only read. */
+    public function can(string $scope): bool
+    {
+        return $this->scope === self::SCOPE_ADMIN || in_array($scope, [self::SCOPE_READ, 'mcp:use'], true);
+    }
+
+    public function cant(string $scope): bool
+    {
+        return ! $this->can($scope);
     }
 
     public function user(): BelongsTo
@@ -53,6 +64,24 @@ class ApiToken extends Model
     public static function findByPlain(string $plain): ?self
     {
         return self::query()->where('token_hash', self::hash($plain))->first();
+    }
+
+    /** The guard callback for the MCP endpoint: the owner of a usable bearer token, carrying that token. */
+    public static function userFor(\Illuminate\Http\Request $request): ?User
+    {
+        $plain = $request->bearerToken();
+        $token = $plain ? self::findByPlain($plain) : null;
+
+        if ($token === null || ! $token->isUsable()) {
+            return null;
+        }
+
+        // Keep last_used_at roughly current without a write on every call.
+        if ($token->last_used_at === null || $token->last_used_at->lt(now()->subMinute())) {
+            $token->forceFill(['last_used_at' => now()])->saveQuietly();
+        }
+
+        return $token->user->withAccessToken($token);
     }
 
     /** A token is only as strong as its owner: disabled or demoted creators kill their admin tokens. */

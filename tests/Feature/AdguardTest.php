@@ -6,7 +6,7 @@ use App\Dns\AdguardClient;
 use App\Dns\AdguardConnection;
 use App\Dns\AdguardException;
 use App\Dns\AdguardSync;
-use App\Mcp\McpServer;
+use App\Mcp\LabManServer;
 use App\Models\ApiToken;
 use App\Models\Server;
 use App\Models\Setting;
@@ -492,7 +492,7 @@ class AdguardTest extends TestCase
         $names = array_column($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer '.$readToken])->json('result.tools'), 'name');
         $this->assertSame([], array_filter($names, fn ($n) => str_starts_with($n, 'adguard_')));
 
-        $byName = collect(McpServer::registry())->keyBy('name');
+        $byName = collect(LabManServer::registry())->keyBy('name');
         $this->assertTrue($byName['adguard_preview']->readOnly);
         $this->assertFalse($byName['adguard_apply']->readOnly);
         $this->assertSame('admin', $byName['adguard_apply']->scope);
