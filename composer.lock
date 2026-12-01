@@ -4066,16 +4066,16 @@
         },
         {
             "name": "sunlitlabs/foundation",
-            "version": "v1.7.1",
+            "version": "v1.14.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sunlitlabs/foundation.git",
-                "reference": "39f1d2a73b088269b2183ca4348a4d45f71291f4"
+                "reference": "e888b68cc7f2e010b5f5e5678322f5ac12f0cf83"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/39f1d2a73b088269b2183ca4348a4d45f71291f4",
-                "reference": "39f1d2a73b088269b2183ca4348a4d45f71291f4",
+                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/e888b68cc7f2e010b5f5e5678322f5ac12f0cf83",
+                "reference": "e888b68cc7f2e010b5f5e5678322f5ac12f0cf83",
                 "shasum": ""
             },
             "require": {
@@ -4093,6 +4093,7 @@
                 "php": "^8.2"
             },
             "require-dev": {
+                "bacon/bacon-qr-code": "^3.0",
                 "laravel-notification-channels/webpush": "^10.0|^11.0|^12.0|^13.0",
                 "laravel/mcp": "^1.0",
                 "laravel/passport": "^13.0",
@@ -4143,10 +4144,10 @@
                 "oauth"
             ],
             "support": {
-                "source": "https://github.com/sunlitlabs/foundation/tree/v1.7.1",
+                "source": "https://github.com/sunlitlabs/foundation/tree/v1.14.3",
                 "issues": "https://github.com/sunlitlabs/foundation/issues"
             },
-            "time": "2026-11-30T01:12:15+00:00"
+            "time": "2026-12-01T21:35:37+00:00"
         },
         {
             "name": "symfony/clock",

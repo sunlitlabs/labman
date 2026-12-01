@@ -17,15 +17,16 @@ This app is built on **sunlitlabs/foundation**, the shared baseline for Sunlit L
 
 Before building any of these, use the package version (namespace `Sunlit\Foundation`). If it almost fits, improve the package instead of forking it in the app (see the `sunlit-foundation` skill):
 
-- **Site admins**: `Admins` (`config('foundation.admin.column')`, or `Admins::resolveUsing()`), the `admin` gate, the `admin` route middleware (404 for non-admins), and the `HasAdminFlag` trait.
-- **First-run setup**: `SetupState` + the `foundation.setup` middleware. "Complete" is cached forever once true and never cached while false.
+- **Site admins**: `Admins` (`config('foundation.admin.column')`, or `Admins::resolveUsing()`), the `admin` gate, the `admin` route middleware (404 for non-admins), the `HasAdminFlag` trait, the System pages (`foundation.admin.routes`, `/admin/system`; add app screens with `Admins::link()`) and `php artisan foundation:admin`. Grant or revoke in code with `Admins::grant()`/`revoke()`, never by setting the column. Version line: `<x-foundation::version />`.
+- **First-run setup**: `SetupState` + the `foundation.setup` middleware, and the setup page (`foundation.setup.routes`) that creates the first system admin. Apps add questions with `SetupWizard::section()` instead of writing their own wizard. "Complete" is cached forever once true and never cached while false.
+- **Package screens**: `x-foundation::card`, `page-header`, `field`, `choice`, `button` and `badge` take on the app's own `x-card`/`x-page-header`/`x-text-input`/`x-badge`. Set `--foundation-accent` in the app CSS.
 - **Install-wide settings**: `SettingsStore` (key/value table, JSON or raw values, config defaults). Use it for anything an admin changes at runtime, because hosted platforms cannot rewrite `.env`.
 - **Tenancy and extensions**: `Tenancy\PermissionRegistry` and the member/role/tenant traits for groups with roles; `Extensions\Extension` + `ExtensionManager` for per-tenant modules and plugins (enable, dependencies, default permissions, settings), with `HookRegistry`, `ExtensionHooks` and `SettingDefinition`. Single-site apps use `Extensions\SiteExtensionManager` instead (install-wide, `foundation.extension:{key}` middleware).
-- **QR codes**: `Support\QrCode::svg()`. **Registration modes**: `Registration\RegistrationMode`.
+- **Join codes and invites**: `Invitations\Concerns\HasJoinCode`, `JoinCode`, `PendingInvite`, `<x-foundation::invite-card>`. **QR codes**: `Support\QrCode::svg()`. **Registration modes**: `Registration\RegistrationMode`.
 - **Security headers**: the `foundation.headers` middleware. **Proxies**: `Foundation::trustProxies($middleware)` in `bootstrap/app.php`, reading `TRUSTED_PROXIES`.
-- **Text messages**: `Sms\Sms` (double opt-in consent, STOP/HELP, swappable providers, `SmsChannel`). Never text a number any other way. **Privacy policy / SMS terms**: `foundation.legal.routes`.
+- **Text messages**: `Sms\Sms` (double opt-in consent, STOP/HELP, swappable providers, `SmsChannel`, `onReply()` for the app's own YES/NO questions). Never text a number any other way. **Privacy policy / SMS terms**: `foundation.legal.routes`.
 - **Notifications and web push**: `Notifications\AppNotification` (in-app list + push, per-kind switches via `HasNotificationPreferences`), `foundation.push.routes`, `<x-foundation::push-device />`.
-- **MCP servers**: `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`.
+- **MCP servers**: system admins only unless `'mcp' => ['access' => 'users']`. System → AI access (`/admin/system/ai`) has the address, tokens and per-agent connection steps (`<x-foundation::mcp-connect />` to show them elsewhere). `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`. Personal tokens: `<x-foundation::access-tokens />`.
 - **Health**: `php artisan foundation:doctor`. Apps add checks with `app(Doctor::class)->check(...)`.
 - **Docker**: the entrypoint sources `vendor/sunlitlabs/foundation/docker/lib.sh`. The Caddyfile and base php.ini are copied from the package.
 
@@ -64,7 +65,7 @@ While building anything here, watch for code that another Sunlit app has or will
 
 - Mobile-first: phones are a primary device (DMs, homestead chores, couch audiobooks). Use real tap targets and no hover-only controls.
 - Tailwind with a small token set per app: one brand color and a neutral (stone/gray). Use components (`x-…`) over repeated class soup. Give empty states a next action.
-- Give the UI some character, but clarity comes first. Use page titles, plain-language labels, toasts for saved/failed, and undo where deletes are cheap.
+- Give the UI some character, but clarity comes first. Use page titles, plain-language labels, toasts for saved/failed (`<x-foundation::toasts />` + `SendsToasts` / `Toast::flash()`), and undo where deletes are cheap.
 - Check UI changes in a real browser before calling them done (headless Chrome via Playwright works on this machine). PHP tests do not catch JS errors.
 
 ## MCP
@@ -79,6 +80,7 @@ While building anything here, watch for code that another Sunlit app has or will
   - `Set-Content -Encoding utf8` writes a BOM that breaks PHP. Use the Write tool or `[IO.File]::WriteAllText` with `UTF8Encoding($false)`.
   - `>` inside `tinker --execute` becomes a redirect. Put tinker code in a scratch file instead.
   - `git commit -F -` with a here-string fails. Write the message to a file and pass `-F <path>`.
+  - `composer` is a `.bat` that goes through cmd.exe, which strips `^`: `composer require "pkg:^1.9"` saves an exact `1.9`. To pick up a foundation release, run `composer update sunlitlabs/foundation` (apps have a `^1.x` constraint). To change a constraint, edit composer.json by hand or use `~`.
 - Heredocs with apostrophes and `sed` edits that contain PHP namespaces fail silently. Use the Edit/Write tools for code.
 - Don't use the connected Chrome (Claude in Chrome) unless asked, because it is the developer's work browser. Use headless Playwright for browser checks.
 <!-- sunlitlabs/foundation:end -->

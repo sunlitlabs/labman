@@ -19,6 +19,8 @@ return [
     // MCP_OAUTH=true, Claude custom connectors sign in with OAuth as well; they act as the admin who approved them.
     'mcp' => [
         'guards' => ['labman-token'],
+        // Any signed-in user may connect; non-admins get the read-only tools only.
+        'access' => 'users',
     ],
 
     // The UI uses no inline scripts or styles, so a strict CSP is possible. A route may
