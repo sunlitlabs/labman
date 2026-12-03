@@ -77,6 +77,12 @@ final class CatalogTools
             'update_template' => Tool::int('Semaphore template id of this service\'s update workbook; needs update_project.'),
         ];
 
+        $zoneOptions = [
+            'zone' => Tool::str('Zone name or id the service names itself; empty string to follow its server\'s zone.'),
+            'certificate' => Tool::str('Its own certificate choice: auto, none, letsencrypt_http, letsencrypt_dns or existing:<NPM certificate id>.'),
+            'publish_in' => ['type' => 'array', 'description' => 'Zones to also publish in (mirrors): [{zone, upstream: auto | http | https | https_insecure | direct, names?: [host names]}]. An empty list clears it. Same as set_service_zone.', 'items' => ['type' => 'object', 'additionalProperties' => true]],
+        ];
+
         $settings = [
             'title' => Tool::str('Site title (1-60 characters).'),
             'check_interval' => Tool::num('Seconds between health-check rounds, minimum 5.'),
@@ -192,14 +198,26 @@ final class CatalogTools
                 }),
 
             new Tool('create_service', 'Add a service', 'Add a service. Give either `server` (a server name) or `address`, not both.',
-                $service, ['name'], 'admin', false, false,
-                fn (array $a) => ['service' => Present::service(Service::create(ServiceInput::validate(self::serviceInput($a)))->load('server'))]),
+                $service + $zoneOptions, ['name'], 'admin', false, false,
+                function (array $a) {
+                    $zone = array_intersect_key($a, array_flip(ZoneTools::SERVICE_ZONE_KEYS));
+                    $model = Service::create(ServiceInput::validate(self::serviceInput(array_diff_key($a, $zone))));
+                    if ($zone !== []) {
+                        $model->update(ZoneTools::serviceZoneChanges($model, $zone));
+                    }
 
-            new Tool('update_service', 'Update a service', 'Change fields of an existing service; omitted fields keep their value. Use new_name to rename. Setting server clears address and vice versa.',
-                self::IDENT + ['new_name' => Tool::str('Rename to this.')] + array_diff_key($service, ['name' => 1]),
+                    return ['service' => Present::service($model->load('server'))];
+                }),
+
+            new Tool('update_service', 'Update a service', 'Change fields of an existing service; omitted fields keep their value. Use new_name to rename. Setting server clears address and vice versa. Also sets its zone, certificate choice and publish_in (mirrors); nothing changes in a proxy until npm_push_preview and npm_push_apply.',
+                self::IDENT + ['new_name' => Tool::str('Rename to this.')] + array_diff_key($service, ['name' => 1]) + $zoneOptions,
                 [], 'admin', false, false, function (array $a) {
                     $model = self::service($a);
-                    $model->update(ServiceInput::validate(self::serviceInput(self::changes($a)), $model));
+                    $zone = array_intersect_key($a, array_flip(ZoneTools::SERVICE_ZONE_KEYS));
+                    $model->update(ServiceInput::validate(self::serviceInput(self::changes(array_diff_key($a, $zone))), $model));
+                    if ($zone !== []) {
+                        $model->update(ZoneTools::serviceZoneChanges($model, $zone));
+                    }
 
                     return ['service' => Present::service($model->fresh('server'))];
                 }),

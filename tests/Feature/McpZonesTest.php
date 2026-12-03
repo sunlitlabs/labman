@@ -254,6 +254,26 @@ class McpZonesTest extends TestCase
         $this->assertStringContainsString('certificate must be', $this->fails('set_service_zone', ['service' => 'Wiki', 'certificate' => 'sometimes']));
     }
 
+    public function test_update_and_create_service_take_the_zone_options_too(): void
+    {
+        [$internal, $external] = $this->lab();
+
+        $this->ok('update_service', ['name' => 'Wiki', 'notes' => 'hi', 'publish_in' => [['zone' => $internal->name, 'upstream' => 'auto']]]);
+        $wiki = Service::where('name', 'Wiki')->firstOrFail();
+        $this->assertSame([['zone_id' => $internal->id, 'upstream' => 'auto']], $wiki->publish_zones);
+        $this->assertSame('hi', $wiki->notes, 'the ordinary fields still change');
+
+        $this->ok('update_service', ['name' => 'Wiki', 'publish_in' => []]);
+        $this->assertNull($wiki->fresh()->publish_zones);
+
+        $this->ok('create_service', ['name' => 'Desk', 'address' => '192.0.2.77', 'zone' => 'External', 'certificate' => 'none', 'publish_in' => [['zone' => $internal->name]]]);
+        $desk = Service::where('name', 'Desk')->firstOrFail();
+        $this->assertSame([$external->id, 'none'], [$desk->zone_id, $desk->cert_mode]);
+        $this->assertSame($internal->id, $desk->publish_zones[0]['zone_id']);
+
+        $this->assertStringContainsString('There is no zone', $this->fails('update_service', ['name' => 'Wiki', 'publish_in' => [['zone' => 'Mars']]]));
+    }
+
     // ----------------------------------------------------------------- per-zone NPM tools
 
     public function test_the_npm_tools_take_a_zone_and_default_to_the_default_zone_with_a_hint(): void

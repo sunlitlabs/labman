@@ -293,7 +293,13 @@ final class NpmSync
 
         $requested = [];
 
-        foreach ($this->selectedItems($this->pushPlan(), $selected, ['create', 'update', 'delete']) as $item) {
+        $already = [];
+        $chosen = $this->selectedItems($this->pushPlan(), $selected, ['create', 'update', 'delete'], $already);
+        foreach ($already as $item) {
+            $results[] = ['title' => $item['title'], 'outcome' => 'applied', 'message' => 'Already up to date: it was applied since the preview (for example by automatic updates), so nothing more was needed.'];
+        }
+
+        foreach ($chosen as $item) {
             try {
                 $data = $item['data'];
                 $note = '';
@@ -491,13 +497,21 @@ final class NpmSync
      *
      * @throws NpmException
      */
-    private function selectedItems(array $plan, array $selected, array $actions): array
+    private function selectedItems(array $plan, array $selected, array $actions, ?array &$already = null): array
     {
         $chosen = [];
         $byKey = collect($plan)->keyBy('key');
 
         foreach ($selected as $key => $fingerprint) {
             $item = $byKey->get($key);
+
+            // Something else (automatic updates, another apply) already made it so since the preview: nothing is left
+            // to do, which is what was asked for, so that is not a reason to refuse the rest.
+            if ($already !== null && $item !== null && $item['action'] === 'unchanged' && empty($item['errors'])) {
+                $already[] = $item;
+
+                continue;
+            }
 
             if ($item === null || ! in_array($item['action'], $actions, true) || ! hash_equals($item['fingerprint'], (string) $fingerprint)) {
                 throw new NpmException("'{$key}' changed since the preview was shown (in LabMan or in NPM), so nothing was applied. Run the preview again.");

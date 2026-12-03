@@ -314,6 +314,28 @@ class CertificatesTest extends TestCase
         $this->assertSame(101, collect($this->npm->hosts)->first()['certificate_id']);
     }
 
+    public function test_an_item_already_done_since_the_preview_is_not_a_reason_to_refuse_the_apply(): void
+    {
+        $this->cert(1, ['*.home.example.com']);
+        $wiki = $this->service('Wiki');
+        $blog = $this->service('Blog');
+
+        $plan = $this->sync()->pushPlan();
+        $picked = $this->pick($plan);
+        $this->assertCount(2, $picked);
+
+        // Automatic updates create Wiki's host between the preview and the apply.
+        \App\Npm\NpmAuto::run([$wiki->id], [], $this->zone);
+        $this->assertCount(1, $this->npm->hosts);
+
+        $result = $this->sync()->applyPush($picked);
+
+        $this->assertSame(1, $result['applied'], 'Blog is still created');
+        $this->assertCount(2, $this->npm->hosts);
+        $this->assertSame([], array_filter($result['results'], fn ($r) => $r['outcome'] === 'failed'));
+        $this->assertStringContainsString('Already up to date', collect($result['results'])->first(fn ($r) => str_contains($r['title'], 'wiki'))['message']);
+    }
+
     public function test_a_certificate_that_cannot_be_requested_fails_that_item_and_writes_no_host(): void
     {
         $this->policy(['strategy' => 'letsencrypt_http', 'letsencrypt_email' => 'admin@example.com']);

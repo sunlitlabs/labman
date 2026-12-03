@@ -41,6 +41,57 @@ final class ZoneTools
         return ['zone' => Tool::str('The zone (name or id) whose proxy this is about. Leave out for the default zone.')];
     }
 
+    /** The arguments that set a service's zone options (also accepted by create_service and update_service). */
+    public const SERVICE_ZONE_KEYS = ['zone', 'certificate', 'publish_in'];
+
+    /**
+     * The columns that a service's zone, certificate and publish_in arguments set. Only what is present is returned.
+     *
+     * @param  array<string, mixed>  $a
+     * @return array<string, mixed>
+     *
+     * @throws ToolException
+     */
+    public static function serviceZoneChanges(Service $service, array $a): array
+    {
+        $changes = [];
+
+        if (array_key_exists('zone', $a)) {
+            $changes['zone_id'] = ($a['zone'] === null || $a['zone'] === '') ? null : self::zone(['zone' => $a['zone']])->id;
+        }
+        if (array_key_exists('certificate', $a)) {
+            $mode = $a['certificate'] === 'auto' || $a['certificate'] === '' ? null : (string) $a['certificate'];
+            if ($mode !== null && ! preg_match('/^(none|letsencrypt_http|letsencrypt_dns|existing:[1-9][0-9]*)$/', $mode)) {
+                throw new ToolException('certificate must be auto, none, letsencrypt_http, letsencrypt_dns or existing:<NPM certificate id>.');
+            }
+            $changes['cert_mode'] = $mode;
+        }
+        if (array_key_exists('publish_in', $a)) {
+            $refs = [];
+            foreach ((array) $a['publish_in'] as $ref) {
+                $z = self::zone(['zone' => is_array($ref) ? ($ref['zone'] ?? null) : $ref]);
+                $up = is_array($ref) ? ($ref['upstream'] ?? 'auto') : 'auto';
+                if (! in_array($up, Mirrors::UPSTREAMS, true)) {
+                    throw new ToolException('upstream must be one of: '.implode(', ', Mirrors::UPSTREAMS).'.');
+                }
+                $names = [];
+                foreach (is_array($ref) ? (array) ($ref['names'] ?? []) : [] as $n) {
+                    if (! is_string($n) || ! \App\Support\Hosts::isHostname(trim($n))) {
+                        throw new ToolException('names must be host names.');
+                    }
+                    if (! in_array(mb_strtolower(trim($n)), Mirrors::namesOf($service), true)) {
+                        throw new ToolException("'{$n}' is not a name of {$service->name}. Its names: ".(implode(', ', Mirrors::namesOf($service)) ?: 'none (give it a domain first)').'.');
+                    }
+                    $names[] = $n;
+                }
+                $refs[] = ['zone_id' => $z->id, 'upstream' => $up, 'names' => $names];
+            }
+            $changes['publish_zones'] = Mirrors::refs($refs) ?: null;
+        }
+
+        return $changes;
+    }
+
     /**
      * The zone an NPM or zone tool is about: the one named, else the default zone.
      *
@@ -149,41 +200,7 @@ final class ZoneTools
                 function (array $a) {
                     $service = ctype_digit((string) $a['service']) ? Service::find((int) $a['service']) : Service::query()->where('name', $a['service'])->first();
                     $service ?? throw new ToolException("There is no service '{$a['service']}'. Use list_services.");
-                    $changes = [];
-
-                    if (array_key_exists('zone', $a)) {
-                        $changes['zone_id'] = ($a['zone'] === null || $a['zone'] === '') ? null : self::zone(['zone' => $a['zone']])->id;
-                    }
-                    if (array_key_exists('certificate', $a)) {
-                        $mode = $a['certificate'] === 'auto' || $a['certificate'] === '' ? null : (string) $a['certificate'];
-                        if ($mode !== null && ! preg_match('/^(none|letsencrypt_http|letsencrypt_dns|existing:[1-9][0-9]*)$/', $mode)) {
-                            throw new ToolException('certificate must be auto, none, letsencrypt_http, letsencrypt_dns or existing:<NPM certificate id>.');
-                        }
-                        $changes['cert_mode'] = $mode;
-                    }
-                    if (array_key_exists('publish_in', $a)) {
-                        $refs = [];
-                        foreach ((array) $a['publish_in'] as $ref) {
-                            $z = self::zone(['zone' => is_array($ref) ? ($ref['zone'] ?? null) : $ref]);
-                            $up = is_array($ref) ? ($ref['upstream'] ?? 'auto') : 'auto';
-                            if (! in_array($up, Mirrors::UPSTREAMS, true)) {
-                                throw new ToolException('upstream must be one of: '.implode(', ', Mirrors::UPSTREAMS).'.');
-                            }
-                            $names = [];
-                            foreach (is_array($ref) ? (array) ($ref['names'] ?? []) : [] as $n) {
-                                if (! is_string($n) || ! \App\Support\Hosts::isHostname(trim($n))) {
-                                    throw new ToolException('names must be host names.');
-                                }
-                                if (! in_array(mb_strtolower(trim($n)), Mirrors::namesOf($service), true)) {
-                                    throw new ToolException("'{$n}' is not a name of {$service->name}. Its names: ".(implode(', ', Mirrors::namesOf($service)) ?: 'none (give it a domain first)').'.');
-                                }
-                                $names[] = $n;
-                            }
-                            $refs[] = ['zone_id' => $z->id, 'upstream' => $up, 'names' => $names];
-                        }
-                        $changes['publish_zones'] = Mirrors::refs($refs) ?: null;
-                    }
-                    $service->update($changes);
+                    $service->update(self::serviceZoneChanges($service, $a));
                     $service = $service->fresh();
 
                     return ['service' => $service->name, 'zone' => Zones::of($service)?->name, 'zone_set_on_service' => $service->zone_id !== null, 'certificate' => $service->cert_mode ?? 'auto',
