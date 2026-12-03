@@ -380,6 +380,17 @@ final class NpmSync
         if ($host === null) {
             // The certificate: one that already covers the name, else what the zone's policy asks for.
             $decision = $this->decide($service, $domain, $scope, $auto);
+
+            // Automatic updates may not request a certificate. A host created now would have no SSL (browsers then fail
+            // with ERR_SSL_UNRECOGNIZED_NAME_ALERT) and would also change under a preview that still lists it as new. So
+            // leave it for the preview, which creates it and gets its certificate in one step.
+            if ($auto && ! empty($decision['awaits_request'])) {
+                return $this->finish($base + ['action' => 'skip'], [
+                    "No proxy host was created for {$domain} automatically: no certificate is assigned yet, and a host without one would break HTTPS. Preview and apply the push to create it with its certificate.",
+                    ...$decision['warnings'],
+                ]);
+            }
+
             $cert = $decision['mode'] === 'use' ? (int) $decision['certificate_id'] : 0;
             $request = $decision['mode'] === 'request' ? $this->requestData($decision, true) : null;
             $payload = $desired + [

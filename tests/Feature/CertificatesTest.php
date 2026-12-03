@@ -295,6 +295,25 @@ class CertificatesTest extends TestCase
         $this->assertStringNotContainsString('SECRETTOKEN', json_encode(\App\Models\Setting::all()->toArray()));
     }
 
+    public function test_an_automatic_update_does_not_create_a_host_it_cannot_give_a_certificate(): void
+    {
+        $this->policy(['strategy' => 'letsencrypt_http', 'letsencrypt_email' => 'admin@example.com']);
+        $wiki = $this->service('Wiki');
+
+        $auto = $this->item($this->sync()->pushPlan(null, true), $wiki);
+        $this->assertSame('skip', $auto['action'], 'no host without SSL, and none to change under a preview');
+        $this->assertStringContainsString('Preview and apply', $auto['warnings'][0]);
+
+        \App\Npm\NpmAuto::run([$wiki->id], [], $this->zone);
+        $this->assertSame([], $this->npm->hosts);
+        $this->assertSame([], $this->npm->certificateRequests);
+
+        $plan = $this->sync()->pushPlan();
+        $this->assertSame('create', $this->item($plan, $wiki)['action'], 'the preview still offers it, with its certificate');
+        $this->assertSame(1, $this->sync()->applyPush($this->pick($plan))['applied']);
+        $this->assertSame(101, collect($this->npm->hosts)->first()['certificate_id']);
+    }
+
     public function test_a_certificate_that_cannot_be_requested_fails_that_item_and_writes_no_host(): void
     {
         $this->policy(['strategy' => 'letsencrypt_http', 'letsencrypt_email' => 'admin@example.com']);

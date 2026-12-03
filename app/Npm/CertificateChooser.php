@@ -116,7 +116,7 @@ final class CertificateChooser
             return $decision('missing', ['warnings' => ["{$host} sits behind a CDN or tunnel, which cannot validate a Let's Encrypt request. Pin the CDN's certificate for the domain instead."]]);
         }
         if ($auto) {
-            return $decision('missing', ['warnings' => ["No certificate covers {$host}. A Let's Encrypt certificate is requested only from the preview, not by automatic updates."]]);
+            return $decision('missing', ['awaits_request' => true, 'warnings' => ["No certificate covers {$host}. A Let's Encrypt certificate is requested only from the preview, not by automatic updates."]]);
         }
         if ($policy->email === null) {
             return $decision('missing', ['warnings' => ["Set an e-mail address for Let's Encrypt in the zone's certificate settings to request a certificate for {$host}."]]);
