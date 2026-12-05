@@ -107,23 +107,20 @@ class MirrorNamesTest extends TestCase
         $this->assertSame('service', $me[0]['kind']);
         $this->assertSame('203.0.113.5', $me[0]['value'], 'its own record to its own zone proxy, not moved to the LAN proxy');
 
-        $this->assertSame('192.0.2.5', DnsPlan::lookup($plan['records'], 'inside', 'app.example.dev'), 'the LAN wildcard answers the name the mirror serves');
+        $this->assertSame('203.0.113.5', DnsPlan::lookup($plan['records'], 'inside', 'app.example.dev'), 'the service\'s own zone answers the name the mirror also serves, so a client never needs the LAN proxy');
         $this->assertSame([], array_filter($plan['conflicts'], fn ($c) => $c['kind'] === 'duplicate_name'));
     }
 
-    public function test_a_name_claimed_by_a_mirror_and_a_service_record_is_a_conflict_with_no_record_written(): void
+    public function test_a_name_a_mirror_and_its_own_zone_both_want_is_answered_by_its_own_zone(): void
     {
         $this->svc->update(['publish_zones' => [['zone_id' => $this->lan->id, 'upstream' => 'auto', 'names' => ['app.example.me', 'app.example.dev']]]]);
 
         $plan = DnsPlan::build();
-        $conflict = collect($plan['conflicts'])->firstWhere('kind', 'duplicate_name');
 
-        $this->assertNotNull($conflict);
-        $this->assertSame('error', $conflict['severity']);
-        $this->assertSame('app.example.me', $conflict['key']);
-        $this->assertStringContainsString('more than one answer', $conflict['message']);
-        $this->assertSame([], $this->recordsFor('app.example.me'), 'neither answer is written');
-        $this->assertSame('192.0.2.5', DnsPlan::lookup($plan['records'], 'inside', 'app.example.dev'), 'the other name is unaffected');
+        $this->assertSame([], array_filter($plan['conflicts'], fn ($c) => $c['kind'] === 'duplicate_name'), 'no longer a conflict');
+        $this->assertSame(['203.0.113.5'], array_column($this->recordsFor('app.example.me'), 'value'), 'one answer, from the service\'s own zone');
+        $this->assertSame('203.0.113.5', DnsPlan::lookup($plan['records'], 'inside', 'app.example.dev'));
+        $this->assertContains('mirror_superseded', array_column($plan['conflicts'], 'kind'));
     }
 
     public function test_the_same_answer_from_two_sources_is_one_record_not_a_conflict(): void

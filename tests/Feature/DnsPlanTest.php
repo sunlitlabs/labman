@@ -124,7 +124,7 @@ class DnsPlanTest extends TestCase
 
     // ------------------------------------------------------------------------------ services
 
-    public function test_a_service_name_a_wildcard_already_covers_needs_no_record_but_others_do(): void
+    public function test_every_service_name_gets_its_own_inside_record_to_its_zones_proxy(): void
     {
         $server = Server::create(['name' => 'web1', 'address' => '192.0.2.11']);
         Service::create(['name' => 'Wiki', 'server_id' => $server->id, 'domain' => 'wiki.home.example.com', 'scheme' => 'http', 'path' => '/']);
@@ -133,11 +133,27 @@ class DnsPlanTest extends TestCase
 
         $plan = DnsPlan::build();
 
-        $this->assertNull($this->rec($plan, 'wiki.home.example.com'), 'covered by *.home.example.com');
+        $wiki = $this->rec($plan, 'wiki.home.example.com');
+        $this->assertSame('192.0.2.5', $wiki['value'], 'a wildcard covering the name does not replace its own record');
+        $this->assertSame('service', $wiki['kind']);
         $tool = $this->rec($plan, 'tool.other.example.net');
         $this->assertSame('192.0.2.5', $tool['value'], 'a name under no zone domain gets its own record, to its zone\'s proxy');
         $this->assertSame('service', $tool['kind']);
-        $this->assertNull($this->rec($plan, 'blog.example.dev', 'public'), 'covered by the public wildcard');
+        $blog = $this->rec($plan, 'blog.example.dev');
+        $this->assertSame('203.0.113.5', $blog['value'], 'a public name is answered inside by its zone\'s proxy even with split-horizon off');
+        $this->assertNull($this->rec($plan, '*.example.dev', 'inside'), 'and no inside wildcard is needed for that');
+        $this->assertNull($this->rec($plan, 'blog.example.dev', 'public'), 'the public wildcard already covers it');
+    }
+
+    public function test_a_service_whose_name_sits_under_another_zones_wildcard_still_gets_its_own_zones_proxy(): void
+    {
+        $lan = Zone::create(['name' => 'LAN', 'level' => 20, 'domains' => ['local' => ['example.dev']], 'proxy_address' => '198.51.100.5']);
+        Service::create(['name' => 'Blog', 'address' => '198.51.100.7', 'zone_id' => $this->external->id, 'public_domain' => 'blog.example.dev', 'scheme' => 'http', 'path' => '/']);
+
+        $plan = DnsPlan::build();
+
+        $this->assertSame($lan->proxy_address, $this->rec($plan, '*.example.dev')['value'], 'the LAN wildcard stays as the fallback');
+        $this->assertSame('203.0.113.5', $this->rec($plan, 'blog.example.dev')['value'], 'a client on the External network never has to pass the LAN proxy');
     }
 
     public function test_a_name_below_a_record_of_its_own_is_flagged_and_gets_an_explicit_record(): void
@@ -171,10 +187,22 @@ class DnsPlanTest extends TestCase
         $plan = DnsPlan::build();
 
         $m = $this->rec($plan, 'blog.example.dev', 'inside');
-        $this->assertSame('mirror', $m['kind']);
-        $this->assertSame('192.0.2.5', $m['value']);
-        $this->assertSame('Internal', $m['zone']);
+        $this->assertSame('service', $m['kind'], 'the service\'s own zone answers it, not the mirror');
+        $this->assertSame('203.0.113.5', $m['value']);
+        $this->assertSame('External', $m['zone']);
+        $this->assertStringContainsString('does not change DNS', $this->conflict($plan, 'mirror_superseded')['message']);
         $this->assertSame('203.0.113.10', $this->rec($plan, '*.example.dev', 'public')['value'], 'outside it still resolves to the source zone');
+    }
+
+    public function test_a_mirror_still_answers_a_name_nothing_else_answers(): void
+    {
+        $this->external->update(['proxy_address' => null]);
+        Service::create(['name' => 'Blog', 'address' => '198.51.100.7', 'zone_id' => $this->external->id, 'public_domain' => 'blog.example.dev', 'scheme' => 'http', 'path' => '/', 'publish_zones' => [['zone_id' => $this->internal->id, 'upstream' => 'direct', 'names' => ['blog.example.dev']]]]);
+
+        $m = $this->rec(DnsPlan::build(), 'blog.example.dev', 'inside');
+
+        $this->assertSame('mirror', $m['kind'], 'with no proxy of its own the source zone cannot answer, so the mirror does');
+        $this->assertSame('192.0.2.5', $m['value']);
     }
 
     public function test_a_mirror_whose_upstream_name_resolves_to_its_own_proxy_is_an_error(): void
@@ -368,7 +396,7 @@ class DnsPlanTest extends TestCase
         $plan = DnsPlan::build();
 
         $this->assertSame('203.0.113.5', $this->rec($plan, '*.example.dev')['value']);
-        $this->assertNull($this->rec($plan, 'blog.example.dev'), 'covered by the owner wildcard');
+        $this->assertSame('203.0.113.5', $this->rec($plan, 'blog.example.dev')['value'], 'its own record, equal to the owner wildcard');
         $this->assertSame('198.51.100.5', $this->rec($plan, 'printer.example.dev')['value'], 'a LAN service gets the LAN proxy');
         $this->assertNull($this->rec($plan, 'printer.example.dev', 'public'));
         $this->assertStringContainsString('Printer (LAN)', $this->conflict($plan, 'exposure')['message']);

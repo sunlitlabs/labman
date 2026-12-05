@@ -15,10 +15,12 @@ use Illuminate\Support\Collection;
  * distinguished: 'inside' (the one on your network) and 'public' (your DNS provider on the internet).
  *
  *   - a wildcard per zone domain pointing at the zone's proxy (inside), or at the zone's public address (public);
- *   - with split-horizon on, a zone's public names are also answered inside, by its proxy;
  *   - an explicit record per server, pointing at the server's own address;
- *   - an explicit record for any service name a wildcard does not cover;
- *   - for each mirror, its name answered inside by the mirroring zone's proxy.
+ *   - an explicit inside record per service name, local or public, pointing at its own zone's proxy, so a client in
+ *     any zone that may reach that zone gets the same direct answer; the wildcards are only a fallback;
+ *   - a public record per public service name only where the public wildcard does not already cover it;
+ *   - for each mirror, its name answered inside by the mirroring zone's proxy, unless the service's own zone
+ *     already answers that name.
  *
  * Collisions are flagged, never guessed: two zones wanting the same wildcard or the same name need an owner picked
  * (see DnsOwners); a server record that hides a proxied name, a name stranded below an explicit record, a zone with
@@ -139,9 +141,7 @@ final class DnsPlan
                     continue;
                 }
                 $wants['public|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'public', 'derived' => false];
-                if ($z->dnsSettings()['split_horizon']) {
-                    $wants['inside|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'proxy', 'derived' => false];
-                }
+                $wants['inside|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'proxy', 'derived' => false];
             }
         }
 
@@ -210,8 +210,8 @@ final class DnsPlan
                         continue;
                     }
                     $state = $covered($resolver, $name, $value);
-                    if ($state === 'yes') {
-                        continue;
+                    if ($resolver === 'public' && $state === 'yes') {
+                        continue; // the public wildcard already sends it to the zone
                     }
                     if ($state === 'shadowed') {
                         $conflicts[] = ['kind' => 'shadowed', 'severity' => 'warning', 'key' => $name, 'zones' => [$z->name], 'message' => "{$name} sits below a name that has its own record, so the wildcard no longer matches it. It gets an explicit record."];
@@ -242,6 +242,11 @@ final class DnsPlan
                     continue;
                 }
                 $mirrorInfo[] = ['target' => $b, 'source' => $w['source'], 'name' => $name, 'value' => $value, 'upstream' => $w['upstream']];
+                if (isset($explicit['inside|'.$name])) {
+                    $conflicts[] = ['kind' => 'mirror_superseded', 'severity' => 'resolved', 'key' => $name, 'zones' => [$b->name, $w['source']->name], 'message' => "{$name} is answered inside by the {$w['source']->name} proxy, the zone of {$w['service']->name}, so the {$b->name} mirror does not change DNS: clients reach it directly."];
+
+                    continue;
+                }
                 if ($covered('inside', $name, $value) !== 'yes') {
                     $add($name, 'mirror', $b, 'inside', $value, 'mirror of '.$w['service']->name.' from the '.$w['source']->name.' zone: inside clients reach it through the '.$b->name.' proxy');
                     $explicit['inside|'.$name] = true;
