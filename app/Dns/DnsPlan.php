@@ -126,8 +126,18 @@ final class DnsPlan
             $names = Domains::namesOf($svc);
             foreach ($names['local'] as $name) {
                 $wants['inside|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'proxy', 'derived' => false];
+                if ($z->scopeOf(mb_strtolower($name)) === null) {
+                    $conflicts[] = ['kind' => 'off_zone_name', 'severity' => 'warning', 'key' => mb_strtolower($name), 'zones' => [$z->name], 'message' => "{$svc->name} is in the {$z->name} zone but {$name} is not under any of that zone's domains. It is answered by the {$z->name} proxy anyway; check the name or the zone."];
+                }
             }
             foreach ($names['public'] as $name) {
+                if ($z->scopeOf(mb_strtolower($name)) === 'local') {
+                    // The zone decides exposure: a name under only a local domain of its zone is never published.
+                    $wants['inside|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'proxy', 'derived' => false];
+                    $conflicts[] = ['kind' => 'not_public', 'severity' => 'warning', 'key' => mb_strtolower($name), 'zones' => [$z->name], 'message' => "{$svc->name} has {$name} as a public name, but the {$z->name} zone lists its domain as local only. It is answered inside by the zone's proxy and not published. Add the domain as a public domain of the zone to publish it."];
+
+                    continue;
+                }
                 $wants['public|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'public', 'derived' => false];
                 if ($z->dnsSettings()['split_horizon']) {
                     $wants['inside|'.mb_strtolower($name)][$z->id][] = ['kind' => 'service', 'label' => $svc->name, 'zone' => $z, 'value' => 'proxy', 'derived' => false];
@@ -264,6 +274,29 @@ final class DnsPlan
                 'message' => "{$name} would get more than one answer on the {$resolver} resolver: ".implode('; ', $who).'. No record is made for it until only one source wants it (for a mirror, untick the name on the service or move the service).'];
             foreach ($keys as $k) {
                 unset($records[$k]);
+            }
+        }
+
+        // ---- what a public wildcard reaches beyond its own zone (a note, not a fault)
+        foreach ($records as $r) {
+            if ($r['resolver'] !== 'public' || $r['kind'] !== 'wildcard') {
+                continue;
+            }
+            $dom = substr($r['name'], 2);
+            $others = [];
+            foreach ($services as $svc) {
+                $sz = $zoneOf($svc);
+                if ($sz->id === $r['zone_id']) {
+                    continue;
+                }
+                foreach ([...Domains::namesOf($svc)['local'], ...Domains::namesOf($svc)['public']] as $name) {
+                    if (str_ends_with(mb_strtolower($name), '.'.$dom)) {
+                        $others[$svc->name.' ('.$sz->name.')'] = true;
+                    }
+                }
+            }
+            if ($others !== []) {
+                $conflicts[] = ['kind' => 'exposure', 'severity' => 'resolved', 'key' => '*.'.$dom, 'zones' => [$r['zone']], 'message' => 'The public wildcard sends every name under '.$dom.' to the '.$r['zone'].' zone, including those of '.implode(', ', array_keys($others)).'. They stay unreachable from the internet as long as the '.$r['zone'].' proxy has no host for them.'];
             }
         }
 

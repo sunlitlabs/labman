@@ -72,7 +72,7 @@ class McpCoverageTest extends TestCase
         'npm connection' => ['npm_get_connection', 'npm_set_connection', 'npm_test_connection', 'npm_remove_connection'],
         'npm sync' => ['npm_import_preview', 'npm_import_apply', 'npm_push_preview', 'npm_push_apply', 'npm_preview_all', 'npm_apply_all', 'npm_get_auto_update', 'npm_set_auto_update'],
         'npm certificates' => ['npm_list_certificates', 'npm_match_certificate'],
-        'dns' => ['dns_plan', 'dns_set_owner'],
+        'dns' => ['dns_plan', 'dns_set_owner', 'zone_ladder'],
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
         'inventory' => ['inventory_get_connection', 'inventory_set_connection', 'inventory_remove_connection', 'inventory_compare', 'inventory_review', 'inventory_apply'],
         'semaphore' => ['semaphore_get_connection', 'semaphore_set_connection', 'semaphore_remove_connection', 'semaphore_list_projects', 'semaphore_list_templates', 'semaphore_run_template', 'semaphore_get_task', 'semaphore_list_tasks', 'semaphore_stop_task'],

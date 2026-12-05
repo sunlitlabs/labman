@@ -96,4 +96,32 @@
             @endif
         </section>
     @endforeach
+
+    <section class="proxy-section" id="ladder">
+        <h2>Firewall ladder</h2>
+        <p class="muted">
+            A client in a zone should reach its own zone's proxy and those of less-trusted zones, and nothing above it.
+            Compare this with your firewall; LabMan never changes it.
+            @if ($probe === null)
+                <a href="{{ route('dns.index', ['probe' => 1]) }}#ladder">Test what is reachable from here</a>
+            @endif
+        </p>
+        <div class="rows">
+            @foreach ($ladder as $row)
+                <article class="row">
+                    <div class="cell name"><span class="nm">{{ $row['zone'] }}</span><small>level {{ $row['level'] }}</small></div>
+                    <div class="cell"><small>may reach</small> {{ collect($row['allow'])->map(fn ($a) => $a['zone'].($a['proxy'] ? ' ('.$a['proxy'].')' : ''))->implode(', ') }}</div>
+                    <div class="cell"><small>must not reach</small> {{ $row['deny'] === [] ? 'nothing' : collect($row['deny'])->map(fn ($a) => $a['zone'].($a['proxy'] ? ' ('.$a['proxy'].')' : ''))->implode(', ') }}</div>
+                </article>
+            @endforeach
+        </div>
+        @if ($probe !== null)
+            <h3>Reachable from LabMan</h3>
+            <ul>
+                @foreach ($probe as $p)
+                    <li>{{ $p['zone'] }}: {{ $p['reachable'] === null ? 'no proxy address' : ($p['reachable'] ? 'reachable' : 'not reachable') }}</li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 @endsection

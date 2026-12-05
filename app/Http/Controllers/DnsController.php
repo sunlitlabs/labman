@@ -16,11 +16,12 @@ use Illuminate\Validation\Rule;
 /** Admin: the DNS plan the zones need (read-only), name collisions to settle, and exports. */
 class DnsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $plan = DnsPlan::build();
 
         return view('dns.index', [
+            'ladder' => \App\Support\Ladder::matrix(), 'probe' => $request->boolean('probe') ? \App\Support\Ladder::probe() : null,
             'plan' => $plan, 'zones' => Zones::all()->keyBy('id'),
             'open' => count(DnsPlan::open($plan['conflicts'])), 'formats' => DnsExport::FORMATS,
         ]);

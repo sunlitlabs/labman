@@ -342,4 +342,57 @@ class DnsPlanTest extends TestCase
             }
         }
     }
+
+    // ----------------------------------------------------------------------------- one name per service, the zone decides
+
+    public function test_a_name_under_only_a_local_domain_of_its_zone_is_never_published(): void
+    {
+        $lan = Zone::create(['name' => 'LAN', 'level' => 20, 'domains' => ['local' => ['example.dev']], 'proxy_address' => '198.51.100.5']);
+        Service::create(['name' => 'Printer', 'address' => '192.0.2.40', 'zone_id' => $lan->id, 'public_domain' => 'printer.example.dev', 'scheme' => 'http', 'path' => '/']);
+
+        $plan = DnsPlan::build();
+
+        $this->assertNull($this->rec($plan, 'printer.example.dev', 'public'));
+        $this->assertSame('not_public', $this->conflict($plan, 'not_public')['kind']);
+        $this->assertSame('198.51.100.5', DnsPlan::lookup($plan['records'], 'inside', 'printer.example.dev'), 'answered inside by the LAN proxy');
+    }
+
+    public function test_a_shared_domain_gives_every_service_its_own_zones_proxy_once_an_owner_is_picked(): void
+    {
+        $this->external->update(['dns' => ['public_address' => '203.0.113.10', 'split_horizon' => true]]);
+        $lan = Zone::create(['name' => 'LAN', 'level' => 20, 'domains' => ['local' => ['example.dev']], 'proxy_address' => '198.51.100.5']);
+        Service::create(['name' => 'Blog', 'address' => '198.51.100.7', 'zone_id' => $this->external->id, 'public_domain' => 'blog.example.dev', 'scheme' => 'http', 'path' => '/']);
+        Service::create(['name' => 'Printer', 'address' => '192.0.2.40', 'zone_id' => $lan->id, 'domain' => 'printer.example.dev', 'scheme' => 'http', 'path' => '/']);
+        DnsOwners::set('domain', 'example.dev', $this->external->id);
+
+        $plan = DnsPlan::build();
+
+        $this->assertSame('203.0.113.5', $this->rec($plan, '*.example.dev')['value']);
+        $this->assertNull($this->rec($plan, 'blog.example.dev'), 'covered by the owner wildcard');
+        $this->assertSame('198.51.100.5', $this->rec($plan, 'printer.example.dev')['value'], 'a LAN service gets the LAN proxy');
+        $this->assertNull($this->rec($plan, 'printer.example.dev', 'public'));
+        $this->assertStringContainsString('Printer (LAN)', $this->conflict($plan, 'exposure')['message']);
+    }
+
+    public function test_a_name_outside_its_zones_domains_is_flagged(): void
+    {
+        Service::create(['name' => 'Tool', 'address' => '192.0.2.41', 'domain' => 'tool.other.example.net', 'scheme' => 'http', 'path' => '/']);
+
+        $this->assertStringContainsString('not under any of that zone', DnsPlan::build()['conflicts'][0]['message'] ?? $this->conflict(DnsPlan::build(), 'off_zone_name')['message']);
+    }
+
+    public function test_the_ladder_lists_which_proxies_each_zone_may_reach(): void
+    {
+        $matrix = collect(\App\Support\Ladder::matrix())->keyBy('zone');
+
+        $this->assertSame(['Internal', 'External'], array_column($matrix['Internal']['allow'], 'zone'));
+        $this->assertSame(['External'], array_column($matrix['External']['allow'], 'zone'));
+        $this->assertSame(['Internal'], array_column($matrix['External']['deny'], 'zone'));
+
+        $probe = collect(\App\Support\Ladder::probe(fn ($host) => $host === '192.0.2.5'))->keyBy('zone');
+        $this->assertTrue($probe['Internal']['reachable']);
+        $this->assertFalse($probe['External']['reachable']);
+
+        $this->get(route('dns.index', ['probe' => 1]))->assertOk()->assertSee('Firewall ladder')->assertSee('must not reach');
+    }
 }

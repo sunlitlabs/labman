@@ -366,6 +366,10 @@ final class ZoneTools
                     return ['records' => array_map(fn ($r) => array_intersect_key($r, array_flip(['name', 'type', 'value', 'kind', 'zone', 'resolver', 'note'])), $plan['records']), 'conflicts' => $plan['conflicts'], 'open_conflicts' => count($open), 'next' => $next];
                 }),
 
+            new Tool('zone_ladder', 'The firewall ladder', 'Read-only. The access ladder the zone levels imply: a client in a zone may reach its own zone\'s proxy and those of every less-trusted zone, and nothing above it. Returns, per client zone, the proxies to allow and to block, to compare with your firewall. With probe true it also tests, from where LabMan runs, which zone proxies accept a TCP connection on port 443 (compare with LabMan\'s own zone row). LabMan never changes a firewall.',
+                ['probe' => Tool::bool('Also test which zone proxies are reachable from LabMan itself.')], [], 'admin', true, false,
+                fn (array $a) => ['matrix' => \App\Support\Ladder::matrix(), 'reachable_from_labman' => ! empty($a['probe']) ? \App\Support\Ladder::probe() : null, 'next' => 'Compare each row with the firewall rules between the zones.']),
+
             new Tool('dns_set_owner', 'Settle a name or domain collision', 'When two zones list the same domain, or use the same host name, the DNS plan makes no record for it until an owner is picked. This picks the zone that owns it. (A more specific sub-domain zone wins by the longest suffix without this.)',
                 ['kind' => Tool::str('domain or name.', ['domain', 'name']), 'key' => Tool::str('The domain or host name from the conflict.'), 'zone' => Tool::str('The owning zone (name or id).')], ['kind', 'key', 'zone'], 'admin', false, false,
                 function (array $a) {
