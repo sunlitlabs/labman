@@ -19,6 +19,7 @@ class ScriptRunController extends Controller
     /** Step 1: choose where to run it and with which values. */
     public function form(Request $request, string $key)
     {
+        ScriptRepo::refresh();
         $script = ScriptRepo::find($key) ?? abort(404);
 
         return view('scripts.run', [
@@ -33,6 +34,7 @@ class ScriptRunController extends Controller
     /** Step 2: say exactly what will happen. */
     public function confirm(Request $request, string $key)
     {
+        ScriptRepo::refresh(true);
         $script = ScriptRepo::find($key) ?? abort(404);
 
         try {
@@ -56,6 +58,7 @@ class ScriptRunController extends Controller
     public function start(Request $request, string $key): RedirectResponse
     {
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Confirm the run to start it.']);
+        ScriptRepo::refresh(true); // if the repository moved since the review, the commit check below refuses the run
         $script = ScriptRepo::find($key) ?? abort(404);
 
         try {

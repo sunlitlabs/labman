@@ -16,6 +16,7 @@ class ScriptsController extends Controller
 {
     public function index(Request $request)
     {
+        ScriptRepo::refresh();
         $catalog = ScriptRepo::catalog();
 
         // Servers ticked on the server list: carried to the run form so they are already ticked there.
@@ -60,7 +61,7 @@ class ScriptsController extends Controller
 
         $count = count(ScriptRepo::catalog()['scripts']);
 
-        return redirect()->route('scripts.index')->with('status', "Connected. Pulled {$count} script(s) at ".substr($commit, 0, 8).'. LabMan pulls again every few minutes by itself.');
+        return redirect()->route('scripts.index')->with('status', "Connected. Pulled {$count} script(s) at ".substr($commit, 0, 8).'..');
     }
 
     public function disconnect(): RedirectResponse

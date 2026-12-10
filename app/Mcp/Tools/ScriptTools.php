@@ -50,7 +50,7 @@ final class ScriptTools
             new Tool('scripts_get_repository', 'Show the scripts repository', 'Where LabMan pulls its scripts from, which commit it is at, when it last pulled, and the last error. The access token is never shown.',
                 [], [], 'admin', true, false, fn () => ['repository' => ScriptRepo::summary(), 'status' => ScriptRepo::status(), 'scripts' => count(ScriptRepo::catalog()['scripts'])]),
 
-            new Tool('scripts_set_repository', 'Connect the scripts repository', 'Save the git repository LabMan pulls its scripts from (its scripts/ folder) and pull it now. LabMan then pulls every few minutes by itself. A token is only needed for a private repository; it passes through this conversation, so entering it in the LabMan UI avoids that. Anyone who can push to the branch can run code on the machines through LabMan.',
+            new Tool('scripts_set_repository', 'Connect the scripts repository', 'Save the git repository LabMan pulls its scripts from (its scripts/ folder) and pull it now. LabMan checks it for new scripts whenever scripts are used. A token is only needed for a private repository; it passes through this conversation, so entering it in the LabMan UI avoids that. Anyone who can push to the branch can run code on the machines through LabMan.',
                 ['url' => Tool::str('Repository address, e.g. https://github.com/your-org/labman-scripts'), 'branch' => Tool::str('Branch (default main).'), 'username' => Tool::str('Git user name for the token (default git).'), 'token' => Tool::str('Access token for a private repository (read access is enough). Omit to keep the saved one.')],
                 ['url'], 'admin', false, false, fn (array $a) => self::guard(function () use ($a) {
                     ScriptRepo::save((string) $a['url'], (string) ($a['branch'] ?? 'main'), $a['username'] ?? null, $a['token'] ?? null);
@@ -66,11 +66,12 @@ final class ScriptTools
                     return ['repository' => null];
                 }),
 
-            new Tool('scripts_pull', 'Pull the scripts repository now', 'Fetch the newest scripts right away (LabMan also does this every few minutes).',
+            new Tool('scripts_pull', 'Pull the scripts repository now', 'Fetch the newest scripts right away (LabMan also checks whenever scripts are listed or run).',
                 [], [], 'admin', false, false, fn () => self::guard(fn () => ['commit' => ScriptRepo::pull(), 'scripts' => count(ScriptRepo::catalog()['scripts'])])),
 
             new Tool('scripts_list', 'List the scripts', 'The scripts available to run, with what each does, whether it only reads, whether it has a dry run, whether it needs sudo, and the parameters it takes (name, type, default, required). Use this before scripts_run.',
                 [], [], 'admin', true, false, function () {
+                    ScriptRepo::refresh();
                     $catalog = ScriptRepo::catalog();
 
                     return ['commit' => $catalog['commit'], 'scripts' => array_values(array_map(fn ($s) => $s->summary(), $catalog['scripts'])), 'problems' => $catalog['problems']];
@@ -83,6 +84,7 @@ final class ScriptTools
                     if (($a['confirm'] ?? false) !== true) {
                         throw new ToolException('Not run: set confirm to true only after the user has approved exactly this run (script, machines, values and mode).');
                     }
+                    ScriptRepo::refresh(true);
                     $script = ScriptRepo::find((string) $a['script']) ?? throw new ToolException("There is no script '{$a['script']}'. Use scripts_list.");
                     $values = Params::validate($script, (array) ($a['params'] ?? []));
                     $servers = Targets::resolve((array) ($a['servers'] ?? []), (array) ($a['groups'] ?? []));

@@ -66,12 +66,12 @@ return [
     ],
 
     /*
-    | Scripts: the git repository LabMan pulls its scripts from (changeable under Admin > Scripts), how often the
-    | monitor loop pulls it, and how runs are started. `inline` runs them in the web request (tests only).
+    | Scripts: the git repository LabMan pulls its scripts from (changeable under Admin > Scripts). It is checked for new
+    | scripts when someone goes to use them, not on a timer. `inline` runs runs in the web request (tests only).
     */
     'scripts' => [
         'url' => env('LABMAN_SCRIPTS_URL', ''),
-        'pull_every' => 300,
+        'refresh_after' => 10, // seconds: browsing pages do not pull again within this time
         'inline' => (bool) env('LABMAN_SCRIPTS_INLINE', false),
         'php' => env('LABMAN_PHP_BIN', 'php'),
     ],

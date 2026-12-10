@@ -6,7 +6,7 @@
     <h1>Scripts</h1>
     <p class="muted">
         LabMan runs the scripts of a git repository on your machines over SSH, after you have chosen where and reviewed the run.
-        It pulls the repository by itself every few minutes. Every run is kept in the <a href="{{ route('runs.index') }}">history</a>:
+        It checks the repository for new scripts whenever you use them. Every run is kept in the <a href="{{ route('runs.index') }}">history</a>:
         who ran what, with which values, where, and what it printed. Accounts and SSH keys are not scripts:
         <a href="{{ route('machine-users.index') }}">Machine users</a> manages them.
     </p>

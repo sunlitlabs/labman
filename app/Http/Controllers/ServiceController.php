@@ -37,6 +37,7 @@ class ServiceController extends Controller
     /** The scripts that could update a service: the ones that change things. @return array<string, string> key => name */
     private function updateScripts(): array
     {
+        \App\Scripts\ScriptRepo::refresh();
         return collect(\App\Scripts\ScriptRepo::catalog()['scripts'])->filter(fn ($s) => $s->changes)->map(fn ($s) => $s->name)->all();
     }
 
@@ -53,6 +54,7 @@ class ServiceController extends Controller
         if (! $service->hasUpdate()) {
             return redirect()->route('services.edit', $service)->withErrors(['update_script' => 'Choose which script updates this service first.']);
         }
+        \App\Scripts\ScriptRepo::refresh();
         if (\App\Scripts\ScriptRepo::find($service->update_script) === null) {
             return redirect()->route('services.edit', $service)->withErrors(['update_script' => "The script '{$service->update_script}' is not in the scripts repository (pulled yet?). Choose another or check the Scripts page."]);
         }

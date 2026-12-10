@@ -10,7 +10,7 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * The git repository the scripts come from. LabMan pulls it by itself (the monitor loop, every few minutes, and the
+ * The git repository the scripts come from. LabMan checks it whenever scripts are used (see refresh(), plus the
  * "Pull now" button), keeps a disposable working copy, and reads the scripts out of `scripts/<key>/`. It never
  * writes to the repository. A token is only needed for a private repository, and is stored encrypted.
  */
@@ -118,14 +118,18 @@ final class ScriptRepo
         return $commit;
     }
 
-    /** Pull when it is time (called by the monitor loop). Never throws: a failure is shown on the Scripts page. */
-    public static function watch(bool $force = false): void
+    /**
+     * Check for new scripts before doing something with them. Browsing pages pull at most every few seconds; anything that
+     * is about to run something passes $force so it works from the newest commit. Never throws: a failure (say the git host is
+     * down) is shown on the Scripts page and the last pulled copy is used.
+     */
+    public static function refresh(bool $force = false): void
     {
         if (! self::configured()) {
             return;
         }
         $last = Secrets::plain('scripts.attempted_at');
-        if (! $force && $last !== null && now()->diffInSeconds(\Illuminate\Support\Carbon::parse($last), true) < (int) config('labman.scripts.pull_every', 300)) {
+        if (! $force && $last !== null && now()->diffInSeconds(\Illuminate\Support\Carbon::parse($last), true) < (int) config('labman.scripts.refresh_after', 10)) {
             return;
         }
 
