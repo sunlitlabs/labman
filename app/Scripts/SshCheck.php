@@ -64,7 +64,7 @@ final class SshCheck
 
         return match (true) {
             str_contains($out, 'REMOTE HOST IDENTIFICATION HAS CHANGED'), str_contains($out, 'Host key verification failed') => 'The host key changed since LabMan first saw this machine, so LabMan refuses to connect. If you reinstalled it, remove its line from storage/app/known_hosts.',
-            str_contains($out, 'Permission denied') => 'The machine refused LabMan\'s key. Add the public key from the Scripts page to authorized_keys of '.($server->ssh_user ?: 'the SSH user').' there.',
+            str_contains($out, 'Permission denied') => 'The machine refused LabMan\'s key. Add the public key from the Scripts page to authorized_keys of '.(SshKey::runUser($server) ?: 'the run user').' there.',
             $exit === 124 => 'No answer within 20 seconds.',
             str_contains($out, 'timed out'), str_contains($out, 'No route to host'), str_contains($out, 'refused'), str_contains($out, 'Could not resolve'), str_contains($out, 'unreachable') => 'Cannot reach it: '.$line,
             default => 'Failed (exit '.$exit.')'.($line !== '' ? ': '.$line : '.'),

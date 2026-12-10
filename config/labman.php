@@ -35,6 +35,7 @@ return [
         'check_interval' => 30,
         'timeout' => 4,
         'ssh_user' => '',
+        'run_user' => '',
         'ssh_target' => 'address',
         'registration_mode' => 'approval',
         'icons' => '1',

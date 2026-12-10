@@ -67,7 +67,7 @@
     <div class="card">
         <h2>LabMan's SSH key</h2>
         @if ($publicKey)
-            <p class="muted">Add this public key to the <code>authorized_keys</code> of the account LabMan logs in as on each machine (the server's SSH user, or the default under Settings).</p>
+            <p class="muted">Add this public key to the <code>authorized_keys</code> of the account LabMan logs in as on each machine (the server's run user, or the default run user under Settings; not the Copy SSH user).</p>
             <pre class="taskout" style="white-space: pre-wrap; word-break: break-all;">{{ $publicKey }}</pre>
             <p class="hint">Fingerprint {{ $fingerprint }}. The private key is stored encrypted and never shown. New machines are trusted on first contact; a machine whose host key changes is refused.</p>
             <form method="POST" action="{{ route('scripts.key') }}" class="actions">

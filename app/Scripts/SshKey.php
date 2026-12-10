@@ -90,6 +90,12 @@ final class SshKey
         return [$path, function () use ($path) { @unlink($path); }];
     }
 
+    /** The account LabMan logs in as to run things on a machine: its run user, else the default run user. Never the Copy SSH user. */
+    public static function runUser(\App\Models\Server $server): string
+    {
+        return (string) ($server->run_user ?: \App\Support\Settings::get('run_user', ''));
+    }
+
     public static function forget(): void
     {
         Secrets::forget([self::PRIVATE, self::PUBLIC]);

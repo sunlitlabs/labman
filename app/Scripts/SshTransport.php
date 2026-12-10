@@ -16,11 +16,11 @@ final class SshTransport implements Transport
     public function run(Server $server, string $command, string $stdin, callable $onOutput, int $timeout): int
     {
         $host = (Settings::get('ssh_target') === 'domain' && $server->domain) ? $server->domain : $server->address;
-        $user = $server->ssh_user ?: (string) Settings::get('ssh_user', '');
+        $user = SshKey::runUser($server);
         $port = (int) $server->ssh_port ?: 22;
 
         if ($user === '') {
-            throw new ScriptException("{$server->name} has no SSH user. Set one on the server, or a default under Settings.");
+            throw new ScriptException("{$server->name} has no user to run scripts as. Set a run user on the server, or a default under Settings.");
         }
         if (! preg_match('/^[A-Za-z0-9._@-]+$/', $user) || str_starts_with($user, '-') || ! preg_match('/^[A-Za-z0-9._:\[\]-]+$/', (string) $host) || str_starts_with((string) $host, '-')) {
             throw new ScriptException("{$server->name}: the SSH user or address contains characters LabMan will not pass to ssh.");

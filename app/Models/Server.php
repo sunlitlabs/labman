@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Server extends Model
 {
     protected $fillable = [
-        'name', 'address', 'domain', 'group', 'ports', 'ssh_user', 'ssh_port', 'notes', 'inventory_host',
+        'name', 'address', 'domain', 'group', 'ports', 'ssh_user', 'run_user', 'ssh_port', 'notes', 'inventory_host',
         'monitor', 'check_ssh', 'icon', 'extra_domains', 'zone_id', 'on_dashboard', 'alternates',
     ];
 

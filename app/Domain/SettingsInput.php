@@ -21,6 +21,7 @@ final class SettingsInput
             'check_interval' => ['required', 'numeric', 'min:'.$limits['check_interval_min'], 'max:86400'],
             'timeout' => ['required', 'numeric', 'min:'.$limits['timeout_min'], 'max:'.$limits['timeout_max']],
             'ssh_user' => ['nullable', 'string', 'max:32', Check::sshUser()],
+            'run_user' => ['nullable', 'string', 'max:32', Check::sshUser()],
             'ssh_target' => ['required', Rule::in(['address', 'domain'])],
             'registration_mode' => ['required', Rule::in(config('labman.registration_modes'))],
             'icons' => ['boolean'],
@@ -45,7 +46,7 @@ final class SettingsInput
         $all = Settings::all();
         $out = [];
 
-        foreach (['title', 'check_interval', 'timeout', 'ssh_user', 'ssh_target', 'registration_mode'] as $key) {
+        foreach (['title', 'check_interval', 'timeout', 'ssh_user', 'run_user', 'ssh_target', 'registration_mode'] as $key) {
             $out[$key] = $all[$key];
         }
         $out['icons'] = Settings::icons();
@@ -72,6 +73,9 @@ final class SettingsInput
     {
         $values = collect($validated)->except('visibility')->all();
         $values['ssh_user'] = $values['ssh_user'] ?? '';
+        if (array_key_exists('run_user', $values)) {
+            $values['run_user'] = $values['run_user'] ?? '';
+        }
         foreach (['local_domains', 'public_domains'] as $key) {
             if (array_key_exists($key, $values)) {
                 $values[$key] = implode(', ', Domains::compose($values[$key], $values[str_replace('domains', 'default', $key)] ?? null));

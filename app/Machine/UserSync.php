@@ -98,7 +98,7 @@ final class UserSync
     /** @return array{command: string, stdin: string} */
     public static function payload(Server $server, string $spec, bool $dryRun, int $runId): array
     {
-        $self = $server->ssh_user ?: (string) \App\Support\Settings::get('ssh_user', '');
+        $self = \App\Scripts\SshKey::runUser($server);
 
         return Payload::build(['shell' => 'sh', 'sudo' => true], self::body($spec), ['USERS_MODE' => $dryRun ? 'plan' : 'apply', 'SELF_USER' => $self],
             ['run_id' => $runId, 'host' => $server->name, 'script' => 'machine-users', 'dry_run' => $dryRun]);

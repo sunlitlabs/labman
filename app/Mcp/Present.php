@@ -34,6 +34,7 @@ final class Present
             'group' => $server->group,
             'ports' => $server->ports ?? [],
             'ssh_user' => $server->ssh_user,
+            'run_user' => $server->run_user,
             'ssh_port' => (int) $server->ssh_port,
             'ssh_command' => $server->sshCommand(),
             'notes' => $server->notes,

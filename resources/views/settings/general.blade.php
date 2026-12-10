@@ -66,6 +66,10 @@
                         </select>
                     </div>
                 </div>
+                <div class="field">
+                    <label for="run_user">Run scripts as <span class="hint">the account LabMan logs in as to run scripts and machine-user changes; a server can override it. Separate from the Copy SSH user above.</span></label>
+                    <input id="run_user" name="run_user" type="text" maxlength="32" autocomplete="off" value="{{ old('run_user', $values['run_user'] ?? '') }}">
+                </div>
             </div>
         </fieldset>
 

@@ -8,6 +8,7 @@ use App\Scripts\Runner;
 use App\Scripts\ScriptException;
 use App\Scripts\ScriptRepo;
 use App\Scripts\SshKey;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeTransport;
 use Tests\Support\TempRepo;
@@ -203,6 +204,23 @@ LABMAN_SUDO_YES
         $this->assertSame(0, ScriptRun::count(), "a check is not a run");
 
         $this->get(route("scripts.index"))->assertOk()->assertSee("Check SSH access");
+    }
+
+    public function test_scripts_log_in_as_the_run_user_never_the_copy_ssh_user(): void
+    {
+        Settings::set(["ssh_user" => "copyuser", "run_user" => "defaultrun"]);
+        $a = Server::create(["name" => "alpha", "address" => "192.0.2.10", "ssh_user" => "copyuser"]);
+        $b = Server::create(["name" => "beta", "address" => "192.0.2.11", "ssh_user" => "copyuser", "run_user" => "deploy"]);
+
+        $this->assertSame("defaultrun", SshKey::runUser($a));
+        $this->assertSame("deploy", SshKey::runUser($b));
+
+        Settings::set(["run_user" => ""]);
+        $this->assertSame("", SshKey::runUser($a), "no fallback to the Copy SSH user");
+
+        $this->put("/settings", ["section" => "general", "title" => "x", "check_interval" => 10, "timeout" => 3, "ssh_user" => "copyuser", "run_user" => "ops", "ssh_target" => "address"])->assertSessionHasNoErrors();
+        $this->assertSame("ops", Settings::get("run_user"));
+        $this->put("/settings", ["section" => "general", "title" => "x", "check_interval" => 10, "timeout" => 3, "run_user" => "-oFoo", "ssh_target" => "address"])->assertSessionHasErrors("run_user");
     }
 
     public function test_script_tools_run_and_report_over_mcp(): void
