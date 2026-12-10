@@ -42,7 +42,20 @@
 
         setStatus(data.status);
 
+        // The per-machine table follows along too (same order as the server-rendered rows).
+        var cells = document.querySelectorAll('[data-host-status]');
+        (data.hosts || []).forEach(function (h, i) {
+          var cell = cells[i];
+          if (!cell) return;
+          cell.textContent = h.status;
+          cell.className = 'pill pill-' + (classes[h.status] || 'unknown');
+          var exit = document.querySelectorAll('[data-host-exit]')[i];
+          if (exit) exit.textContent = h.exit === null || h.exit === undefined ? '' : h.exit;
+        });
+
         if (data.finished) {
+          // Reload once so everything that depends on the result (such as the Apply button after a preview) appears.
+          if (body.getAttribute('data-task-reload') === '1') { window.location.reload(); return; }
           finished = true;
           if (live) live.hidden = true;
           if (stopForm) stopForm.hidden = true;

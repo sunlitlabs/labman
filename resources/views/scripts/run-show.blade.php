@@ -61,8 +61,8 @@
             @foreach ($hosts as $h)
                 <tr>
                     <td>{{ $h->host_name }} <span class="muted mono">{{ $h->address }}</span></td>
-                    <td><span class="pill pill-{{ \App\Models\ScriptRun::pill($h->status) }}">{{ $h->status }}</span></td>
-                    <td class="mono">{{ $h->exit_code ?? '' }}</td>
+                    <td><span data-host-status class="pill pill-{{ \App\Models\ScriptRun::pill($h->status) }}">{{ $h->status }}</span></td>
+                    <td class="mono" data-host-exit>{{ $h->exit_code ?? '' }}</td>
                     <td class="muted">{{ $h->started_at && $h->finished_at ? $h->started_at->diffInSeconds($h->finished_at).'s' : '' }}</td>
                 </tr>
             @endforeach

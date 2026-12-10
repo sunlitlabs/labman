@@ -39,7 +39,6 @@ class ScriptRun extends Model
         return match ($status) { 'success' => 'up', 'error' => 'down', 'stopped', 'skipped' => 'degraded', default => 'unknown' };
     }
 
-    /** Every host's output in order, one line each, with the host name in front when there are several. @return list<string> */
     /** What most likely happened when a machine failed without saying anything. */
     public static function explainSilentFailure(?int $exit): string
     {
@@ -53,6 +52,7 @@ class ScriptRun extends Model
         };
     }
 
+    /** Every host's output in order, one line each, with the host name in front when there are several. @return list<string> */
     public function combinedLines(): array
     {
         $hosts = $this->hosts()->get();
