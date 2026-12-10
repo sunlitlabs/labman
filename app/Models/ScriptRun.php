@@ -40,6 +40,19 @@ class ScriptRun extends Model
     }
 
     /** Every host's output in order, one line each, with the host name in front when there are several. @return list<string> */
+    /** What most likely happened when a machine failed without saying anything. */
+    public static function explainSilentFailure(?int $exit): string
+    {
+        return match (true) {
+            $exit === null => 'This machine failed without any output, and no exit code was recorded: the run was most likely lost (the container restarted, or the background process never started). Run it again; if it repeats, check storage/logs/labman-run.log and the container log.',
+            $exit === 255 => 'Exit 255 with no output: LabMan could not connect over SSH or log in (wrong user or key, host unreachable, or the host key changed). Use Machines > SSH access to check this machine.',
+            $exit === 124 => 'Timed out.',
+            $exit === 127 => 'Exit 127: a command was not found on the machine.',
+            $exit === 1 => 'Exit 1 with no output: the command failed silently. If this machine needs a password for sudo, give the run user passwordless sudo.',
+            default => "Exit {$exit} with no output.",
+        };
+    }
+
     public function combinedLines(): array
     {
         $hosts = $this->hosts()->get();
@@ -57,6 +70,9 @@ class ScriptRun extends Model
             }
             if ($host->status === 'skipped' || ($host->status === 'error' && $host->exit_code !== null)) {
                 $lines[] = $host->status === 'skipped' ? '(skipped)' : '(exit code '.$host->exit_code.')';
+            }
+            if ($host->status === 'error' && trim((string) $host->output) === '') {
+                $lines[] = '[LabMan] '.self::explainSilentFailure($host->exit_code);
             }
         }
 

@@ -119,7 +119,7 @@ final class Runner
             return;
         }
 
-        $cmd = 'nohup '.escapeshellarg((string) config('labman.scripts.php', 'php')).' '.escapeshellarg(base_path('artisan')).' labman:run '.(int) $run->id.' >/dev/null 2>&1 &';
+        $cmd = 'nohup '.escapeshellarg((string) config('labman.scripts.php', 'php')).' '.escapeshellarg(base_path('artisan')).' labman:run '.(int) $run->id.' >>'.escapeshellarg(storage_path('logs/labman-run.log')).' 2>&1 &';
         Process::fromShellCommandline($cmd)->run();
     }
 
@@ -252,7 +252,10 @@ final class Runner
         })->get();
 
         foreach ($lost as $run) {
-            $run->hosts()->whereIn('status', ['queued', 'running'])->update(['status' => 'error', 'finished_at' => now()]);
+            $run->hosts()->whereIn('status', ['queued', 'running'])->get()->each(function ($h) {
+                $note = "[LabMan] This run was lost: it ".($h->status === 'queued' ? 'never started (the background process did not start)' : 'stopped reporting (the container probably restarted)').". Nothing more was done on this machine. See storage/logs/labman-run.log.\n";
+                $h->forceFill(['status' => 'error', 'output' => ((string) $h->output).$note, 'finished_at' => now()])->save();
+            });
             $run->update(['status' => 'error', 'finished_at' => now()]);
         }
 

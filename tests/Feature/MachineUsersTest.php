@@ -207,6 +207,26 @@ class MachineUsersTest extends TestCase
         $this->assertStringNotContainsString("X\tmallory", (string) (UserSync::specFor($server)['lines'] ?? ''));
     }
 
+    public function test_a_failure_with_no_output_still_says_what_probably_happened(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $this->alice();
+        $this->ssh->answers['alpha'] = [255, ''];
+
+        $this->post(route('machine-users.preview'), ['servers' => [$server->id]]);
+        $run = ScriptRun::latest('id')->firstOrFail();
+
+        $this->assertSame('error', $run->status);
+        $this->get(route('runs.show', $run))->assertSee('could not connect over SSH', false);
+
+        // A run that never started is closed with an explanation, not silently.
+        $lost = ScriptRun::create(['kind' => 'users', 'script_name' => 'Machine users', 'status' => 'queued', 'dry_run' => true, 'target_label' => 'alpha', 'actor' => 'x']);
+        $lost->hosts()->create(['server_id' => $server->id, 'host_name' => 'alpha', 'address' => '192.0.2.10', 'status' => 'queued']);
+        $lost->forceFill(['created_at' => now()->subMinutes(10)])->save();
+        Runner::sweep();
+        $this->assertStringContainsString('never started', (string) $lost->hosts()->first()->output);
+    }
+
     public function test_a_queued_removal_can_be_cancelled(): void
     {
         $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
