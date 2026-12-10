@@ -6,7 +6,7 @@
 
 @section('focus', '1')
 @section('crumb', $run->kind === 'users' ? 'Machine users' : 'Scripts')
-@section('crumb_url', $run->kind === 'users' ? route('machine-users.index') : route('scripts.index'))
+@section('crumb_url', $run->kind === 'users' ? ($hosts->count() === 1 && $hosts->first()->server_id ? route('machine-users.machine', $hosts->first()->server_id) : route('machine-users.index')) : route('scripts.index'))
 
 @section('admin')
     <div class="toolbar">
@@ -39,9 +39,13 @@
         </ul>
     </div>
 
+    @if ($run->kind === 'users' && $run->dry_run && ! $run->isFinished())
+        <p class="notice">This is a preview: nothing is being changed. When it finishes, an "Apply these changes" button appears here.</p>
+    @endif
     @if ($run->kind === 'users' && $run->dry_run && $run->status === 'success')
         <form method="POST" action="{{ route('machine-users.apply', $run) }}" class="card actions">
             @csrf
+            @if ($hosts->count() === 1 && $hosts->first()->server_id) <input type="hidden" name="server" value="{{ $hosts->first()->server_id }}"> @endif
             <p class="big">The output below is what would change. Apply exactly this?</p>
             <label class="check"><input type="checkbox" name="confirm" value="1" required> I have read it</label>
             <button class="primary" type="submit">Apply these changes</button>

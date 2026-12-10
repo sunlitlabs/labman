@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Machine\MachineUserInput;
 use App\Machine\UserSync;
 use App\Models\MachineUser;
+use App\Models\MachineUserRemoval;
 use App\Models\ScriptRun;
 use App\Models\Server;
 use App\Scripts\Runner;
@@ -147,6 +148,72 @@ class MachineUsersTest extends TestCase
         $this->get(route('machine-users.index'))->assertOk()->assertSee('dana');
         $this->delete(route('machine-users.destroy', $user))->assertRedirect();
         $this->assertSame(0, MachineUser::count());
+    }
+
+    private function scanOutput(): string
+    {
+        return "ACCOUNT\talice\t1000\t/bin/bash\tgroup\t2\t1\tno\n"
+            ."ACCOUNT\tmallory\t1001\t/bin/bash\tgroup\t3\t0\tno\n"
+            ."ACCOUNT\tdeploy\t1002\t/bin/bash\tno\t1\t0\tno\n"
+            ."SCAN-DONE\n";
+    }
+
+    public function test_scanning_a_machine_lists_its_real_accounts_and_changes_nothing(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $this->alice();
+        $this->ssh->answers['alpha'] = [0, $this->scanOutput()];
+
+        $this->post(route('machine-users.scan', $server))->assertRedirect(route('machine-users.machine', $server));
+
+        $this->assertStringContainsString('USERS_MODE=\'scan\'', $this->ssh->calls[0]['stdin']);
+        $this->get(route('machine-users.machine', $server))->assertOk()->assertSee('mallory')->assertSee('deploy')->assertSee('only on this machine');
+        $this->assertSame(0, ScriptRun::count());
+    }
+
+    public function test_a_failed_scan_says_so(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $this->ssh->answers['alpha'] = [255, 'Connection refused'];
+
+        $this->post(route('machine-users.scan', $server))->assertSessionHasErrors('machine_users');
+    }
+
+    public function test_extra_accounts_can_be_queued_previewed_and_applied_but_never_system_or_managed_ones(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $this->alice();
+        $this->ssh->answers['alpha'] = [0, $this->scanOutput()];
+        $this->post(route('machine-users.scan', $server));
+
+        // alice is managed by LabMan, so she is refused; root was never in the scan.
+        $this->post(route('machine-users.removals.store', $server), ['accounts' => ['alice', 'root', 'ghost']])->assertSessionHasErrors('machine_users');
+        $this->assertSame(0, MachineUserRemoval::count());
+
+        $this->post(route('machine-users.removals.store', $server), ['accounts' => ['mallory']])->assertSessionHasNoErrors();
+        $this->assertSame(['mallory'], UserSync::specFor($server)['remove']);
+        $this->assertStringContainsString("X\tmallory", UserSync::specFor($server)['lines']);
+
+        $this->ssh->answers['alpha'] = [0, "would: disable account mallory\nRESULT: 1 change(s) would be made\n"];
+        $this->post(route('machine-users.preview'), ['servers' => [$server->id]]);
+        $preview = ScriptRun::where('dry_run', true)->latest('id')->firstOrFail();
+        $this->assertSame('success', $preview->status);
+        $this->get(route('machine-users.machine', $server))->assertOk()->assertSee('Apply to alpha');
+
+        $this->ssh->answers['alpha'] = [0, "+ remove every SSH key from mallory (x)\n+ disable account mallory (nologin shell)\nRESULT: 2 change(s) applied\n"];
+        $this->post(route('machine-users.apply', $preview), ['confirm' => '1', 'server' => $server->id])->assertRedirect();
+
+        $this->assertSame('done', MachineUserRemoval::first()->state);
+        $this->assertStringNotContainsString("X\tmallory", (string) (UserSync::specFor($server)['lines'] ?? ''));
+    }
+
+    public function test_a_queued_removal_can_be_cancelled(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $removal = MachineUserRemoval::create(['server_id' => $server->id, 'username' => 'mallory']);
+
+        $this->delete(route('machine-users.removals.destroy', $removal))->assertRedirect(route('machine-users.machine', $server));
+        $this->assertSame(0, MachineUserRemoval::count());
     }
 
     public function test_the_remote_script_never_removes_accounts(): void

@@ -14,17 +14,34 @@
         <div class="errors" role="alert"><ul><li>{{ $errors->first('machine_users') }}</li></ul></div>
     @endif
     @unless ($hasKey)
-        <div class="notice">LabMan has no SSH key yet, so it cannot reach the machines. <a href="{{ route('scripts.index') }}">Make one</a> first.</div>
+        <div class="notice">LabMan has no SSH key yet, so it cannot reach the machines. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
 
     <div class="toolbar">
         <a class="btn btn-primary" href="{{ route('machine-users.create') }}">Add a machine user</a>
         @if ($users->isNotEmpty())
-            <form method="POST" action="{{ route('machine-users.preview') }}">@csrf <input type="hidden" name="everything" value="1"> <button class="btn" type="submit" @disabled(! $hasKey)>Preview the changes on the machines</button></form>
+            <form method="POST" action="{{ route('machine-users.preview') }}">@csrf <input type="hidden" name="everything" value="1"> <button class="btn" type="submit" @disabled(! $hasKey)>Preview the changes on every machine</button></form>
         @endif
         @if ($last) <a href="{{ route('runs.show', $last) }}" class="muted">Last: run #{{ $last->id }} ({{ $last->status }})</a> @endif
     </div>
 
+    <h2>Machines</h2>
+    <p class="muted">Open a machine to see the accounts it really has (including ones LabMan did not make), take access from extras, and apply the changes there.</p>
+    <table class="plain">
+        <thead><tr><th>Machine</th><th>Group</th><th>LabMan users</th><th></th></tr></thead>
+        <tbody>
+            @foreach ($servers->sortBy('name') as $s)
+                <tr>
+                    <td><strong>{{ $s->name }}</strong> <span class="muted mono">{{ $s->address }}</span></td>
+                    <td class="muted">{{ $s->group }}</td>
+                    <td>{{ \App\Machine\UserSync::desiredFor($s)->pluck('username')->implode(', ') ?: 'none' }}</td>
+                    <td><a class="btn" href="{{ route('machine-users.machine', $s) }}">Open</a></td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    <h2>Users</h2>
     @if ($users->isEmpty())
         <div class="card empty">No machine users yet. Add one, give it a public key and choose where it lives.</div>
     @else

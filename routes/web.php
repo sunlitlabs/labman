@@ -97,7 +97,11 @@ Route::middleware('admin')->group(function () {
     Route::get('/machine-users', [MachineUserController::class, 'index'])->name('machine-users.index');
     Route::get('/machine-users/create', [MachineUserController::class, 'create'])->name('machine-users.create');
     Route::post('/machine-users', [MachineUserController::class, 'store'])->name('machine-users.store');
-    Route::post('/machine-users/preview', [MachineUserController::class, 'preview'])->name('machine-users.preview');
+    Route::get('/machine-users/on/{server}', [MachineUserController::class, 'machine'])->whereNumber('server')->name('machine-users.machine');
+    Route::post('/machine-users/on/{server}/scan', [MachineUserController::class, 'scan'])->whereNumber('server')->name('machine-users.scan');
+    Route::post('/machine-users/on/{server}/removals', [MachineUserController::class, 'queueRemovals'])->whereNumber('server')->name('machine-users.removals.store');
+    Route::delete('/machine-users/removals/{removal}', [MachineUserController::class, 'cancelRemoval'])->whereNumber('removal')->name('machine-users.removals.destroy');
+    Route::post('/machine-users/preview',[MachineUserController::class, 'preview'])->name('machine-users.preview');
     Route::post('/machine-users/apply/{run}', [MachineUserController::class, 'apply'])->whereNumber('run')->name('machine-users.apply');
     Route::get('/machine-users/{machineUser}/edit', [MachineUserController::class, 'edit'])->name('machine-users.edit');
     Route::put('/machine-users/{machineUser}', [MachineUserController::class, 'update'])->name('machine-users.update');

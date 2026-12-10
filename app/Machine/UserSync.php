@@ -2,13 +2,17 @@
 
 namespace App\Machine;
 
-use App\Support\Slug;
 use App\Models\MachineUser;
 use App\Models\MachineUserHost;
+use App\Models\MachineUserRemoval;
 use App\Models\Server;
 use App\Scripts\Payload;
 use App\Scripts\ScriptException;
+use App\Scripts\SshKey;
+use App\Scripts\Transport;
+use App\Support\Slug;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Machine users: the accounts, SSH keys and sudo rights LabMan keeps on your machines. Not a script: LabMan builds
@@ -50,7 +54,9 @@ final class UserSync
         $retire = MachineUserHost::query()->with('user')->where('server_id', $server->id)->where('state', 'active')->whereNotIn('machine_user_id', $desiredIds ?: [0])->get()
             ->filter(fn (MachineUserHost $h) => $h->user !== null);
 
-        if ($desired->isEmpty() && $retire->isEmpty()) {
+        $removals = MachineUserRemoval::query()->where('server_id', $server->id)->where('state', 'pending')->orderBy('username')->get();
+
+        if ($desired->isEmpty() && $retire->isEmpty() && $removals->isEmpty()) {
             return null;
         }
 
@@ -69,12 +75,69 @@ final class UserSync
             $lines[] = implode("\t", ['R', $h->user->username, $h->created_by_labman ? '1' : '0']);
         }
 
+        foreach ($removals as $r) {
+            $lines[] = implode("\t", ['X', $r->username]);
+        }
+
         $text = implode("\n", $lines);
 
         return [
             'lines' => $text, 'hash' => hash('sha256', $text),
             'add' => $desired->pluck('username')->all(), 'retire' => $retire->map(fn ($h) => $h->user->username)->values()->all(),
+            'remove' => $removals->pluck('username')->all(),
         ];
+    }
+
+    /**
+     * Look at the accounts on a machine (changes nothing) and remember what was found for a day.
+     *
+     * @return array{at: int, accounts: list<array{name: string, uid: int, shell: string, sudo: string, keys: int, mine: int, locked: bool}>}
+     *
+     * @throws ScriptException
+     */
+    public static function scan(Server $server, Transport $transport): array
+    {
+        $self = SshKey::runUser($server);
+        $payload = Payload::build(['shell' => 'sh', 'sudo' => true], self::body(''), ['USERS_MODE' => 'scan', 'SELF_USER' => $self],
+            ['run_id' => 0, 'host' => $server->name, 'script' => 'machine-users-scan', 'dry_run' => true]);
+
+        $out = '';
+        $exit = $transport->run($server, $payload['command'], $payload['stdin'], function (string $chunk) use (&$out): bool {
+            $out .= $chunk;
+
+            return strlen($out) < 500_000;
+        }, 60);
+
+        if ($exit !== 0 || ! str_contains($out, 'SCAN-DONE')) {
+            $why = trim((string) preg_replace('/\s+/', ' ', mb_substr($out, -300)));
+            throw new ScriptException("Could not look at the accounts on {$server->name} (exit {$exit})".($why !== '' ? ': '.$why : '.'));
+        }
+
+        $accounts = [];
+        foreach (explode("\n", $out) as $line) {
+            $f = explode("\t", rtrim($line, "\r"));
+            if (($f[0] ?? '') !== 'ACCOUNT' || count($f) < 8) {
+                continue;
+            }
+            $accounts[] = ['name' => $f[1], 'uid' => (int) $f[2], 'shell' => $f[3], 'sudo' => $f[4], 'keys' => (int) $f[5], 'mine' => (int) $f[6], 'locked' => $f[7] === 'yes'];
+        }
+        usort($accounts, fn ($a, $b) => strcmp($a['name'], $b['name']));
+
+        $result = ['at' => time(), 'accounts' => $accounts];
+        Cache::put(self::scanKey($server), $result, 86400);
+
+        return $result;
+    }
+
+    /** @return ?array{at: int, accounts: list<array<string, mixed>>} */
+    public static function lastScan(Server $server): ?array
+    {
+        return Cache::get(self::scanKey($server));
+    }
+
+    private static function scanKey(Server $server): string
+    {
+        return 'machine-users-scan:'.$server->id;
     }
 
     /**
@@ -119,6 +182,16 @@ final class UserSync
         foreach ($spec === '' ? [] : explode("\n", $spec) as $line) {
             $f = explode("\t", $line);
             $name = $f[1] ?? '';
+
+            if (($f[0] ?? '') === 'X') {
+                // An account that was not LabMan's: done only when the machine said it disabled it.
+                if (str_contains($output, "+ disable account {$name} ") || str_contains($output, "note: {$name} is already gone")) {
+                    MachineUserRemoval::query()->where('server_id', $server->id)->where('username', $name)->update(['state' => 'done', 'done_at' => now()]);
+                }
+
+                continue;
+            }
+
             $user = $ids[$name] ?? null;
             if ($user === null) {
                 continue;

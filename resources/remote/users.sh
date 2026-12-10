@@ -1,12 +1,14 @@
 #!/bin/sh
 # LabMan machine users. Sent by LabMan itself (not from the scripts repository) and run as root.
 #
-#   USERS_MODE   plan (say what would change) or apply (change it)
+#   USERS_MODE   plan (say what would change), apply (change it) or scan (list the accounts here, change nothing)
 #   SELF_USER    the account LabMan logs in as: never retired or changed here
 #   SPEC         tab-separated lines, from LabMan:
 #                  U <name> <sudo 0|1> <shell> <switch back on 0|1> <full name or ->   make sure this account exists
 #                  K <name> <public key line>                          a key for that account
 #                  R <name> <created 0|1>                              take this account back
+#                  X <name>                                            take every key, sudo right and the login from an
+#                                                                      account LabMan did not make (the admin asked)
 #
 # Accounts are never deleted. A retired account loses the keys and sudo rights LabMan gave it; one that
 # LabMan created is also given a nologin shell and expired. Keys outside LabMan's marked block are untouched.
@@ -108,6 +110,49 @@ reenable_account() { # name shell
     fi
 }
 
+in_admin_group() {
+    for g in sudo wheel admin; do
+        if id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx "$g"; then return 0; fi
+    done
+    return 1
+}
+
+has_sudoers_entry() { grep -qsE "^$1[[:space:]]" /etc/sudoers /etc/sudoers.d/* 2>/dev/null; }
+
+leave_admin_groups() { # name
+    for g in sudo wheel admin; do
+        if id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx "$g"; then
+            gpasswd -d "$1" "$g" >/dev/null
+        fi
+    done
+}
+
+# Keep a copy of the file beside it, then empty it.
+drop_all_keys() { # file
+    cp -p "$1" "$1.labman-removed" && : >"$1"
+}
+
+# ---- scan: list the accounts people log in with (uid 1000 and up). Changes nothing.
+
+if [ "$USERS_MODE" = scan ]; then
+    awk -F: '$3 >= 1000 && $3 < 60000 { print $1 "\t" $3 "\t" $7 "\t" $6 }' /etc/passwd | while IFS="$TAB" read -r name uid shell home; do
+        sudo=no
+        if in_admin_group "$name"; then sudo=group; elif has_sudoers_entry "$name"; then sudo=rule; fi
+        file="${home:-/home/$name}/.ssh/authorized_keys"
+        keys=0
+        mine=0
+        if [ -f "$file" ]; then
+            keys=$(grep -cvE '^[[:space:]]*(#|$)' "$file" || true)
+            mine=$(current_block "$file" | grep -c . || true)
+        fi
+        locked=no
+        case "$shell" in */nologin | */false) locked=yes ;; esac
+        printf 'ACCOUNT\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$uid" "$shell" "$sudo" "$keys" "$mine" "$locked"
+    done
+    echo "SCAN-DONE"
+    exit 0
+fi
+
 # ---- the work
 
 keys_for() { printf '%s\n' "$SPEC" | awk -F'\t' -v u="$1" '$1 == "K" && $2 == u { print $3 }'; }
@@ -194,6 +239,44 @@ while IFS="$TAB" read -r kind name created; do
     else
         say "note: $name existed before LabMan, so the account itself is left alone"
     fi
+done <"$LABMAN_NAMES"
+
+# X lines: accounts LabMan did not make, which an admin chose to take access away from
+printf '%s\n' "$SPEC" | awk -F'\t' '$1 == "X"' >"$LABMAN_NAMES"
+while IFS="$TAB" read -r kind name; do
+    [ "$kind" = X ] || continue
+
+    if [ "$name" = "$SELF_USER" ]; then
+        say "! refusing to take access from $name: LabMan connects as this account"
+        failed=1
+        continue
+    fi
+    if ! exists "$name"; then
+        say "note: $name is already gone from this machine"
+        continue
+    fi
+    uid=$(uid_of "$name")
+    if [ "$uid" -lt 1000 ] 2>/dev/null; then
+        say "! refusing to take access from $name: it is a system account (uid $uid)"
+        failed=1
+        continue
+    fi
+
+    home=$(home_of "$name")
+    file="${home:-/home/$name}/.ssh/authorized_keys"
+    if [ -s "$file" ]; then
+        act "remove every SSH key from $name (a copy stays beside it as authorized_keys.labman-removed)" drop_all_keys "$file"
+    fi
+    if in_admin_group "$name"; then
+        act "take $name out of the sudo group" leave_admin_groups "$name"
+    fi
+    if [ -f "$(sudoers_file "$name")" ]; then
+        act "remove sudo rights from $name" revoke_sudo "$name"
+    fi
+    if has_sudoers_entry "$name"; then
+        say "note: $name is still named in a sudoers file LabMan did not write; check it by hand"
+    fi
+    act "disable account $name (nologin shell, expired; the home directory is kept)" retire_account "$name"
 done <"$LABMAN_NAMES"
 
 echo
