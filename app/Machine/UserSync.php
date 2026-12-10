@@ -2,7 +2,7 @@
 
 namespace App\Machine;
 
-use App\Inventory\Slug;
+use App\Support\Slug;
 use App\Models\MachineUser;
 use App\Models\MachineUserHost;
 use App\Models\Server;

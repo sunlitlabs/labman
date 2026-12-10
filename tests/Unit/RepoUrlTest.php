@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Inventory\RepoUrl;
+use App\Git\RepoUrl;
 use App\Support\BaseUrl;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

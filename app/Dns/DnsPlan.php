@@ -2,7 +2,7 @@
 
 namespace App\Dns;
 
-use App\Inventory\Slug;
+use App\Support\Slug;
 use App\Models\Server;
 use App\Models\Service;
 use App\Models\Zone;

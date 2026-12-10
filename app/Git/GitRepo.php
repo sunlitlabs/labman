@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Inventory;
+namespace App\Git;
 
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -21,7 +21,7 @@ class GitRepo
         return $this->dir ?? storage_path('app/inventory-repo');
     }
 
-    /** Clone or update the working copy to the remote branch tip and return its commit id. @throws InventoryException */
+    /** Clone or update the working copy to the remote branch tip and return its commit id. @throws GitException */
     public function sync(): string
     {
         return $this->locked(function () {
@@ -46,7 +46,7 @@ class GitRepo
         return trim($this->run(['rev-parse', 'HEAD']));
     }
 
-    /** Contents of a tracked file, or null if it does not exist. Symlinks are refused. @throws InventoryException */
+    /** Contents of a tracked file, or null if it does not exist. Symlinks are refused. @throws GitException */
     public function read(string $path): ?string
     {
         $full = $this->resolve($path);
@@ -105,7 +105,7 @@ class GitRepo
      * @param  list<string>  $deletes
      * @return string the new commit id
      *
-     * @throws InventoryException
+     * @throws GitException
      */
     public function commitAndPush(array $writes, array $deletes, string $message): string
     {
@@ -114,7 +114,7 @@ class GitRepo
                 $this->stage($writes, $deletes);
 
                 if (trim($this->run(['diff', '--cached', '--name-only'])) === '') {
-                    throw new InventoryException('Nothing to commit: the inventory already has these contents.');
+                    throw new GitException('Nothing to commit: the inventory already has these contents.');
                 }
 
                 $this->run(['-c', 'user.name='.$this->config['author_name'], '-c', 'user.email='.$this->config['author_email'], 'commit', '--quiet', '-m', $message]);
@@ -139,7 +139,7 @@ class GitRepo
             $full = $this->resolve($path, forWrite: true);
             @mkdir(dirname($full), 0775, true);
             if (file_put_contents($full, $content) === false) {
-                throw new InventoryException("Cannot write {$path} in the working copy.");
+                throw new GitException("Cannot write {$path} in the working copy.");
             }
         }
 
@@ -159,13 +159,13 @@ class GitRepo
         $this->run(['clean', '-fdq'], tolerate: true);
     }
 
-    /** Absolute path of a repo-relative file; refuses escapes, .git and symlinks. @throws InventoryException */
+    /** Absolute path of a repo-relative file; refuses escapes, .git and symlinks. @throws GitException */
     private function resolve(string $path, bool $forWrite = false): string
     {
         try {
             $path = RepoConfig::cleanPath($path);
         } catch (\InvalidArgumentException $e) {
-            throw new InventoryException($e->getMessage());
+            throw new GitException($e->getMessage());
         }
 
         $full = $this->dir().'/'.$path;
@@ -175,7 +175,7 @@ class GitRepo
         foreach (explode('/', $path) as $part) {
             $check .= '/'.$part;
             if (is_link($check)) {
-                throw new InventoryException("'{$path}' goes through a symbolic link, which LabMan will not follow.");
+                throw new GitException("'{$path}' goes through a symbolic link, which LabMan will not follow.");
             }
         }
 
@@ -215,7 +215,7 @@ class GitRepo
         @mkdir(dirname($this->dir()), 0775, true);
         $handle = fopen($this->dir().'.lock', 'c');
         if ($handle === false || ! flock($handle, LOCK_EX)) {
-            throw new InventoryException('Another inventory operation is running. Try again in a moment.');
+            throw new GitException('Another inventory operation is running. Try again in a moment.');
         }
 
         try {
@@ -229,7 +229,7 @@ class GitRepo
     /**
      * @param  list<string>  $args
      *
-     * @throws InventoryException
+     * @throws GitException
      */
     private function run(array $args, ?string $cwd = null, bool $auth = false, bool $raw = false, bool $tolerate = false): string
     {
@@ -264,14 +264,14 @@ class GitRepo
             if ($tolerate) {
                 return '';
             }
-            throw new InventoryException('git timed out talking to the repository.');
+            throw new GitException('git timed out talking to the repository.');
         }
 
         if (! $process->isSuccessful()) {
             if ($tolerate) {
                 return '';
             }
-            throw new InventoryException($this->explain($process->getErrorOutput().$process->getOutput()));
+            throw new GitException($this->explain($process->getErrorOutput().$process->getOutput()));
         }
 
         return $raw ? $process->getOutput() : trim($process->getOutput());

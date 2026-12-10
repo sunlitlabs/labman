@@ -2,7 +2,7 @@
 
 namespace App\Scripts;
 
-use App\Inventory\Slug;
+use App\Support\Slug;
 use App\Models\Server;
 use Illuminate\Support\Collection;
 

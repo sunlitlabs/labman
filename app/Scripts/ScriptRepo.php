@@ -2,9 +2,9 @@
 
 namespace App\Scripts;
 
-use App\Inventory\GitRepo;
-use App\Inventory\InventoryException;
-use App\Inventory\RepoConfig;
+use App\Git\GitRepo;
+use App\Git\GitException;
+use App\Git\RepoConfig;
 use App\Support\Secrets;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -105,7 +105,7 @@ final class ScriptRepo
 
         try {
             $commit = self::repo()->sync();
-        } catch (InventoryException $e) {
+        } catch (GitException $e) {
             Secrets::putPlain('scripts.error', $e->getMessage());
 
             throw new ScriptException($e->getMessage());
@@ -202,7 +202,7 @@ final class ScriptRepo
                 $out['scripts'][$key] = Script::fromManifest($key, $manifest, $body);
             } catch (ParseException $e) {
                 $out['problems'][$key] = 'script.yml is not valid YAML: '.$e->getMessage();
-            } catch (ScriptException|InventoryException $e) {
+            } catch (ScriptException|GitException $e) {
                 $out['problems'][$key] = $e->getMessage();
             }
         }

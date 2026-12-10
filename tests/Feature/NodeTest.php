@@ -49,7 +49,7 @@ class NodeTest extends TestCase
         $this->assertSame('up', $snap['servers'][0]['state']);
         $this->assertCount(3, $snap['zones'], 'every zone, so a node can place and badge items');
         $this->assertStringNotContainsString('hunter2', json_encode($snap));
-        $this->assertArrayNotHasKey('inventory_host', $snap['servers'][0]);
+        $this->assertArrayNotHasKey('run_user', $snap['servers'][0]);
         $this->assertCount(2, NodeSnapshot::build()['servers'], 'no zone means everything');
     }
 
@@ -95,12 +95,12 @@ class NodeTest extends TestCase
     public function test_the_receiver_ignores_columns_it_was_not_meant_to_store(): void
     {
         $snap = ['version' => 1, 'zones' => [], 'links' => [], 'services' => [], 'servers' => [
-            ['id' => 5, 'name' => 'Box', 'address' => '192.0.2.5', 'inventory_host' => 'sneaky', 'npm_host_id' => 7],
+            ['id' => 5, 'name' => 'Box', 'address' => '192.0.2.5', 'run_user' => 'sneaky', 'npm_host_id' => 7],
         ]];
 
         NodeReceiver::apply($snap);
 
-        $this->assertNull(Server::find(5)->inventory_host);
+        $this->assertNull(Server::find(5)->run_user);
     }
 
     // ---------------------------------------------------------------- node mode

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Inventory;
+namespace App\Support;
 
-/** Turns LabMan's free-text names into names Ansible accepts. */
+/** Turns LabMan's free-text names into plain, safe names (for matching server and group names). */
 final class Slug
 {
     /** Host names keep letters, digits, "_", "." and "-"; everything else becomes "-". */

@@ -8,7 +8,6 @@ use App\Http\Controllers\AdguardController;
 use App\Http\Controllers\DnsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IconController;
-use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\MachineUserController;
 use App\Http\Controllers\ManifestController;
@@ -77,13 +76,6 @@ Route::middleware('admin')->group(function () {
     Route::resource('users', UserController::class)->except(['index', 'show', 'destroy']);
     Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
 
-    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
-    Route::post('/inventory/connection', [InventoryController::class, 'connect'])->name('inventory.connect');
-    Route::delete('/inventory/connection', [InventoryController::class, 'disconnect'])->name('inventory.disconnect');
-    Route::get('/inventory/parse-link', [InventoryController::class, 'parseLink'])->name('inventory.parse');
-    Route::get('/inventory/compare', [InventoryController::class, 'compare'])->name('inventory.compare');
-    Route::post('/inventory/review', [InventoryController::class, 'review'])->name('inventory.review');
-    Route::post('/inventory/apply', [InventoryController::class, 'apply'])->name('inventory.apply');
 
     Route::post('/notices/{notice}/dismiss', [NoticeController::class, 'dismiss'])->name('notices.dismiss');
 
@@ -91,7 +83,7 @@ Route::middleware('admin')->group(function () {
     Route::post('/scripts/connection', [ScriptsController::class, 'connect'])->name('scripts.connect');
     Route::delete('/scripts/connection', [ScriptsController::class, 'disconnect'])->name('scripts.disconnect');
     Route::post('/scripts/pull', [ScriptsController::class, 'pull'])->name('scripts.pull');
-    Route::post('/scripts/check', [ScriptsController::class, 'checkAccess'])->name('scripts.check');
+    Route::post('/scripts/check/{server}', [ScriptsController::class, 'checkOne'])->whereNumber('server')->name('scripts.check.one');
     Route::post('/scripts/key', [ScriptsController::class, 'generateKey'])->name('scripts.key');
     Route::get('/scripts/{key}/run', [ScriptRunController::class, 'form'])->name('scripts.run');
     Route::post('/scripts/{key}/confirm', [ScriptRunController::class, 'confirm'])->name('scripts.run.confirm');

@@ -4,7 +4,6 @@ namespace App\Mcp;
 
 use App\Mcp\Tools\AdguardTools;
 use App\Mcp\Tools\CatalogTools;
-use App\Mcp\Tools\InventoryTools;
 use App\Mcp\Tools\LinkTools;
 use App\Mcp\Tools\NodeTools;
 use App\Mcp\Tools\NpmTools;
@@ -40,7 +39,6 @@ class LabManServer extends Server
         return array_merge(
             CatalogTools::all(),
             NpmTools::all(),
-            InventoryTools::all(),
             ZoneTools::all(),
             AdguardTools::all(),
             LinkTools::all(),

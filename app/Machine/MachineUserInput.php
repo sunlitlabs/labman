@@ -2,7 +2,7 @@
 
 namespace App\Machine;
 
-use App\Inventory\Slug;
+use App\Support\Slug;
 use App\Models\MachineUser;
 use App\Models\Server;
 use Illuminate\Support\Facades\DB;

@@ -57,7 +57,7 @@ return [
     ],
 
     /*
-    | Git (inventory sync). Only http(s) remotes are accepted. LABMAN_GIT_ALLOW_LOCAL lets tests use
+    | Git (the scripts repository). Only http(s) remotes are accepted. LABMAN_GIT_ALLOW_LOCAL lets tests use
     | local file remotes; never enable it in production.
     */
     'git' => [

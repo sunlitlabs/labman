@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Inventory;
+namespace App\Git;
 
 use App\Support\BaseUrl;
 use App\Support\Secrets;

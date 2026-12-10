@@ -74,7 +74,6 @@ class McpCoverageTest extends TestCase
         'npm certificates' => ['npm_list_certificates', 'npm_match_certificate'],
         'dns' => ['dns_plan', 'dns_set_owner', 'zone_ladder'],
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
-        'inventory' => ['inventory_get_connection', 'inventory_set_connection', 'inventory_remove_connection', 'inventory_compare', 'inventory_review', 'inventory_apply'],
         'scripts' => ['scripts_get_repository', 'scripts_set_repository', 'scripts_remove_repository', 'scripts_pull', 'scripts_list', 'scripts_run', 'scripts_run_status', 'scripts_stop_run', 'scripts_history', 'ssh_key_get', 'ssh_key_generate', 'ssh_check'],
         'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply'],
     ];
@@ -138,13 +137,13 @@ class McpCoverageTest extends TestCase
     {
         $server = $this->ok('create_server', ['name' => 'Nas', 'address' => '192.0.2.20', 'on_dashboard' => false]);
         $this->assertFalse($server['server']['on_dashboard']);
-        $service = $this->ok('create_service', ['name' => 'Wiki', 'address' => '192.0.2.50', 'on_dashboard' => false, 'update_script' => 'laravel-update', 'update_params' => ['APP_PATH' => '/var/www/app']]);
+        $service = $this->ok('create_service', ['name' => 'Wiki', 'address' => '192.0.2.50', 'on_dashboard' => false, 'update_script' => 'app-update', 'update_params' => ['APP_PATH' => '/var/www/app']]);
         $this->assertFalse($service['service']['on_dashboard']);
-        $this->assertSame(['laravel-update', ['APP_PATH' => '/var/www/app']], [$service['service']['update_script'], $service['service']['update_params']]);
+        $this->assertSame(['app-update', ['APP_PATH' => '/var/www/app']], [$service['service']['update_script'], $service['service']['update_params']]);
 
         $again = $this->ok('update_service', ['name' => 'Wiki', 'on_dashboard' => true]);
         $this->assertTrue($again['service']['on_dashboard']);
-        $this->assertSame('laravel-update', $again['service']['update_script'], 'omitted fields keep their value');
+        $this->assertSame('app-update', $again['service']['update_script'], 'omitted fields keep their value');
         $this->assertTrue(Service::where('name', 'Wiki')->first()->on_dashboard);
         $this->assertFalse(Server::where('name', 'Nas')->first()->on_dashboard);
     }

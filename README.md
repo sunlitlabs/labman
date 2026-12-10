@@ -12,7 +12,7 @@
 
 Plus a filter box (press `/`), a status summary, light/dark theme that follows your OS, and a layout that works down to phone width. Laravel 12, plain Blade, no JavaScript framework, no build step.
 
-> Status: v0.3. Configure it in the admin UI or a YAML file, let an AI assistant manage it over [MCP](#mcp-model-context-protocol), sync with [Nginx Proxy Manager](#nginx-proxy-manager), keep your Ansible [inventory](#inventory-sync-ansible) in git lined up with your servers, and run [scripts](#scripts-run-history-and-machine-users) on your machines over SSH, with an audit trail and a confirmation first.
+> Status: v0.3. Configure it in the admin UI or a YAML file, let an AI assistant manage it over [MCP](#mcp-model-context-protocol), sync with [Nginx Proxy Manager](#nginx-proxy-manager), and run [scripts](#scripts-run-history-and-machine-users) on your machines over SSH, with an audit trail and a confirmation first.
 
 ## The admin panel
 
@@ -21,10 +21,10 @@ Everything that configures LabMan lives in one **Admin** area, apart from the pa
 | Group | Pages |
 |---|---|
 | Site | **Overview** (status of everything, accounts waiting for approval), **General** (title, health-check timing, Copy SSH defaults), **Access** (registration and who may see each page), **Users** |
-| Integrations | **Inventory (Ansible)**, **Scripts**, **Machine users**, **Run history**, **Nginx Proxy Manager**, each with a connected / not connected dot |
+| Integrations | **Scripts**, **Machine users**, **Run history**, **Nginx Proxy Manager**, each with a connected / not connected dot |
 | Tools | **AI access (MCP)** (API tokens), **Import and export** (YAML) |
 
-Step-by-step workflows (comparing the inventory, reviewing a run, reviewing an NPM push) hide the sidebar and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; everything else in the panel is admin-only.
+Step-by-step workflows (reviewing a run, reviewing an NPM push) hide the sidebar and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; everything else in the panel is admin-only.
 
 ## Quick start
 
@@ -153,7 +153,7 @@ Two token scopes:
 
 - Admin tools use exactly the same validation as the UI (shared code), so an AI cannot store an address, path or SSH user the forms would reject.
 - Tool annotations mark what is read-only and what is destructive, so clients can ask you before deleting, replacing via import, or writing to NPM. The server instructions also tell the assistant to confirm those.
-- **Tokens cannot manage tokens**: there is deliberately no tool for it, so a leaked token cannot mint more. The other things with no tool on purpose: dismissing admin notices, the zone setup wizard (zones have their own tools) and deleting users (the UI only disables them). Everything else you can do in the admin screens has a tool: servers, services, links, settings, users, zones and mirrors, the NPM connection, sync and automatic-update switch, certificates, the DNS plan, AdGuard Home, the Ansible inventory and the Semaphore connection, runs and host list (`semaphore_get/set/clear_host_sync`, `semaphore_sync_hosts`, `semaphore_list_unknown_hosts`, `semaphore_adopt_hosts`), plus `zone_changes` for the log of what was applied to a proxy.
+- **Tokens cannot manage tokens**: there is deliberately no tool for it, so a leaked token cannot mint more. The other things with no tool on purpose: dismissing admin notices, the zone setup wizard (zones have their own tools) and deleting users (the UI only disables them). Everything else you can do in the admin screens has a tool: servers, services, links, settings, users, zones and mirrors, the NPM connection, sync and automatic-update switch, certificates, the DNS plan, AdGuard Home, scripts and runs, the SSH key and access check, and machine users (`scripts_*`, `ssh_*`, `machine_user*`), plus `zone_changes` for the log of what was applied to a proxy.
 - An admin token is only as strong as its owner: if the admin who created it is disabled or demoted it stops working. The "cannot demote or disable yourself / the last admin" guards apply to the token's owner.
 - Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for `/mcp`.
 
@@ -177,29 +177,6 @@ Everything is **preview first, then apply what you tick**:
 The same two-step flow is available to MCP clients (`npm_import_preview` / `npm_import_apply`, `npm_push_preview` / `npm_push_apply`), plus `npm_get_connection`, `npm_set_connection`, `npm_test_connection` and `npm_remove_connection`. Apply tools take the `key` and `fingerprint` copied from the preview.
 
 **Zones over MCP.** All of these are admin tools, validated by the same code as the screens, and none returns a password or token. `list_zones`, `create_zone`, `update_zone` (only the settings you give change; certificate policy is merged), `delete_zone` (the default zone and a zone with servers are refused), `assign_server_zone`, `zone_for_address` (which zone a network block suggests), `set_service_zone` (a service own zone, certificate choice and "also publish in" list; `create_service` and `update_service` take the same `zone`, `certificate` and `publish_in` arguments). When an apply finds an item already in the wanted state (automatic updates did it since the preview), it reports it as already up to date instead of refusing the batch. Every `npm_*` tool above also takes an optional `zone` (name or id): without one it acts on the default zone and, when there are several zones, says so in a `hint`. `npm_preview_all` is one grouped preview (a section per proxy, each item with a key, fingerprint, a plain-language summary, warnings and errors; an unreachable proxy shows its own error), and `npm_apply_all` applies the approved items to their own zones (one proxy failing does not stop the others; an item that changed since the preview, or has an error, is refused). Certificates: `npm_list_certificates` (a proxy certificates with days left, plus where each host name stands) and `npm_match_certificate` (which certificate a name would get and why; nothing is requested). Mirrors: `list_mirrors`, `mirror_preview` (apply with `npm_push_apply`), `forget_mirror` (stops tracking an orphan; nothing is deleted in NPM; a delete goes through the push preview and apply). DNS: `dns_plan` (records and conflicts as JSON, or as a readable plan, hosts list or AdGuard rewrites) and `dns_set_owner` (settle a domain or name two zones both want). Every result ends with a short `next` saying what to do from there, and applies made over MCP appear in the zone "What changed" log as "MCP (token name)".
-
-## Inventory sync (Ansible)
-
-If Ansible reads its inventory from a git repository, LabMan can keep that inventory and its own servers lined up. LabMan reads the inventory file, compares it with your servers and shows, in one screen, what matches and what does not. You decide, item by item, what to change on either side.
-
-Connect under **Admin > Inventory (Ansible)** with just two things: a **link to your inventory file** and a **personal access token** with read and write access to the repository contents. Paste the address from your browser, for example `https://github.com/your-org/your-repo/blob/main/ansible/inventory/hosts.ini`, and LabMan works out the repository, branch and file path as you paste (GitHub, GitLab, Gitea, Forgejo, Codeberg and Bitbucket links work, and so do plain repository addresses and `git@host:org/repo.git` clone addresses). A branch name that itself contains a slash (`release/1.0`) cannot be told apart from a folder in a web link: enter that one under Details. You do not need to know the git user name either: LabMan uses the host's convention (`x-access-token` for GitHub, `oauth2` for GitLab, `x-token-auth` for Bitbucket) and, for self-hosted hosts, asks the host's API who owns the token; it tells you which name it ended up using. LabMan clones the repository, finds the file and reads it before saving, then takes you straight to the comparison of its hosts with your servers. The token is stored encrypted, passed to git only through the environment of a single process (never in a URL, a command line, the git config or a file), and is never shown, exported or sent to an MCP client.
-
-**Compare** pulls the latest commit and sorts everything into four groups:
-
-| Group | What it means | Choices |
-|---|---|---|
-| In sync | the server and the inventory host agree | none needed |
-| Different | matched, but address, SSH user, SSH port or group disagree | per field: use LabMan's value (written into the inventory), use the inventory's value (copied into LabMan), or skip |
-| Only in LabMan | no matching inventory host | add it to the inventory, delete it from LabMan, or leave it |
-| Only in the inventory | no matching LabMan server | **set it up** in LabMan (name, address, group, user and port are prefilled and editable), remove it from the inventory, or leave it |
-
-Servers and hosts are matched by the saved link (set automatically), then by name (exactly, or as an Ansible-safe name: "Docker Host" matches `Docker-Host`), then, only when exactly one host qualifies, by address. Range patterns such as `web[01:05]` and hosts whose address is an Ansible template are left alone.
-
-**Review** shows the exact result before anything is written: the git diff that will be pushed, the LabMan changes, and the commit message. **Apply** re-runs the review and refuses, writing nothing, if the repository or LabMan changed since you looked. The inventory commit is pushed first; LabMan is only updated if the push succeeds. LabMan never rewrites history and never force-pushes.
-
-**YAML vs INI.** LabMan reads both. It always writes YAML, because YAML is typed, supports nested groups and is safe for tools to edit, while INI has quoting and typing quirks. If your inventory is an INI file, nothing is converted until you apply a change to the inventory; then LabMan writes the same hosts (with every variable it does not manage carried over) to a `.yml` file next to it and switches to that file. The old INI file is kept unless you tick "delete it in the same commit"; Semaphore keeps using the old path until you change its inventory to the new file. Comments and formatting in the inventory are not preserved when LabMan rewrites it, which is why every write is previewed as a diff.
-
-Limits: one inventory file; LabMan creates groups for LabMan groups (named like the group with unsafe characters replaced by `_`) but never removes group memberships from the inventory.
 
 ## Scripts, run history and machine users
 
@@ -320,8 +297,7 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 - Everything an admin types is validated: hosts/IPs (IPv6 allowed), ports 1-65535, paths start with `/`, domains are host names, and the SSH user may only contain letters, digits, `_`, `.` and `-` and must not start with `-`. The SSH command is built only from those stored fields, so a pasted command cannot smuggle options or shell syntax.
 - **Admins can make the server connect to any address they enter.** Health checks connect only to addresses stored by admins, but that includes internal ones, and failure details (such as `connection refused`) are shown to everyone who may see the page. Treat the admin role as trusted, and consider who you give the Services/Servers screens to.
 - **MCP tokens are powerful.** An `admin` token can change servers, services, settings (including who can see what), users and your NPM proxy hosts. Treat it like an admin password: create one per client, prefer `read` scope when that is enough, revoke it under Settings when done, and put LabMan behind HTTPS before using tokens over a network (a bearer token sent over plain HTTP can be sniffed). Set `LABMAN_MCP_ENABLED=false` if you do not want the endpoint at all.
-- **Script runs are the most powerful thing here.** An admin (or an admin MCP token) can run scripts as the SSH user (and with sudo) on your real hosts, and anyone who can push to the scripts repository changes what those scripts do. Every run needs an explicit confirmation, host limits and variables are validated, and ead tokens cannot run anything, but you are still handing out the ability to run your automation: use a dedicated, limited Semaphore user and keep admin MCP tokens few.
-- **The inventory repository token** can push to your repository. Give it the minimum scope (contents read/write on that one repository), keep branch protection if you want a human gate, and note LabMan only ever makes fast-forward pushes to the configured branch. Only https repository addresses are accepted (no ile://, ssh:// or credentials in the URL), the inventory path must stay inside the repository and cannot be a symbolic link, and git runs with hooks disabled and an empty environment apart from the token.
+- **Script runs are the most powerful thing here.** An admin (or an admin MCP token) can run scripts as the run user (and with sudo) on your real hosts, and anyone who can push to the scripts repository changes what those scripts do. Every run needs an explicit confirmation, host limits and variables are validated, and ead tokens cannot run anything, but you are still handing out the ability to run your automation: use a dedicated, limited Semaphore user and keep admin MCP tokens few.
 - The NPM login in LabMan is encrypted at rest with the application key. Anyone who can read both the database and `/data/app.key` can decrypt it, so protect and back up the volume accordingly, and give LabMan its own NPM user.
 - The container runs as an unprivileged user (uid 10001); the only writable location is `/data`.
 
@@ -337,7 +313,6 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 | Shared validation | `app/Domain` (`ServerInput`, `ServiceInput`, `SettingsInput`, `UserAdmin`): used by the forms **and** the MCP tools |
 | MCP server | `app/Mcp` (`LabManServer`, the tool definitions and `ToolAdapter` that serves them through laravel/mcp), `routes/ai.php`, the `labman-token` guard (`ApiToken::userFor`) |
 | Nginx Proxy Manager | `app/Npm`: `NpmClient`, `Connection` (encrypted login), `NpmSync` (plan / fingerprint / apply) |
-| Inventory sync | `app/Inventory`: `Inventory` (INI/YAML model), `GitRepo` (git CLI, token via askpass), `InventorySync` (compare / review / apply), `RepoConfig` |
 | Scripts and machine users | `app/Scripts` (`ScriptRepo`, `Script`, `Params`, `Payload`, `Runner`, `SshTransport`, `SshKey`), `app/Machine` (`UserSync`, `MachineUserInput`, `PublicKey`), `resources/remote/users.sh` |
 | Commands | `labman:monitor`, `labman:check`, `labman:import`, `labman:export` |
 | Frontend | `resources/views` (Blade), `public/css/labman.css`, `public/js/labman.js` (no build step) |
@@ -357,7 +332,7 @@ docker build --target test -t labman-test .
 docker run --rm labman-test
 ```
 
-The suite (PHPUnit) covers the setup wizard and its lock-out, the four screens x three roles (including the JSON endpoint), registration modes and approval, user administration guards, YAML validation messages, health-state logic against real local endpoints (PHP's built-in server and TCP listeners: redirect = answered, `expect` ranges, degraded via a failing public name, dead hosts not blocking), input validation, and HTML escaping. For MCP it covers token authentication and scopes, the protocol (initialize, errors), OAuth connectors, every tool, and the token UI. For inventory sync it uses real git repositories created per test (a bare remote that LabMan clones, commits to and pushes to) and covers parsing INI and YAML, matching, every choice, the diff, conversion to YAML, stale-review refusal and rejected pushes. For Semaphore it covers the connection, the run flow (choose, confirm, start, follow, stop), option validation and the MCP tools, against an in-memory fake Semaphore. For NPM it covers connection handling and encryption, import and push plans, apply, stale-preview refusal and the guarantee that nothing is ever deleted, against an in-memory fake NPM whose responses were recorded from a real NPM 2.17 container.
+The suite (PHPUnit) covers the setup wizard and its lock-out, the four screens x three roles (including the JSON endpoint), registration modes and approval, user administration guards, YAML validation messages, health-state logic against real local endpoints (PHP's built-in server and TCP listeners: redirect = answered, `expect` ranges, degraded via a failing public name, dead hosts not blocking), input validation, and HTML escaping. For MCP it covers token authentication and scopes, the protocol (initialize, errors), OAuth connectors, every tool, and the token UI. For scripts it uses a real git repository per test and a fake SSH connection: the catalog, the confirmed run flow, the audit trail, the per-server SSH check, the run user and the machine-users preview and apply. For NPM it covers connection handling and encryption, import and push plans, apply, stale-preview refusal and the guarantee that nothing is ever deleted, against an in-memory fake NPM whose responses were recorded from a real NPM 2.17 container.
 
 Useful one-offs against a running container:
 
@@ -368,9 +343,8 @@ docker compose exec labman php artisan labman:monitor --once
 
 ## Roadmap
 
-Done: Nginx Proxy Manager import and push, an MCP server (v0.2); inventory sync (v0.3); a scripts runner with run history and machine users, replacing Semaphore; dashboard links, per-service updates, and zones with per-zone proxies, certificate matching, mirrors, a DNS plan, a setup wizard and MCP tools.
+Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runner with run history and machine users, replacing Semaphore, and no Ansible inventory any more (servers and groups are organised in LabMan only); dashboard links, per-service updates, and zones with per-zone proxies, certificate matching, mirrors, a DNS plan, a setup wizard and MCP tools.
 
-1. **Inventory**: several inventory files, group-level variables, and creating the inventory file from scratch.
 2. **More NPM coverage**: redirection hosts, streams and 404 hosts, and optional deletion with a separate explicit confirmation.
 3. **MCP**: finer-grained token scopes (per tool group), and resources/prompts for common workflows.
 4. **DNS**: push the public records to a DNS provider (a `DnsProvider` interface marks where it plugs in; AdGuard Home is done for the inside records), and an inside record for a lower zone to reach a higher zone's hosts directly.

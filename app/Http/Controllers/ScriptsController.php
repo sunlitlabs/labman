@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Inventory\RepoUrl;
+use App\Git\RepoUrl;
 use App\Models\ScriptRun;
 use App\Scripts\ScriptException;
 use App\Scripts\ScriptRepo;
@@ -27,7 +27,7 @@ class ScriptsController extends Controller
         ];
 
         return view('scripts.index', [
-            'carry' => array_filter($carry), 'carryLabels' => $carryLabels,
+            'carry' => array_filter($carry), 'carryLabels' => $carryLabels, 'servers' => \App\Models\Server::query()->orderBy('name')->get(['id', 'name']),
             'repo' => ScriptRepo::summary(), 'status' => ScriptRepo::status(), 'catalog' => $catalog,
             'byCategory' => collect($catalog['scripts'])->groupBy(fn ($s) => $s->category)->sortKeys(),
             'publicKey' => SshKey::publicKey(), 'fingerprint' => SshKey::fingerprint(),
@@ -64,14 +64,12 @@ class ScriptsController extends Controller
         return redirect()->route('scripts.index')->with('status', "Connected. Pulled {$count} script(s) at ".substr($commit, 0, 8).'.');
     }
 
-    /** Try to log in to every server (or the ticked ones) and show what worked. */
-    public function checkAccess(Request $request): RedirectResponse
+    /** Check one server (the page asks for them one at a time, so it loads first and fills in as answers arrive). */
+    public function checkOne(\App\Models\Server $server): \Illuminate\Http\JsonResponse
     {
-        set_time_limit(0);
-        $ids = array_filter(array_map('intval', (array) $request->input('servers', [])));
-        $servers = \App\Models\Server::query()->when($ids, fn ($q) => $q->whereIn('id', $ids))->orderBy('name')->get();
+        set_time_limit(60);
 
-        return redirect()->route('scripts.index')->with('ssh_check', \App\Scripts\SshCheck::all($servers))->withFragment('ssh-check');
+        return response()->json(\App\Scripts\SshCheck::one($server))->header('Cache-Control', 'no-store');
     }
 
     public function disconnect(): RedirectResponse

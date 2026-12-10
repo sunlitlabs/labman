@@ -533,4 +533,10 @@ class NpmTest extends TestCase
         $this->assertFalse($gone['connected']);
         $this->assertFalse(Connection::exists());
     }
+
+    public function test_npm_accepts_any_pasted_page(): void
+    {
+        $this->assertSame('http://192.0.2.5:81', Connection::cleanUrl('http://192.0.2.5:81/nginx/proxy'));
+        $this->assertSame('https://npm.example.com', Connection::cleanUrl('https://npm.example.com/users?x=1'));
+    }
 }

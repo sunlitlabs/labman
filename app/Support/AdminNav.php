@@ -12,7 +12,7 @@ use App\Models\User;
 final class AdminNav
 {
     /** Route-name patterns that belong to the admin panel (the main nav highlights "Admin" on any of them). */
-    public const ROUTES = ['admin.*', 'settings.*', 'users.*', 'inventory.*', 'scripts.*', 'runs.*', 'machine-users.*', 'npm.*', 'tokens.*', 'zones.*', 'dns.*', 'nodes.*'];
+    public const ROUTES = ['admin.*', 'settings.*', 'users.*', 'scripts.*', 'runs.*', 'machine-users.*', 'npm.*', 'tokens.*', 'zones.*', 'dns.*', 'nodes.*'];
 
     /**
      * @return list<array{title: string, items: list<array{label: string, route: string, match: list<string>, status: ?bool, badge: int, hint: string, detail: ?string}>}>
@@ -54,11 +54,9 @@ final class AdminNav
         ]];
 
         // Other services LabMan talks to.
-        $inventory = Secrets::plain('inventory.repo_url');
         $sections[] = ['title' => 'Integrations', 'items' => [
             self::item('Nginx Proxy Manager', 'npm.index', ['npm.*'], 'Import proxy hosts as services and push your edits back, with a preview', status: Secrets::plain('npm.url') !== null, detail: Secrets::plain('npm.url')),
             self::item('AdGuard Home', 'dns.adguard', ['dns.adguard*'], 'Write the DNS plan\'s inside records as rewrites, with a preview', status: Secrets::plain('adguard.url') !== null, detail: Secrets::plain('adguard.url')),
-            self::item('Inventory (Ansible)', 'inventory.index', ['inventory.*'], 'Keep your servers and the Ansible inventory in git lined up', status: $inventory !== null, detail: $inventory !== null ? self::short((string) $inventory).' · '.Secrets::plain('inventory.path') : null),
         ]];
 
         $sections[] = ['title' => 'Tools', 'items' => [

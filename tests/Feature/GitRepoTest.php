@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Inventory\GitRepo;
-use App\Inventory\InventoryException;
+use App\Git\GitRepo;
+use App\Git\GitException;
 use Symfony\Component\Process\Process;
 use Tests\Support\TempRepo;
 use Tests\TestCase;
@@ -66,7 +66,7 @@ class GitRepoTest extends TestCase
             try {
                 $repo->read($bad);
                 $this->fail("Read {$bad}");
-            } catch (InventoryException) {
+            } catch (GitException) {
                 $this->addToAssertionCount(1);
             }
         }
@@ -79,7 +79,7 @@ class GitRepoTest extends TestCase
         $repo = $this->repo();
         $repo->sync();
 
-        $this->expectException(InventoryException::class);
+        $this->expectException(GitException::class);
         $this->expectExceptionMessage('symbolic link');
         try {
             $repo->read('inventory/link.yml');
@@ -88,7 +88,7 @@ class GitRepoTest extends TestCase
             try {
                 $repo->preview(['linkdir/evil.yml' => 'x']);
                 $this->fail('Wrote through a symlinked directory');
-            } catch (InventoryException $e) {
+            } catch (GitException $e) {
                 $this->assertStringContainsString('symbolic link', $e->getMessage());
             }
             $this->assertFileDoesNotExist('/tmp/evil.yml');
@@ -139,7 +139,7 @@ class GitRepoTest extends TestCase
         $repo = $this->repo();
         $repo->sync();
 
-        $this->expectException(InventoryException::class);
+        $this->expectException(GitException::class);
         $this->expectExceptionMessage('Nothing to commit');
         $repo->commitAndPush(['inventory/hosts.yml' => self::YAML], [], 'noop');
     }
@@ -153,7 +153,7 @@ class GitRepoTest extends TestCase
         try {
             $repo->commitAndPush(['inventory/hosts.yml' => "all:\n  hosts:\n    mine:\n"], [], 'mine');
             $this->fail('Expected a rejection');
-        } catch (InventoryException $e) {
+        } catch (GitException $e) {
             $this->assertStringContainsString('push was rejected', $e->getMessage());
         }
 
@@ -195,7 +195,7 @@ class GitRepoTest extends TestCase
         try {
             $missing->sync();
             $this->fail('Expected a failure');
-        } catch (InventoryException $e) {
+        } catch (GitException $e) {
             $this->assertStringContainsString('not found', strtolower($e->getMessage()));
             $this->assertStringNotContainsString('secret-token-123', $e->getMessage());
         }
@@ -204,13 +204,13 @@ class GitRepoTest extends TestCase
         try {
             $refused->sync();
             $this->fail('Expected a failure');
-        } catch (InventoryException $e) {
+        } catch (GitException $e) {
             $this->assertStringNotContainsString('secret-token-123', $e->getMessage());
             $this->assertMatchesRegularExpression('/cannot connect|resolve|timed out/i', $e->getMessage());
         }
 
         $badBranch = new GitRepo($this->remote->config('inventory/hosts.yml', ['branch' => 'nope']), $this->remote->workDir('w4'));
-        $this->expectException(InventoryException::class);
+        $this->expectException(GitException::class);
         $this->expectExceptionMessage("branch 'nope' does not exist");
         $badBranch->sync();
     }

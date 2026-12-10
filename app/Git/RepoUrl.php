@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Inventory;
+namespace App\Git;
 
 /**
  * Turns whatever an admin pastes (a link to a file in the web UI of GitHub, GitLab, Gitea/Forgejo/Codeberg

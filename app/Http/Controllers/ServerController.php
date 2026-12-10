@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ServerRequest;
-use App\Inventory\Slug;
+use App\Support\Slug;
 use App\Models\Server;
 use App\Support\Access;
 use App\Monitoring\StatusView;

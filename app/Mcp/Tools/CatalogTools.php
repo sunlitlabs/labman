@@ -74,7 +74,7 @@ final class CatalogTools
             'public_check' => Tool::bool('Also check https://<domain><path> (default true).'),
             'websockets' => Tool::bool('Informational flag.'),
             'notes' => Tool::str('Free text, max 500 characters.'),
-            'update_script' => Tool::str('Key of the script that updates this service (see scripts_list), for example laravel-update. Empty for none. An Update button then runs it on the service\'s server after a review.'),
+            'update_script' => Tool::str('Key of the script that updates this service (see scripts_list), for example my-app-update. Empty for none. An Update button then runs it on the service\'s server after a review.'),
             'update_params' => ['type' => 'object', 'description' => 'The values that script needs, as {NAME: value}, for example {"APP_PATH": "/var/www/app"}. Replaces the saved values.', 'additionalProperties' => ['type' => 'string']],
         ];
 

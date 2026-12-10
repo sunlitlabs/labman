@@ -184,26 +184,32 @@ class ScriptsTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE KEY', $page);
     }
 
-    public function test_the_ssh_check_reports_who_can_log_in_and_why_not(): void
+    public function test_the_ssh_check_loads_the_page_first_then_checks_each_server_on_its_own(): void
     {
-        $this->servers();
+        [$alpha, $beta] = $this->servers()->all();
         SshKey::generate();
-        $this->ssh->answers["alpha"] = [0, "LABMAN_SSH_OK ops
+        $this->ssh->answers['alpha'] = [0, "LABMAN_SSH_OK ops
 LABMAN_SUDO_YES
 "];
-        $this->ssh->answers["beta"] = [255, "ops@192.0.2.11: Permission denied (publickey).
+        $this->ssh->answers['beta'] = [255, "ops@192.0.2.11: Permission denied (publickey).
 "];
 
-        $this->post(route("scripts.check"))->assertRedirect()->assertSessionHas("ssh_check");
-        $checks = session("ssh_check");
+        // Loading the page connects to nothing; it lists the servers with a URL to check each one.
+        $this->get(route('scripts.index'))->assertOk()->assertSee('Check SSH access')->assertSee(route('scripts.check.one', $alpha), false)->assertSee(route('scripts.check.one', $beta), false);
+        $this->assertSame([], $this->ssh->calls);
 
-        $this->assertTrue($checks[0]["ok"]);
-        $this->assertTrue($checks[0]["sudo"]);
-        $this->assertFalse($checks[1]["ok"]);
-        $this->assertStringContainsString("refused LabMan", $checks[1]["message"]);
-        $this->assertSame(0, ScriptRun::count(), "a check is not a run");
+        $this->postJson(route('scripts.check.one', $alpha))->assertOk()->assertJson(['ok' => true, 'sudo' => true, 'user' => 'ops']);
+        $this->postJson(route('scripts.check.one', $beta))->assertOk()->assertJson(['ok' => false])->assertJsonPath('message', fn ($m) => str_contains($m, 'refused LabMan'));
+        $this->assertSame(['alpha', 'beta'], array_column($this->ssh->calls, 'server'));
+        $this->assertSame(0, ScriptRun::count(), 'a check is not a run');
+    }
 
-        $this->get(route("scripts.index"))->assertOk()->assertSee("Check SSH access");
+    public function test_only_admins_can_check_a_server(): void
+    {
+        $alpha = $this->servers()->first();
+        auth()->logout();
+        $this->actingAs($this->user())->postJson(route('scripts.check.one', $alpha))->assertForbidden();
+        $this->assertSame([], $this->ssh->calls);
     }
 
     public function test_scripts_log_in_as_the_run_user_never_the_copy_ssh_user(): void
