@@ -22,21 +22,9 @@
         <a class="brand" href="{{ url('/') }}"><img class="brand-mark" src="{{ asset('favicon.svg') }}" alt="" width="26" height="26">{{ \App\Support\Settings::title() }}</a>
         @unless (request()->is('setup') || \App\Node\Mode::isNode())
         <nav class="nav" aria-label="Main">
-            @if (Gate::allows('view-screen', 'services') || Gate::allows('view-screen', 'servers'))
-                <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Dashboard</a>
-            @endif
-            @can('view-screen', 'services')
-                <a href="{{ route('services.index') }}" @if(request()->routeIs('services.*')) aria-current="page" @endif>Services</a>
-            @endcan
-            @can('view-screen', 'servers')
-                <a href="{{ route('servers.index') }}" @if(request()->routeIs('servers.*')) aria-current="page" @endif>Servers</a>
-            @endcan
-            @if (Gate::allows('view-screen', 'services') || Gate::allows('view-screen', 'servers'))
-                <a href="{{ route('links.index') }}" @if(request()->routeIs('links.*')) aria-current="page" @endif>Links</a>
-            @endif
-            @can('view-admin')
-                <a href="{{ route('admin.index') }}" @if(request()->routeIs(\App\Support\AdminNav::ROUTES)) aria-current="page" @endif>Admin</a>
-            @endcan
+            @foreach (\App\Support\Nav::sections(auth()->user()) as $section)
+                <a href="{{ route($section['route']) }}" @if(request()->routeIs($section['match'])) aria-current="page" @endif>{{ $section['title'] }}</a>
+            @endforeach
         </nav>
         <div class="who">
             @auth

@@ -50,7 +50,7 @@
                 <p class="sub">Clicking the server copies <code>ssh [-p port] [user@]host</code>.</p>
                 <div class="grid2">
                     <div class="field">
-                        <label for="ssh_user">User <span class="hint">blank = the default from Settings</span></label>
+                        <label for="ssh_user">User <span class="hint">blank = the default Copy SSH user on the SSH access page</span></label>
                         <input id="ssh_user" name="ssh_user" type="text" maxlength="32" autocomplete="off" value="{{ old('ssh_user', $server->ssh_user) }}">
                     </div>
                     <div class="field">
@@ -64,7 +64,7 @@
                 <h2>Run scripts as</h2>
                 <p class="sub">The account LabMan logs in as to run scripts and machine-user changes. It is not the Copy SSH user above.</p>
                 <div class="field">
-                    <label for="run_user">User <span class="hint">blank = the default run user from Settings</span></label>
+                    <label for="run_user">User <span class="hint">blank = the default run user on the SSH access page</span></label>
                     <input id="run_user" name="run_user" type="text" maxlength="32" autocomplete="off" value="{{ old('run_user', $server->run_user) }}">
                 </div>
             </section>

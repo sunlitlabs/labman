@@ -10,7 +10,7 @@
     <h1>Mirrors</h1>
     <p class="muted">
         A mirror is an entry in one zone's proxy that forwards to another zone's proxy for a name that zone publishes, so people
-        inside can use the same name without going out and back. Turn them on per zone (<strong>Admin &gt; Zones &gt; edit &gt; Mirrors</strong>)
+        inside can use the same name without going out and back. Turn them on per zone (<strong>Network &gt; Zones &gt; edit &gt; Mirrors</strong>)
         or per service (<strong>Also publish in</strong> on the service form). Nothing is created until you apply a previewed push.
         A mirror nothing asks for any more is listed here as orphaned. Preview a push for its proxy to delete it from NPM (only a mirror LabMan made, and only when you tick it), or forget it here if it is already gone.
     </p>

@@ -35,6 +35,16 @@ class ScriptsController extends Controller
         ]);
     }
 
+    /** How LabMan logs in: its SSH key, the run user, the reachability check and the Copy SSH defaults. */
+    public function access()
+    {
+        return view('scripts.access', [
+            'servers' => \App\Models\Server::query()->orderBy('name')->get(['id', 'name']),
+            'publicKey' => SshKey::publicKey(), 'fingerprint' => SshKey::fingerprint(),
+            'values' => \App\Support\Settings::all(),
+        ]);
+    }
+
     public function connect(Request $request): RedirectResponse
     {
         $v = $request->validate([
@@ -94,15 +104,15 @@ class ScriptsController extends Controller
     public function generateKey(Request $request): RedirectResponse
     {
         if (SshKey::exists() && ! $request->boolean('replace')) {
-            return redirect()->route('scripts.index')->withErrors(['scripts' => 'LabMan already has a key. Tick "replace" to make a new one (every machine then needs the new public key).']);
+            return redirect()->route('machines.access')->withErrors(['scripts' => 'LabMan already has a key. Tick "replace" to make a new one (every machine then needs the new public key).']);
         }
 
         try {
             SshKey::generate();
         } catch (ScriptException $e) {
-            return redirect()->route('scripts.index')->withErrors(['scripts' => $e->getMessage()]);
+            return redirect()->route('machines.access')->withErrors(['scripts' => $e->getMessage()]);
         }
 
-        return redirect()->route('scripts.index')->with('status', 'Made a new SSH key for LabMan. Add its public key to the machines.');
+        return redirect()->route('machines.access')->with('status', 'Made a new SSH key for LabMan. Add its public key to the machines.');
     }
 }

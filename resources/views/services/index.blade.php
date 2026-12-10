@@ -13,7 +13,7 @@
     @if ($services->isEmpty())
         <div class="card empty">
             No services yet.
-            @can('admin') <a href="{{ route('services.create') }}">Add the first one</a> or import a YAML file under Settings.@endcan
+            @can('admin') <a href="{{ route('services.create') }}">Add the first one</a> or import a YAML file under Settings > Import and export.@endcan
         </div>
     @else
         @foreach ($grouped as $group => $items)

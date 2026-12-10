@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin')
+@section('title', 'Overview')
 
 @section('admin')
-    <h1>Admin</h1>
-    <p class="muted">{{ $admin ? 'Everything that configures LabMan lives here, apart from the pages you look at day to day.' : 'You can view these settings; only administrators can change them.' }}</p>
+    <h1>Overview</h1>
+    <p class="muted">{{ $admin ? 'Every page that sets LabMan up, grouped as in the menu: Network, Machines and Settings.' : 'You can view these settings; only administrators can change them.' }}</p>
 
     @if ($pending > 0)
         <a class="alertcard" href="{{ route('users.index') }}">

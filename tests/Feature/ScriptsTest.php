@@ -180,7 +180,7 @@ class ScriptsTest extends TestCase
         $this->post(route('scripts.key'))->assertRedirect();
 
         $this->assertTrue(SshKey::exists());
-        $page = $this->get(route('scripts.index'))->assertOk()->assertSee('ssh-ed25519')->getContent();
+        $page = $this->get(route('machines.access'))->assertOk()->assertSee('ssh-ed25519')->getContent();
         $this->assertStringNotContainsString('PRIVATE KEY', $page);
     }
 
@@ -195,7 +195,7 @@ LABMAN_SUDO_YES
 "];
 
         // Loading the page connects to nothing; it lists the servers with a URL to check each one.
-        $this->get(route('scripts.index'))->assertOk()->assertSee('Check SSH access')->assertSee(route('scripts.check.one', $alpha), false)->assertSee(route('scripts.check.one', $beta), false);
+        $this->get(route('machines.access'))->assertOk()->assertSee('Check SSH access')->assertSee(route('scripts.check.one', $alpha), false)->assertSee(route('scripts.check.one', $beta), false);
         $this->assertSame([], $this->ssh->calls);
 
         $this->postJson(route('scripts.check.one', $alpha))->assertOk()->assertJson(['ok' => true, 'sudo' => true, 'user' => 'ops']);
@@ -224,9 +224,9 @@ LABMAN_SUDO_YES
         Settings::set(["run_user" => ""]);
         $this->assertSame("", SshKey::runUser($a), "no fallback to the Copy SSH user");
 
-        $this->put("/settings", ["section" => "general", "title" => "x", "check_interval" => 10, "timeout" => 3, "ssh_user" => "copyuser", "run_user" => "ops", "ssh_target" => "address"])->assertSessionHasNoErrors();
+        $this->put("/settings", ["section" => "ssh", "ssh_user" => "copyuser", "run_user" => "ops", "ssh_target" => "address"])->assertSessionHasNoErrors();
         $this->assertSame("ops", Settings::get("run_user"));
-        $this->put("/settings", ["section" => "general", "title" => "x", "check_interval" => 10, "timeout" => 3, "run_user" => "-oFoo", "ssh_target" => "address"])->assertSessionHasErrors("run_user");
+        $this->put("/settings", ["section" => "ssh", "run_user" => "-oFoo", "ssh_target" => "address"])->assertSessionHasErrors("run_user");
     }
 
     public function test_script_tools_run_and_report_over_mcp(): void

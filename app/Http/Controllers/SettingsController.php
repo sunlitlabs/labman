@@ -40,7 +40,8 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         $sections = [
-            'general' => ['title', 'check_interval', 'timeout', 'ssh_user', 'run_user', 'ssh_target', 'icons'],
+            'general' => ['title', 'check_interval', 'timeout', 'icons'],
+            'ssh' => ['ssh_user', 'run_user', 'ssh_target'],
             'access' => ['registration_mode', 'visibility'],
         ];
 
@@ -53,7 +54,7 @@ class SettingsController extends Controller
 
         SettingsInput::update($request->validate($rules));
 
-        return redirect()->route($section === 'access' ? 'settings.access' : 'settings.index')->with('status', 'Settings saved.');
+        return redirect()->route(['access' => 'settings.access', 'ssh' => 'machines.access'][$section] ?? 'settings.index')->with('status', 'Settings saved.');
     }
     public function import(Request $request)
     {

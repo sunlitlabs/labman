@@ -28,7 +28,7 @@ class AdminPanelTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('login'));
         $this->actingAs($this->user())->get('/admin')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Machines')->assertSee('Integrations')->assertSee('Nginx Proxy Manager');
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Machines')->assertSee('Settings')->assertSee('Proxies')->assertSee('SSH access');
     }
 
     public function test_viewers_allowed_to_see_settings_get_a_read_only_panel_without_integrations(): void
@@ -37,7 +37,7 @@ class AdminPanelTest extends TestCase
 
         $page = $this->actingAs($this->user())->get('/admin')->assertOk()
             ->assertSee('only administrators can change them')->assertSee('General')->assertSee('Access')
-            ->assertDontSee('Machine users')->assertDontSee('AI access')->assertDontSee('Integrations');
+            ->assertDontSee('Machine users')->assertDontSee('AI access')->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
 
         $this->assertStringNotContainsString(route('users.index'), $page->getContent());
         // Everything else in the panel stays admin-only.
@@ -48,54 +48,74 @@ class AdminPanelTest extends TestCase
 
     public function test_the_main_navigation_only_shows_an_admin_link_to_those_who_can_enter(): void
     {
-        $this->actingAs($this->user())->get('/services')->assertOk()->assertDontSee('>Admin<', false);
+        $this->actingAs($this->user())->get('/services')->assertOk()->assertDontSee('>Settings<', false)->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
 
-        $nav = $this->actingAs($this->admin)->get('/services')->assertOk()->assertSee('>Admin<', false)->getContent();
-        // The long list of admin pages is no longer in the main navigation; it lives in the panel's sidebar.
-        foreach (['scripts', 'npm', 'users'] as $name) {
+        $nav = $this->actingAs($this->admin)->get('/services')->assertOk()->assertSee('>Network<', false)->assertSee('>Machines<', false)->assertSee('>Settings<', false)->getContent();
+        // The top bar has one entry per section; the pages inside a section are its tabs.
+        foreach (['npm', 'users', 'runs'] as $name) {
             $this->assertStringNotContainsString('href="'.route($name.'.index').'"', $nav, $name);
         }
     }
 
-    public function test_the_sidebar_groups_pages_and_marks_the_current_one(): void
+    public function test_each_section_has_its_own_tabs_and_marks_the_current_page(): void
     {
-        $html = $this->actingAs($this->admin)->get('/settings/access')->assertOk()->getContent();
+        $sections = [
+            '/settings/access' => ['Settings', ['Overview', 'General', 'Access', 'Users', 'AI access', 'Import and export'], 'Access'],
+            '/npm' => ['Network', ['Zones', 'Proxies', 'DNS plan', 'AdGuard Home', 'Other dashboards'], 'Proxies'],
+            '/runs' => ['Machines', ['Scripts', 'Run history', 'Machine users', 'SSH access'], 'Run history'],
+        ];
 
-        foreach (['Site', 'Network', 'Machines', 'Integrations', 'Tools'] as $group) {
-            $this->assertStringContainsString("<h3>{$group}</h3>", $html);
+        foreach ($sections as $uri => [$section, $labels, $current]) {
+            $html = $this->actingAs($this->admin)->get($uri)->assertOk()->getContent();
+
+            $this->assertStringContainsString('<nav class="subnav" aria-label="'.$section.'">', $html, $uri);
+            foreach ($labels as $label) {
+                $this->assertStringContainsString("<span>{$label}</span>", $html, "{$uri}: {$label}");
+            }
+            $this->assertMatchesRegularExpression('#class="subnav-item\s+is-active\s*"\s+aria-current="page"[^>]*>\s*<span>'.preg_quote($current, '#').'</span>#', $html, $uri);
+            $this->assertMatchesRegularExpression('#<a href="[^"]+"\s+aria-current="page"\s*>'.$section.'</a>#', $html, "{$uri}: the top bar marks {$section}");
         }
-        foreach (['Overview', 'General', 'Access', 'Users', 'Scripts', 'Machine users', 'Run history', 'Nginx Proxy Manager', 'AI access (MCP)', 'Import and export'] as $label) {
-            $this->assertStringContainsString("<span>{$label}</span>", $html, $label);
-        }
-        $this->assertMatchesRegularExpression('#class="adminnav-item\s+is-active\s*"\s+aria-current="page"[^>]*>\s*<span>Access</span>#', $html);
-        $this->assertDoesNotMatchRegularExpression('#is-active[^>]*>\s*<span>General</span>#', $html);
+    }
+
+    public function test_settings_live_with_the_feature_they_control(): void
+    {
+        $this->actingAs($this->admin);
+
+        // Logging in to machines (run user, Copy SSH) is under Machines, not in the site's general settings.
+        $this->get('/machines/access')->assertOk()->assertSee('name="run_user"', false)->assertSee('name="ssh_user"', false)->assertSee('name="ssh_target"', false)->assertSee('Copy SSH button');
+        $this->get('/settings')->assertOk()->assertDontSee('name="run_user"', false)->assertDontSee('name="ssh_user"', false)->assertSee('name="check_interval"', false);
+        $this->get('/servers')->assertOk()->assertSee(route('machines.access'), false);
     }
 
     public function test_step_by_step_pages_hide_the_sidebar_and_show_a_breadcrumb(): void
     {
         $html = $this->actingAs($this->admin)->post('/settings/tokens', ['name' => 'x', 'scope' => 'read'])->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('class="adminnav"', $html);
+        $this->assertStringNotContainsString('class="subnav"', $html);
         $this->assertStringContainsString('aria-label="Breadcrumb"', $html);
-        $this->assertStringContainsString('AI access (MCP)', $html);
+        $this->assertStringContainsString('AI access', $html);
     }
 
-    public function test_the_sidebar_shows_which_integrations_are_connected_and_pending_users(): void
+    public function test_the_tabs_show_which_integrations_are_connected_and_pending_users(): void
     {
         User::factory()->pending()->count(2)->create();
         Secrets::putPlain('scripts.url', 'https://git.example.com/org/labman-scripts.git');
 
-        $html = $this->actingAs($this->admin)->get('/settings')->assertOk()->getContent();
+        $machines = $this->actingAs($this->admin)->get('/runs')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $machines);
 
-        $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $html);
-        $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $html);
+        $settings = $this->get('/settings')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $settings);
     }
 
-    public function test_the_overview_lists_every_page_of_the_sidebar_under_the_same_groups(): void
+    public function test_the_overview_lists_every_page_of_the_tabs_under_the_same_groups(): void
     {
         $html = $this->actingAs($this->admin)->get("/admin")->assertOk()->getContent();
 
-        foreach (\App\Support\AdminNav::sections($this->admin) as $section) {
+        foreach (\App\Support\Nav::sections($this->admin) as $section) {
+            if ($section["items"] === []) {
+                continue;
+            }
             $this->assertStringContainsString("<h2>{$section["title"]}</h2>", $html);
             foreach ($section["items"] as $item) {
                 if ($item["route"] !== "admin.index") {
@@ -123,7 +143,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        $this->get('/settings')->assertOk()->assertSee('name="title"', false)->assertSee('name="check_interval"', false)->assertSee('Copy SSH')
+        $this->get('/settings')->assertOk()->assertSee('name="title"', false)->assertSee('name="check_interval"', false)
             ->assertDontSee('name="registration_mode"', false)->assertDontSee('name="visibility[servers]"', false);
 
         $this->get('/settings/access')->assertOk()->assertSee('name="registration_mode"', false)->assertSee('name="visibility[servers]"', false)
@@ -135,11 +155,15 @@ class AdminPanelTest extends TestCase
         $this->actingAs($this->admin);
         Settings::set(['title' => 'Before', 'registration_mode' => 'off', 'visibility.servers' => 'admins']);
 
-        $this->put('/settings', ['section' => 'general', 'title' => 'After', 'check_interval' => 20, 'timeout' => 3, 'ssh_user' => 'ops', 'ssh_target' => 'domain'])
+        $this->put('/settings', ['section' => 'general', 'title' => 'After', 'check_interval' => 20, 'timeout' => 3])
             ->assertRedirect(route('settings.index'))->assertSessionHas('status');
+
+        $this->put('/settings', ['section' => 'ssh', 'ssh_user' => 'ops', 'run_user' => 'deploy', 'ssh_target' => 'domain'])
+            ->assertRedirect(route('machines.access'))->assertSessionHas('status');
 
         $this->assertSame('After', Settings::title());
         $this->assertSame('ops', Settings::get('ssh_user'));
+        $this->assertSame('deploy', Settings::get('run_user'));
         $this->assertSame('off', Settings::registrationMode(), 'the general page leaves access settings alone');
         $this->assertSame('admins', Settings::visibility('servers'));
 
@@ -157,7 +181,7 @@ class AdminPanelTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->put('/settings', ['section' => 'general', 'title' => '', 'check_interval' => 1, 'timeout' => 3, 'ssh_target' => 'address'])->assertSessionHasErrors(['title', 'check_interval']);
-        $this->put('/settings', ['section' => 'general', 'title' => 'x', 'check_interval' => 10, 'timeout' => 3, 'ssh_user' => '-oFoo', 'ssh_target' => 'address'])->assertSessionHasErrors('ssh_user');
+        $this->put('/settings', ['section' => 'ssh', 'ssh_user' => '-oFoo', 'ssh_target' => 'address'])->assertSessionHasErrors('ssh_user');
         $this->put('/settings', ['section' => 'access', 'registration_mode' => 'wild', 'visibility' => ['services' => 'martians']])->assertSessionHasErrors(['registration_mode', 'visibility.services']);
         $this->assertNotSame('x', Settings::title());
     }

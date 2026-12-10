@@ -7,7 +7,7 @@
 @section('admin')
     <h1>General</h1>
     <p class="muted">
-        @if ($admin) The basics: how LabMan is named, how often it checks health, and what Copy SSH produces.
+        @if ($admin) The basics: how LabMan is named, whether it shows icons, and how often it checks health. The settings for logging in to machines are under <a href="{{ route('machines.access') }}">Machines &gt; SSH access</a>.
         @else You can view these settings but only administrators can change them. @endif
     </p>
 
@@ -48,28 +48,6 @@
                     <input type="checkbox" name="icons" value="1" @checked((bool) old('icons', $values['icons']))>
                     Show icons
                 </label>
-            </div>
-
-            <div class="formcard">
-                <h2>Copy SSH</h2>
-                <p class="sub">What the Servers page copies when you click a server: <code>ssh [-p port] [user@]host</code>.</p>
-                <div class="grid2">
-                    <div class="field">
-                        <label for="ssh_user">Default user <span class="hint">optional; a server can override it</span></label>
-                        <input id="ssh_user" name="ssh_user" type="text" maxlength="32" autocomplete="off" value="{{ old('ssh_user', $values['ssh_user']) }}">
-                    </div>
-                    <div class="field">
-                        <label for="ssh_target">Connect to the server's</label>
-                        <select id="ssh_target" name="ssh_target">
-                            <option value="address" @selected(old('ssh_target', $values['ssh_target']) === 'address')>address</option>
-                            <option value="domain" @selected(old('ssh_target', $values['ssh_target']) === 'domain')>domain (when it has one)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="field">
-                    <label for="run_user">Run scripts as <span class="hint">the account LabMan logs in as to run scripts and machine-user changes; a server can override it. Separate from the Copy SSH user above.</span></label>
-                    <input id="run_user" name="run_user" type="text" maxlength="32" autocomplete="off" value="{{ old('run_user', $values['run_user'] ?? '') }}">
-                </div>
             </div>
         </fieldset>
 

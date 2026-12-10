@@ -1,4 +1,4 @@
-{{-- Where the scripts come from, LabMan's SSH key and the access check. --}}
+{{-- Where the scripts come from. LabMan's SSH key and the access check live on the SSH access page. --}}
     <div class="card">
         <div class="toolbar">
             <div>
@@ -48,35 +48,3 @@
         </form>
     </details>
 
-    <div class="card">
-        <h2>LabMan's SSH key</h2>
-        @if ($publicKey)
-            <p class="muted">Add this public key to the <code>authorized_keys</code> of the account LabMan logs in as on each machine (the server's run user, or the default run user under Settings; not the Copy SSH user).</p>
-            <pre class="taskout" style="white-space: pre-wrap; word-break: break-all;">{{ $publicKey }}</pre>
-            <p class="hint">Fingerprint {{ $fingerprint }}. The private key is stored encrypted and never shown. New machines are trusted on first contact; a machine whose host key changes is refused.</p>
-            <form method="POST" action="{{ route('scripts.key') }}" class="actions">
-                @csrf
-                <label class="check"><input type="checkbox" name="replace" value="1"> Replace it with a new key (every machine then needs the new public key)</label>
-                <button class="btn" type="submit">Make a new key</button>
-            </form>
-        @else
-            <p class="muted">LabMan needs its own SSH key to reach your machines. It makes one, keeps the private half encrypted, and shows you the public half to install.</p>
-            <form method="POST" action="{{ route('scripts.key') }}">@csrf <button class="btn btn-primary" type="submit">Make the key</button></form>
-        @endif
-    </div>
-
-    <div class="card" id="ssh-check" data-token="{{ csrf_token() }}">
-        <h2>Can LabMan reach your servers?</h2>
-        <p class="muted">Logs in to each server with the key above, says who it connected as and whether passwordless sudo works. It changes nothing and is not recorded as a run. The servers are checked one after another once you press the button; a server that does not answer takes up to 10 seconds.</p>
-        <div class="actions"><button class="btn" type="button" data-check-all @disabled(! $publicKey)>Check SSH access to all servers</button> <span class="muted" data-check-summary></span></div>
-        @foreach ($servers as $s)
-            <div class="plan-item" data-check-url="{{ route('scripts.check.one', $s) }}">
-                <strong>{{ $s->name }}</strong> <span class="muted" data-state>Not checked</span>
-                <div class="muted" data-detail></div>
-            </div>
-        @endforeach
-    </div>
-
-@push('scripts')
-    <script src="{{ asset('js/sshcheck.js') }}" defer></script>
-@endpush

@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Auth::viaRequest('labman-token', fn (Request $request) => \App\Models\ApiToken::userFor($request));
 
         // May this viewer open the admin panel at all (admins, or anyone allowed to see Settings or Users)?
-        Gate::define('view-admin', fn (?User $user) => \App\Support\AdminNav::canEnter($user));
+        Gate::define('view-admin', fn (?User $user) => \App\Support\Nav::canEnter($user));
 
         // LabMan is the source of truth for Nginx Proxy Manager: changed services update their proxy hosts.
         \App\Models\Service::saved(fn (\App\Models\Service $s) => \App\Npm\NpmAuto::serviceSaved($s));

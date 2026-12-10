@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\ApiToken;
+use App\Models\User;
+
+/**
+ * The whole app's navigation, from one list. The top bar has one entry per thing you do:
+ *
+ *   Dashboard, Services, Servers, Links   what you look at day to day
+ *   Network                               zones, proxies, DNS, other dashboards
+ *   Machines                              scripts, runs, machine users, how LabMan logs in
+ *   Settings                              the site itself: general, who may see what, users, AI access, data
+ *
+ * Network, Machines and Settings are sections with their own tab strip. Every setting lives in the section
+ * of the feature it controls, and the same list feeds the top bar, the tab strip and the overview page.
+ */
+final class Nav
+{
+    /**
+     * Visible sections for this viewer, each with its pages. A section without pages is a plain link.
+     *
+     * @return list<array{key: string, title: string, route: string, match: list<string>, items: list<array{label: string, route: string, match: list<string>, status: ?bool, badge: int, hint: string, detail: ?string}>}>
+     */
+    public static function sections(?User $user): array
+    {
+        $admin = Access::isAdmin($user);
+        $sections = [];
+
+        if (Access::allows($user, 'services') || Access::allows($user, 'servers')) {
+            $sections[] = self::plain('dashboard', 'Dashboard', 'home', ['home']);
+        }
+        if (Access::allows($user, 'services')) {
+            $sections[] = self::plain('services', 'Services', 'services.index', ['services.*']);
+        }
+        if (Access::allows($user, 'servers')) {
+            $sections[] = self::plain('servers', 'Servers', 'servers.index', ['servers.*']);
+        }
+        if (Access::allows($user, 'services') || Access::allows($user, 'servers')) {
+            $sections[] = self::plain('links', 'Links', 'links.index', ['links.*']);
+        }
+
+        if ($admin) {
+            $sections[] = self::section('network', 'Network', [
+                self::item('Zones', 'zones.index', ['zones.*'], 'Trust levels that servers belong to, each with its own proxy, domains and certificates'),
+                self::item('Proxies', 'npm.index', ['npm.*'], 'Nginx Proxy Manager, one per zone: import proxy hosts as services and push your edits back, with a preview',
+                    status: Secrets::plain('npm.url') !== null, detail: Secrets::plain('npm.url')),
+                self::item('DNS plan', 'dns.index', ['dns.index', 'dns.export', 'dns.owner', 'dns.propose'], 'The DNS records your zones need, ready to copy into your resolvers'),
+                self::item('AdGuard Home', 'dns.adguard', ['dns.adguard*'], 'Write the DNS plan\'s inside records as AdGuard rewrites, with a preview',
+                    status: Secrets::plain('adguard.url') !== null, detail: Secrets::plain('adguard.url')),
+                self::item('Other dashboards', 'nodes.index', ['nodes.*'], 'Other LabMan dashboards, one per zone, that this one keeps up to date',
+                    status: \App\Models\Node::query()->exists() ?: null),
+            ]);
+
+            $scripts = \App\Scripts\ScriptRepo::configured();
+            $sections[] = self::section('machines', 'Machines', [
+                self::item('Scripts', 'scripts.index', ['scripts.index', 'scripts.connect', 'scripts.disconnect', 'scripts.pull', 'scripts.run*'], 'Run scripts from a git repository on your machines over SSH',
+                    status: $scripts, detail: $scripts ? self::short((string) (\App\Scripts\ScriptRepo::config()['url'] ?? '')) : null),
+                self::item('Run history', 'runs.index', ['runs.*'], 'Everything that was run: who, what, where and what it printed'),
+                self::item('Machine users', 'machine-users.index', ['machine-users.*'], 'The accounts, SSH keys and sudo rights LabMan keeps on your machines, previewed first'),
+                self::item('SSH access', 'machines.access', ['machines.access', 'scripts.key', 'scripts.check.*'], 'LabMan\'s SSH key, the account it runs scripts as, a check that it can reach every server, and the Copy SSH button'),
+            ]);
+        }
+
+        $settings = [self::item('Overview', 'admin.index', ['admin.*'], 'Status of everything at a glance')];
+        if (Access::allows($user, 'settings')) {
+            $settings[] = self::item('General', 'settings.index', ['settings.index'], 'Site title, icons and how often health is checked');
+            $settings[] = self::item('Access', 'settings.access', ['settings.access'], 'Whether people can register, and who may see which page');
+        }
+        if (Access::allows($user, 'users')) {
+            $settings[] = self::item('Users', 'users.index', ['users.*'], 'Create accounts, change roles, approve new sign-ups', badge: $admin ? User::query()->where('status', User::STATUS_PENDING)->count() : 0);
+        }
+        if ($admin) {
+            $tokens = ApiToken::query()->count();
+            $settings[] = self::item('AI access', 'settings.mcp', ['settings.mcp', 'tokens.*'], 'API tokens that let an AI assistant manage LabMan', status: $tokens > 0, detail: $tokens > 0 ? $tokens.' API token(s)' : null);
+            $settings[] = self::item('Import and export', 'settings.data', ['settings.data'], 'Move your whole configuration as a YAML file, or load one');
+        }
+        if (self::canEnter($user)) {
+            $sections[] = self::section('settings', 'Settings', $settings);
+        }
+
+        return $sections;
+    }
+
+    /** The section the current request belongs to, or null (sign-in, setup, ...). */
+    public static function current(?User $user): ?array
+    {
+        foreach (self::sections($user) as $section) {
+            if (request()->routeIs($section['match'])) {
+                return $section;
+            }
+        }
+
+        return null;
+    }
+
+    /** Is any settings page open to this viewer? */
+    public static function canEnter(?User $user): bool
+    {
+        return Access::isAdmin($user) || Access::allows($user, 'settings') || Access::allows($user, 'users');
+    }
+
+    /** @param list<array<string, mixed>> $items */
+    private static function section(string $key, string $title, array $items): array
+    {
+        $match = [];
+        foreach ($items as $item) {
+            array_push($match, ...$item['match']);
+        }
+
+        return ['key' => $key, 'title' => $title, 'route' => $items[0]['route'], 'match' => $match, 'items' => $items];
+    }
+
+    /** @param list<string> $match */
+    private static function plain(string $key, string $title, string $route, array $match): array
+    {
+        return ['key' => $key, 'title' => $title, 'route' => $route, 'match' => $match, 'items' => []];
+    }
+
+    /** @param list<string> $match */
+    private static function item(string $label, string $route, array $match, string $hint, ?bool $status = null, int $badge = 0, ?string $detail = null): array
+    {
+        return compact('label', 'route', 'match', 'status', 'badge', 'hint', 'detail');
+    }
+
+    private static function short(string $url): string
+    {
+        return preg_replace('#^https?://#', '', rtrim($url, '/')) ?? $url;
+    }
+}

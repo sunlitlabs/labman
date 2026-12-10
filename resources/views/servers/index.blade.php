@@ -7,14 +7,14 @@
 @section('content')
     @php($runOn = $canRun)
     <h1>Servers</h1>
-    <p class="muted">Click a server to copy its SSH command.</p>
+    <p class="muted">Click a server to copy its SSH command.@can('admin') <a href="{{ route('machines.access') }}#copy-ssh">Change what is copied</a>.@endcan</p>
 
     @include('partials.toolbar', ['kind' => 'servers', 'summary' => $summary, 'label' => 'server'])
 
     @if ($servers->isEmpty())
         <div class="card empty">
             No servers yet.
-            @can('admin') <a href="{{ route('servers.create') }}">Add the first one</a> or import a YAML file under Settings.@endcan
+            @can('admin') <a href="{{ route('servers.create') }}">Add the first one</a> or import a YAML file under Settings > Import and export.@endcan
         </div>
     @else
         @foreach ($grouped as $group => $items)

@@ -177,7 +177,7 @@
                         <textarea id="update_params_text" name="update_params_text" rows="3" spellcheck="false">{{ old('update_params_text', collect((array) $service->update_params)->map(fn ($v, $k) => $k.'='.$v)->implode("\n")) }}</textarea>
                     </div>
                 @else
-                    <p class="hint">Connect the scripts repository (Admin > Scripts) to pick a script here.</p>
+                    <p class="hint">Connect the scripts repository (Machines > Scripts) to pick a script here.</p>
                 @endif
             </section>
 

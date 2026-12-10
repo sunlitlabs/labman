@@ -15,14 +15,18 @@
         <div class="errors" role="alert"><ul><li>{{ $errors->first('scripts') }}</li></ul></div>
     @endif
 
-    {{-- Once it is set up you come here to run things, so the scripts come first and the connection settings below; before that the setup comes first. --}}
-    @if ($repo && $publicKey)
+    @unless ($publicKey)
+        <div class="notice">LabMan has no SSH key yet, so it cannot log in to anything. <a href="{{ route('machines.access') }}">Make one under SSH access</a>.</div>
+    @endunless
+
+    {{-- Once it is connected you come here to run things, so the scripts come first and the repository below; before that the repository comes first. --}}
+    @if ($repo)
         @include('scripts._list')
 
-        <h2>Connection and SSH</h2>
-        @include('scripts._setup')
+        <h2>Repository</h2>
+        @include('scripts._repo')
     @else
-        @include('scripts._setup')
+        @include('scripts._repo')
 
         @include('scripts._list')
     @endif
