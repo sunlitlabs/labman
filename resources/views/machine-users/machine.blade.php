@@ -18,6 +18,15 @@
         <div class="notice">LabMan has no SSH key yet, so it cannot reach the machine. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
 
+    @php($st = \App\Machine\UserSync::state($server))
+    @if ($st['state'] === 'failed')
+        <div class="notice">Not up to date: the last attempt on this machine failed {{ $st['at']?->diffForHumans() }}. If the machine is switched off or not in use, that is fine; nothing else is held up by it.</div>
+    @elseif ($st['state'] === 'pending')
+        <div class="notice">Not up to date: there are changes waiting to be previewed and applied.</div>
+    @elseif ($st['state'] === 'current')
+        <p><span class="pill pill-up">up to date</span></p>
+    @endif
+
     <div class="toolbar">
         <form method="POST" action="{{ route('machine-users.scan', $server) }}">@csrf <button class="btn btn-primary" type="submit" @disabled(! $hasKey)>{{ $scan ? 'Scan again' : 'Scan this machine' }}</button></form>
         @if ($scan) <span class="muted">Scanned {{ \Illuminate\Support\Carbon::createFromTimestamp($scan['at'])->diffForHumans() }}</span> @endif

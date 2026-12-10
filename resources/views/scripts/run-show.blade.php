@@ -42,7 +42,10 @@
     @if ($run->kind === 'users' && $run->dry_run && ! $run->isFinished())
         <p class="notice">This is a preview: nothing is being changed. When it finishes, an "Apply these changes" button appears here.</p>
     @endif
-    @if ($run->kind === 'users' && $run->dry_run && $run->status === 'success')
+    @if ($run->kind === 'users' && $run->dry_run && $run->isFinished() && $hosts->contains('status', 'error') && $hosts->contains('status', 'success'))
+        <p class="notice">{{ $hosts->where('status', 'error')->pluck('host_name')->implode(', ') }} could not be previewed (see the output below). The others can still be applied; the failed ones are left alone and marked as not up to date.</p>
+    @endif
+    @if ($run->kind === 'users' && $run->dry_run && $run->isFinished() && $hosts->contains('status', 'success'))
         <form method="POST" action="{{ route('machine-users.apply', $run) }}" class="card actions">
             @csrf
             @if ($hosts->count() === 1 && $hosts->first()->server_id) <input type="hidden" name="server" value="{{ $hosts->first()->server_id }}"> @endif

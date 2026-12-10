@@ -28,13 +28,20 @@
     <h2>Machines</h2>
     <p class="muted">Open a machine to see the accounts it really has (including ones LabMan did not make), take access from extras, and apply the changes there.</p>
     <table class="plain">
-        <thead><tr><th>Machine</th><th>Group</th><th>LabMan users</th><th></th></tr></thead>
+        <thead><tr><th>Machine</th><th>Group</th><th>LabMan users</th><th>Status</th><th></th></tr></thead>
         <tbody>
             @foreach ($servers->sortBy('name') as $s)
+                @php($st = \App\Machine\UserSync::state($s))
                 <tr>
                     <td><strong>{{ $s->name }}</strong> <span class="muted mono">{{ $s->address }}</span></td>
                     <td class="muted">{{ $s->group }}</td>
                     <td>{{ \App\Machine\UserSync::desiredFor($s)->pluck('username')->implode(', ') ?: 'none' }}</td>
+                    <td>
+                        @if ($st['state'] === 'current') <span class="pill pill-up">up to date</span>
+                        @elseif ($st['state'] === 'failed') <span class="pill pill-degraded">not up to date</span> <span class="muted">last attempt failed {{ $st['at']?->diffForHumans() }}</span>
+                        @elseif ($st['state'] === 'pending') <span class="pill pill-degraded">not up to date</span>
+                        @else <span class="muted">nothing to do</span> @endif
+                    </td>
                     <td><a class="btn" href="{{ route('machine-users.machine', $s) }}">Open</a></td>
                 </tr>
             @endforeach

@@ -99,8 +99,8 @@ class MachineUserController extends Controller
         $spec = UserSync::specFor($server);
         $ready = null;
         if ($spec !== null) {
-            $ready = ScriptRun::query()->where('kind', 'users')->where('dry_run', true)->where('status', 'success')->where('created_at', '>=', now()->subHours(2))
-                ->whereHas('hosts', fn ($q) => $q->where('server_id', $server->id)->where('spec_hash', $spec['hash']))->latest('id')->first();
+            $ready = ScriptRun::query()->where('kind', 'users')->where('dry_run', true)->whereIn('status', ['success', 'error'])->where('created_at', '>=', now()->subHours(2))
+                ->whereHas('hosts', fn ($q) => $q->where('server_id', $server->id)->where('status', 'success')->where('spec_hash', $spec['hash']))->latest('id')->first();
         }
 
         return view('machine-users.machine', [

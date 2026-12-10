@@ -62,7 +62,8 @@ final class Runner
     public static function forUsers(Collection $servers, bool $dryRun, string $actor, string $source, ?ScriptRun $preview = null, string $note = '', ?string $targetLabel = null): ScriptRun
     {
         if (! $dryRun) {
-            if ($preview === null || $preview->kind !== 'users' || ! $preview->dry_run || $preview->status !== 'success' || $preview->created_at->lt(now()->subHours(2))) {
+            // A preview with a machine that could not be reached (status error) still counts: that machine is skipped below.
+            if ($preview === null || $preview->kind !== 'users' || ! $preview->dry_run || ! in_array($preview->status, ['success', 'error'], true) || $preview->created_at->lt(now()->subHours(2))) {
                 throw new ScriptException('Preview the changes first (and apply within two hours of the preview), so you see what will happen before it does.');
             }
         }
@@ -74,9 +75,9 @@ final class Runner
                 continue;
             }
             if (! $dryRun) {
-                $seen = $preview->hosts()->where('server_id', $server->id)->first();
+                $seen = $preview->hosts()->where('server_id', $server->id)->where('status', 'success')->first();
                 if ($seen === null) {
-                    continue; // not part of the preview: left alone
+                    continue; // not part of the preview, or it could not be previewed (unreachable): left alone, and shown as not up to date
                 }
                 if ($seen->spec_hash !== $spec['hash']) {
                     throw new ScriptException("The users for {$server->name} changed since the preview. Preview again.");

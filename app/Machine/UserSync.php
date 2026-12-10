@@ -5,6 +5,7 @@ namespace App\Machine;
 use App\Models\MachineUser;
 use App\Models\MachineUserHost;
 use App\Models\MachineUserRemoval;
+use App\Models\ScriptRunHost;
 use App\Models\Server;
 use App\Scripts\Payload;
 use App\Scripts\ScriptException;
@@ -86,6 +87,33 @@ final class UserSync
             'add' => $desired->pluck('username')->all(), 'retire' => $retire->map(fn ($h) => $h->user->username)->values()->all(),
             'remove' => $removals->pluck('username')->all(),
         ];
+    }
+
+    /**
+     * Is this machine up to date with what LabMan wants on it?
+     *
+     * @return array{state: 'none'|'current'|'pending'|'failed', at: ?\Illuminate\Support\Carbon}  failed = the last attempt could not finish (for example the machine is off)
+     */
+    public static function state(Server $server): array
+    {
+        $spec = self::specFor($server);
+        if ($spec === null) {
+            return ['state' => 'none', 'at' => null];
+        }
+
+        $applied = MachineUserHost::query()->where('server_id', $server->id)->where('state', 'active')->pluck('applied_hash', 'machine_user_id');
+        $inSync = $spec['retire'] === [] && $spec['remove'] === []
+            && self::desiredFor($server)->every(fn (MachineUser $u) => ($applied[$u->id] ?? null) === $spec['hash']);
+        if ($inSync) {
+            return ['state' => 'current', 'at' => null];
+        }
+
+        $last = ScriptRunHost::query()->where('server_id', $server->id)->whereHas('run', fn ($q) => $q->where('kind', 'users'))->latest('id')->first();
+        if ($last !== null && $last->status === 'error') {
+            return ['state' => 'failed', 'at' => $last->finished_at ?? $last->updated_at];
+        }
+
+        return ['state' => 'pending', 'at' => null];
     }
 
     /**

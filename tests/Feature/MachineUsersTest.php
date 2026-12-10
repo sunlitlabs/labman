@@ -227,6 +227,28 @@ class MachineUsersTest extends TestCase
         $this->assertStringContainsString('never started', (string) $lost->hosts()->first()->output);
     }
 
+    public function test_a_machine_that_is_off_does_not_block_the_others_and_is_marked_not_up_to_date(): void
+    {
+        $on = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $off = Server::create(['name' => 'beta', 'address' => '192.0.2.11']);
+        MachineUserInput::save(['username' => 'carol', 'all' => true, 'keys' => [self::KEY]]);
+
+        $this->ssh->answers['alpha'] = [0, "would: create account carol\n"];
+        $this->ssh->answers['beta'] = [255, 'ssh: connect to host 192.0.2.11 port 22: No route to host'];
+        $this->post(route('machine-users.preview'), ['everything' => 1]);
+        $preview = ScriptRun::where('dry_run', true)->latest('id')->firstOrFail();
+        $this->assertSame('error', $preview->status);
+
+        $this->ssh->answers['alpha'] = [0, "+ create account carol (shell /bin/bash)\n"];
+        $this->post(route('machine-users.apply', $preview), ['confirm' => '1'])->assertSessionHasNoErrors();
+
+        $applied = ScriptRun::where('dry_run', false)->latest('id')->firstOrFail();
+        $this->assertSame(['alpha'], $applied->hosts()->pluck('host_name')->all());
+        $this->assertSame('current', UserSync::state($on)['state']);
+        $this->assertSame('failed', UserSync::state($off)['state']);
+        $this->get(route('machine-users.index'))->assertOk()->assertSee('not up to date');
+    }
+
     public function test_a_queued_removal_can_be_cancelled(): void
     {
         $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
