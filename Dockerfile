@@ -12,8 +12,8 @@ FROM dunglas/frankenphp:1-php${PHP_VERSION}-alpine AS base
 # pdo_sqlite is the default database; pdo_mysql / pdo_pgsql make the other two selectable via env.
 # pcntl lets the monitor stop cleanly on SIGTERM; sockets gives exact TCP failure reasons.
 RUN install-php-extensions pdo_sqlite pdo_mysql pdo_pgsql pcntl sockets opcache
-# git: inventory sync clones, commits and pushes to the repository Semaphore reads its inventory from.
-RUN apk add --no-cache git
+# git: inventory sync and the scripts repository. openssh-client: scripts and machine users run over SSH.
+RUN apk add --no-cache git openssh-client
 WORKDIR /app
 
 # ---------------------------------------------------------------- vendor (runtime deps only)

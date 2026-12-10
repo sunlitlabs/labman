@@ -535,7 +535,7 @@ YAML);
         $this->assertSame('keepme', $yaml['db1']['vars']['custom_var'], 'variables LabMan does not manage are carried over');
         $this->assertSame(2222, $yaml['db1']['vars']['ansible_port']);
         $this->assertArrayHasKey('Only-Here', $yaml);
-        $this->assertNotNull($this->remote->remoteFile('inventory/hosts.ini'), 'the INI file is kept by default so Semaphore keeps working');
+        $this->assertNotNull($this->remote->remoteFile('inventory/hosts.ini'), 'the INI file is kept by default so anything reading it keeps working');
         $this->assertSame('inventory/hosts.yml', Secrets::plain('inventory.path'), 'later syncs use the YAML file');
     }
 

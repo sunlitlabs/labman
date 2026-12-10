@@ -3,7 +3,7 @@
 Public, self-hostable home-lab manager (Laravel 12 + FrankenPHP). These rules come first; the shared baseline follows.
 
 - **Public repository**: placeholders only (`example.com`/`example.org`/`example.dev`, RFC 5737 addresses). Nothing about the developer's own lab: no real hostnames, IPs, domains or names, in code, tests, docs or commits.
-- **Minimal dependencies**: `laravel/framework`, `symfony/yaml`, `sunlitlabs/foundation`, and `laravel/mcp` + `laravel/passport` (the MCP endpoint and its OAuth sign-in). NPM, Semaphore, AdGuard and git are implemented in the app. Ask before adding a package.
+- **Minimal dependencies**: `laravel/framework`, `symfony/yaml`, `sunlitlabs/foundation`, and `laravel/mcp` + `laravel/passport` (the MCP endpoint and its OAuth sign-in). NPM, AdGuard and git are implemented in the app. Ask before adding a package.
 - **Tests run in Docker**: `docker build --target test -t labman-test .`, then from PowerShell in the repo `docker run --rm -v "${PWD}:/app" -w /app labman-test vendor/bin/phpunit`. Git Bash mangles `-w`. Run the app with `docker compose up -d --build`, then open http://localhost:8080.
 - **Delete rule**: LabMan deletes only what it created and recorded (managed hosts, mirrors, AdGuard rewrites), and only as a ticked, previewed item.
 - Branch: work on `feature/…` branches and fast-forward `main` once the suite passes.

@@ -8,7 +8,7 @@ use App\Mcp\Tools\InventoryTools;
 use App\Mcp\Tools\LinkTools;
 use App\Mcp\Tools\NodeTools;
 use App\Mcp\Tools\NpmTools;
-use App\Mcp\Tools\SemaphoreTools;
+use App\Mcp\Tools\ScriptTools;
 use App\Mcp\Tools\ZoneTools;
 use Laravel\Mcp\Server;
 
@@ -21,7 +21,8 @@ class LabManServer extends Server
 
     protected string $instructions = 'LabMan is a home-lab dashboard. Use list_services/list_servers/get_status to see what exists and what is healthy. '
         .'Admin tools change the configuration; ask before deleting anything, replacing via import, changing settings that affect who can see data, or pushing to Nginx Proxy Manager. '
-        .'For Nginx Proxy Manager always run the preview tool first, show the user the diff, and only apply what they approve.';
+        .'For Nginx Proxy Manager always run the preview tool first, show the user the diff, and only apply what they approve. '
+        .'Scripts and machine users act on real machines over SSH: show the user the script, the machines, the values and the mode (or the preview output) and set confirm only after they approved exactly that.';
 
     // Send the whole tool list in one page: many clients never ask for the next one.
     public int $defaultPaginationLength = 200;
@@ -44,7 +45,7 @@ class LabManServer extends Server
             AdguardTools::all(),
             LinkTools::all(),
             NodeTools::all(),
-            SemaphoreTools::all(),
+            ScriptTools::all(),
         );
     }
 }

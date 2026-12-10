@@ -69,7 +69,7 @@ final class InventoryTools
                     return $plan;
                 })),
 
-            new Tool('inventory_review', 'Review inventory sync choices', 'Read-only. Turn the user\'s choices into the exact result: the git diff that would be pushed, the LabMan changes, the commit message and a fingerprint. Show the diff to the user and get approval before inventory_apply. An INI inventory is converted to a YAML file when written; delete_old also removes the INI file (Semaphore must then be pointed at the YAML file).',
+            new Tool('inventory_review', 'Review inventory sync choices', 'Read-only. Turn the user\'s choices into the exact result: the git diff that would be pushed, the LabMan changes, the commit message and a fingerprint. Show the diff to the user and get approval before inventory_apply. An INI inventory is converted to a YAML file when written; delete_old also removes the INI file (whatever reads the inventory must then be pointed at the YAML file).',
                 ['choices' => self::CHOICES, 'delete_old' => Tool::bool('When converting INI to YAML, also delete the old INI file in the same commit. Implies convert. Default false.'), 'convert' => Tool::bool('For an INI inventory, create the YAML file even when no host changes. Default false.')],
                 ['choices'], 'admin', true, false, fn (array $a) => self::guard(fn () => InventorySync::fromStored()->review((array) $a['choices'], (bool) ($a['delete_old'] ?? false), (bool) ($a['convert'] ?? false)))),
 

@@ -36,12 +36,14 @@ final class ServiceInput
             $in['extra_domains'] = Domains::extras($in['extra_domains']);
         }
 
-        // The form posts one choice, "project:template"; blank clears it.
-        if (array_key_exists('update_workbook', $in)) {
-            [$project, $template] = array_pad(array_map('intval', explode(':', (string) $in['update_workbook'])), 2, 0);
-            $in['update_project'] = $project > 0 && $template > 0 ? $project : null;
-            $in['update_template'] = $project > 0 && $template > 0 ? $template : null;
-            unset($in['update_workbook']);
+        // The update script: its key, and the values it takes. The form posts the values as NAME=value lines; blank clears both.
+        if (array_key_exists('update_params_text', $in)) {
+            $in['update_params'] = self::parseUpdateParams((string) $in['update_params_text']);
+            unset($in['update_params_text']);
+        }
+        if (array_key_exists('update_script', $in) && blank($in['update_script'])) {
+            $in['update_script'] = null;
+            $in['update_params'] = null;
         }
 
         // The form offers a strategy and, separately, a specific NPM certificate id; the id wins when given.
@@ -98,6 +100,24 @@ final class ServiceInput
         return $in;
     }
 
+    /** "NAME=value" lines (blank lines and #comments skipped) as a map. Names must be upper-case, like the script's parameters. @return array<string, string> */
+    public static function parseUpdateParams(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', $text) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#') || ! str_contains($line, '=')) {
+                continue;
+            }
+            [$name, $value] = array_map('trim', explode('=', $line, 2));
+            if (preg_match('/^[A-Z][A-Z0-9_]{0,39}$/', $name)) {
+                $out[$name] = $value;
+            }
+        }
+
+        return $out;
+    }
+
     /** @return array<string, array<int, mixed>> */
     public static function rules(Service|int|null $ignore = null): array
     {
@@ -127,8 +147,9 @@ final class ServiceInput
             'on_dashboard' => ['boolean'],
             'check_tcp' => ['boolean'],
             'icon' => ['nullable', 'string', 'max:80', Check::icon()],
-            'update_project' => ['nullable', 'integer', 'min:1'],
-            'update_template' => ['nullable', 'integer', 'min:1', 'required_with:update_project'],
+            'update_script' => ['nullable', 'string', 'regex:/^[a-z0-9][a-z0-9-]{0,63}$/'],
+            'update_params' => ['nullable', 'array', 'max:30'],
+            'update_params.*' => ['nullable', 'string', 'max:500', 'regex:/^[^\r\n\x00-\x1f]*$/'],
             // Only to override the zone of the service's server; empty means "same as the server".
             'zone_id' => ['nullable', 'integer', 'exists:zones,id'],
             // The service's own certificate choice; empty follows the zone's policy.
@@ -165,6 +186,9 @@ final class ServiceInput
         $validated['public_domain'] = filled($validated['public_domain'] ?? null) ? strtolower($validated['public_domain']) : null;
         if (array_key_exists('publish_zones', $validated)) {
             $validated['publish_zones'] = \App\Npm\Mirrors::refs($validated['publish_zones']) ?: null;
+        }
+        if (array_key_exists('update_params', $validated)) {
+            $validated['update_params'] = $validated['update_params'] ?: null;
         }
         if (array_key_exists('cert_mode', $validated)) {
             $validated['cert_mode'] = filled($validated['cert_mode']) ? $validated['cert_mode'] : null;
@@ -228,8 +252,8 @@ final class ServiceInput
             'on_dashboard' => $service->on_dashboard,
             'check_tcp' => $service->check_tcp,
             'icon' => $service->icon,
-            'update_project' => $service->update_project,
-            'update_template' => $service->update_template,
+            'update_script' => $service->update_script,
+            'update_params' => $service->update_params,
             'zone_id' => $service->zone_id,
             'cert_mode' => $service->cert_mode,
             'publish_zones' => $service->publish_zones,

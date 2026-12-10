@@ -66,6 +66,17 @@ return [
     ],
 
     /*
+    | Scripts: the git repository LabMan pulls its scripts from (changeable under Admin > Scripts), how often the
+    | monitor loop pulls it, and how runs are started. `inline` runs them in the web request (tests only).
+    */
+    'scripts' => [
+        'url' => env('LABMAN_SCRIPTS_URL', ''),
+        'pull_every' => 300,
+        'inline' => (bool) env('LABMAN_SCRIPTS_INLINE', false),
+        'php' => env('LABMAN_PHP_BIN', 'php'),
+    ],
+
+    /*
     | Icons are downloaded once from the public Dashboard Icons library via jsDelivr and cached on disk.
     | LABMAN_ICONS_FETCH=false stops every download (cached icons are still shown); the Settings page has a switch too.
     */

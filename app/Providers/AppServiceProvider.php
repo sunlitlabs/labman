@@ -17,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // How a command reaches a machine: over SSH. Tests swap in a fake.
+        $this->app->bind(AppScriptsTransport::class, AppScriptsSshTransport::class);
     }
 
     public function boot(): void
@@ -30,10 +31,6 @@ class AppServiceProvider extends ServiceProvider
 
         // May this viewer open the admin panel at all (admins, or anyone allowed to see Settings or Users)?
         Gate::define('view-admin', fn (?User $user) => \App\Support\AdminNav::canEnter($user));
-
-        // Keep Semaphore's host list up to date with the server list (when switched on in the Semaphore settings).
-        Server::saved(fn (Server $s) => \App\Semaphore\HostSync::queue());
-        Server::deleted(fn (Server $s) => \App\Semaphore\HostSync::queue($s->inventory_host));
 
         // LabMan is the source of truth for Nginx Proxy Manager: changed services update their proxy hosts.
         \App\Models\Service::saved(fn (\App\Models\Service $s) => \App\Npm\NpmAuto::serviceSaved($s));

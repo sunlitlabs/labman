@@ -5,7 +5,7 @@ namespace App\Inventory;
 use App\Models\Server;
 
 /**
- * Pairs LabMan servers with the hosts of an inventory (a git file or a Semaphore inventory): the saved link first,
+ * Pairs LabMan servers with the hosts of an inventory (a file in a git repository): the saved link first,
  * then the same name (exact or Ansible-safe), then the same address. One host is used at most once.
  */
 final class HostMatcher

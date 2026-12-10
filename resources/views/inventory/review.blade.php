@@ -48,9 +48,9 @@
             <div class="notice">
                 <strong>Converting to YAML.</strong> The inventory is written to <span class="mono">{{ $review['convert']['to'] }}</span>.
                 @if ($deleteOld)
-                    <span class="mono">{{ $review['convert']['from'] }}</span> is deleted in the same commit: point Semaphore's inventory at the new file now, or its runs will fail.
+                    <span class="mono">{{ $review['convert']['from'] }}</span> is deleted in the same commit: point anything that reads the inventory at the new file now, or it will fail.
                 @else
-                    <span class="mono">{{ $review['convert']['from'] }}</span> is left in place, so Semaphore keeps working until you change its inventory path to the new file.
+                    <span class="mono">{{ $review['convert']['from'] }}</span> is left in place, so anything that reads it keeps working until you change its path to the new file.
                 @endif
                 LabMan will read the YAML file from now on.
             </div>

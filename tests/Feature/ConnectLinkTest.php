@@ -266,14 +266,8 @@ class ConnectLinkTest extends TestCase
 
     // ------------------------------------------------------------ other services
 
-    public function test_semaphore_and_npm_accept_any_pasted_page(): void
+    public function test_npm_accepts_any_pasted_page(): void
     {
-        $this->assertSame('http://192.0.2.7:3000', \App\Semaphore\Connection::cleanUrl('http://192.0.2.7:3000/project/1/templates'));
-        $this->assertSame('http://192.0.2.7:3000', \App\Semaphore\Connection::cleanUrl('http://192.0.2.7:3000/project/1/history?x=1#a'));
-        $this->assertSame('http://192.0.2.7:3000', \App\Semaphore\Connection::cleanUrl('http://192.0.2.7:3000/auth/login'));
-        $this->assertSame('https://ci.example.com/semaphore', \App\Semaphore\Connection::cleanUrl('https://ci.example.com/semaphore/project/2/templates'), 'a sub-path install is kept');
-        $this->assertSame('http://192.0.2.7:3000', \App\Semaphore\Connection::cleanUrl('http://192.0.2.7:3000/'));
-
         $this->assertSame('http://192.0.2.5:81', \App\Npm\Connection::cleanUrl('http://192.0.2.5:81/nginx/proxy'));
         $this->assertSame('https://npm.example.com', \App\Npm\Connection::cleanUrl('https://npm.example.com/users?x=1'));
     }

@@ -5,7 +5,7 @@
 @section('admin')
     <h1>Inventory (Ansible)</h1>
     <p class="muted">
-        Keep LabMan's servers and the Ansible inventory in your git repository (the one Semaphore reads) lined up.
+        Keep LabMan's servers and the Ansible inventory in your git repository lined up.
         LabMan shows what matches and what does not, and you decide, item by item, what changes on either side.
         Nothing is written until you have reviewed the exact diff.
     </p>

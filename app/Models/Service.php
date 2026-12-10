@@ -12,7 +12,7 @@ class Service extends Model
 {
     protected $fillable = [
         'name', 'domain', 'server_id', 'address', 'port', 'scheme', 'path', 'group',
-        'expect', 'verify_tls', 'public_check', 'websockets', 'notes', 'npm_host_id', 'update_project', 'update_template',
+        'expect', 'verify_tls', 'public_check', 'websockets', 'notes', 'npm_host_id', 'update_script', 'update_params',
         'health_path', 'monitor', 'check_tcp', 'icon', 'public_domain', 'npm_public_host_id', 'extra_domains', 'zone_id', 'cert_mode', 'publish_zones', 'on_dashboard', 'alternates', 'family',
     ];
 
@@ -31,6 +31,7 @@ class Service extends Model
             'extra_domains' => 'array',
             'alternates' => 'array',
             'publish_zones' => 'array',
+            'update_params' => 'array',
             'verify_tls' => 'boolean',
             'public_check' => 'boolean',
             'websockets' => 'boolean',
@@ -54,10 +55,10 @@ class Service extends Model
     }
 
     /** The host the backend check connects to: the linked server's address, else our own. */
-    /** Can this service be updated through a Semaphore workbook? */
+    /** Does this service have an update script (from the scripts repository) to run? */
     public function hasUpdate(): bool
     {
-        return $this->update_project > 0 && $this->update_template > 0;
+        return filled($this->update_script);
     }
 
     public function backendAddress(): ?string

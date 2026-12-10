@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Things the admins should hear about (new hosts in Semaphore, a failed host-list update). Shared by all admins.
+        // Things the admins should hear about (new hosts in an inventory, a failed update). Shared by all admins.
         Schema::create('notices', function (Blueprint $t) {
             $t->id();
             $t->string('key')->unique();

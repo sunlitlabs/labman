@@ -7,7 +7,7 @@ use App\Support\Secrets;
 use InvalidArgumentException;
 
 /**
- * The git repository (the one Semaphore reads its inventory from) and the access token for it.
+ * The git repository (the one your Ansible inventory lives in) and the access token for it.
  * The token is stored encrypted and never shown, exported or returned by an MCP tool.
  */
 final class RepoConfig

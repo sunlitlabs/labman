@@ -75,8 +75,8 @@ class McpCoverageTest extends TestCase
         'dns' => ['dns_plan', 'dns_set_owner', 'zone_ladder'],
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
         'inventory' => ['inventory_get_connection', 'inventory_set_connection', 'inventory_remove_connection', 'inventory_compare', 'inventory_review', 'inventory_apply'],
-        'semaphore' => ['semaphore_get_connection', 'semaphore_set_connection', 'semaphore_remove_connection', 'semaphore_list_projects', 'semaphore_list_templates', 'semaphore_run_template', 'semaphore_get_task', 'semaphore_list_tasks', 'semaphore_stop_task'],
-        'semaphore host list' => ['semaphore_get_host_sync', 'semaphore_set_host_sync', 'semaphore_clear_host_sync', 'semaphore_sync_hosts', 'semaphore_list_unknown_hosts', 'semaphore_adopt_hosts'],
+        'scripts' => ['scripts_get_repository', 'scripts_set_repository', 'scripts_remove_repository', 'scripts_pull', 'scripts_list', 'scripts_run', 'scripts_run_status', 'scripts_stop_run', 'scripts_history', 'ssh_key_get', 'ssh_key_generate'],
+        'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply'],
     ];
 
     /** Left out on purpose: an AI client must not hand itself access or widen what it can do. */
@@ -134,17 +134,17 @@ class McpCoverageTest extends TestCase
         $this->assertTrue($error, 'a read token cannot change links');
     }
 
-    public function test_the_dashboard_switch_and_update_workbook_are_in_the_server_and_service_tools(): void
+    public function test_the_dashboard_switch_and_update_script_are_in_the_server_and_service_tools(): void
     {
         $server = $this->ok('create_server', ['name' => 'Nas', 'address' => '192.0.2.20', 'on_dashboard' => false]);
         $this->assertFalse($server['server']['on_dashboard']);
-        $service = $this->ok('create_service', ['name' => 'Wiki', 'address' => '192.0.2.50', 'on_dashboard' => false, 'update_project' => 3, 'update_template' => 9]);
+        $service = $this->ok('create_service', ['name' => 'Wiki', 'address' => '192.0.2.50', 'on_dashboard' => false, 'update_script' => 'laravel-update', 'update_params' => ['APP_PATH' => '/var/www/app']]);
         $this->assertFalse($service['service']['on_dashboard']);
-        $this->assertSame([3, 9], [$service['service']['update_project'], $service['service']['update_template']]);
+        $this->assertSame(['laravel-update', ['APP_PATH' => '/var/www/app']], [$service['service']['update_script'], $service['service']['update_params']]);
 
         $again = $this->ok('update_service', ['name' => 'Wiki', 'on_dashboard' => true]);
         $this->assertTrue($again['service']['on_dashboard']);
-        $this->assertSame(9, $again['service']['update_template'], 'omitted fields keep their value');
+        $this->assertSame('laravel-update', $again['service']['update_script'], 'omitted fields keep their value');
         $this->assertTrue(Service::where('name', 'Wiki')->first()->on_dashboard);
         $this->assertFalse(Server::where('name', 'Nas')->first()->on_dashboard);
     }
@@ -177,22 +177,22 @@ class McpCoverageTest extends TestCase
         $this->assertSame([], $this->ok('zone_changes', ['zone' => $other->name])['changes']);
     }
 
-    public function test_the_semaphore_host_list_tools_work_without_a_connection_and_explain_themselves(): void
+    public function test_script_tools_explain_themselves_when_nothing_is_set_up(): void
     {
-        $this->assertNull($this->ok('semaphore_get_host_sync')['target']);
-        $this->assertSame([], $this->ok('semaphore_list_unknown_hosts')['hosts']);
-        $adopted = $this->ok('semaphore_adopt_hosts', ['add' => [['host' => 'ghost']]]);
-        $this->assertSame([], $adopted['added']);
-        $this->assertNotEmpty($adopted['problems']);
+        $this->assertNull($this->ok('scripts_get_repository')['repository']);
+        $this->assertSame([], $this->ok('scripts_list')['scripts']);
 
-        [$error, $out] = $this->tool('semaphore_sync_hosts');
+        [$error, $out] = $this->tool('scripts_pull');
         $this->assertTrue($error);
         $this->assertNotSame('', trim((string) $out), 'the refusal explains itself');
-        [$error] = $this->tool('semaphore_set_host_sync', ['project_id' => 1, 'inventory_id' => 2]);
-        $this->assertTrue($error);
+        [$error] = $this->tool('scripts_run', ['script' => 'hello', 'confirm' => false]);
+        $this->assertTrue($error, 'a run needs the confirmation');
 
         $byName = collect(LabManServer::registry())->keyBy('name');
-        $this->assertTrue($byName['semaphore_list_unknown_hosts']->readOnly);
-        $this->assertFalse($byName['semaphore_sync_hosts']->readOnly);
+        $this->assertTrue($byName['scripts_list']->readOnly);
+        $this->assertTrue($byName['scripts_history']->readOnly);
+        $this->assertFalse($byName['scripts_run']->readOnly);
+        $this->assertTrue($byName['scripts_run']->destructive);
+        $this->assertTrue($byName['machine_users_apply']->destructive);
     }
 }

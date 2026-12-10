@@ -58,7 +58,8 @@ class MonitorCommand extends Command
             }
 
             try {
-                \App\Semaphore\HostSync::watch(); // looks at Semaphore's host list every ten minutes
+                \App\Scripts\ScriptRepo::watch(); // pulls the scripts repository every few minutes
+                \App\Scripts\Runner::sweep();      // closes runs that were lost, for example by a restart
             } catch (Throwable $e) {
                 report($e);
             }

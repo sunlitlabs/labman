@@ -23,13 +23,13 @@ class AdminController extends Controller
             $cards[] = [
                 'title' => 'Inventory (Ansible)', 'route' => 'inventory.index',
                 'on' => Secrets::plain('inventory.repo_url') !== null,
-                'detail' => Secrets::plain('inventory.repo_url') !== null ? ($this->shortRepo((string) Secrets::plain('inventory.repo_url')).' · '.Secrets::plain('inventory.path')) : 'Connect the git repository Semaphore reads its inventory from, and keep it lined up with your servers.',
+                'detail' => Secrets::plain('inventory.repo_url') !== null ? ($this->shortRepo((string) Secrets::plain('inventory.repo_url')).' · '.Secrets::plain('inventory.path')) : 'Connect the git repository your Ansible inventory lives in, and keep it lined up with your servers.',
                 'action' => Secrets::plain('inventory.repo_url') !== null ? 'Compare now' : 'Set up', 'to' => Secrets::plain('inventory.repo_url') !== null ? 'inventory.compare' : 'inventory.index',
             ];
             $cards[] = [
-                'title' => 'Semaphore', 'route' => 'semaphore.index', 'on' => Secrets::plain('semaphore.url') !== null,
-                'detail' => Secrets::plain('semaphore.url') ?: 'Run your Ansible playbooks, with a confirmation first.',
-                'action' => Secrets::plain('semaphore.url') !== null ? 'Open' : 'Set up', 'to' => 'semaphore.index',
+                'title' => 'Scripts', 'route' => 'scripts.index', 'on' => \App\Scripts\ScriptRepo::configured(),
+                'detail' => \App\Scripts\ScriptRepo::configured() ? count(\App\Scripts\ScriptRepo::catalog()['scripts']).' script(s) from '.$this->shortRepo(\App\Scripts\ScriptRepo::config()['url']) : 'Run the scripts of a git repository on your machines over SSH, with a confirmation and a full history.',
+                'action' => \App\Scripts\ScriptRepo::configured() ? 'Open' : 'Set up', 'to' => 'scripts.index',
             ];
             $cards[] = [
                 'title' => 'Nginx Proxy Manager', 'route' => 'npm.index', 'on' => Secrets::plain('npm.url') !== null,

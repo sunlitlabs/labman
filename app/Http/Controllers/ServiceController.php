@@ -30,8 +30,14 @@ class ServiceController extends Controller
         return view('services.form', [
             'service' => new Service(['scheme' => 'http', 'path' => '/', 'expect' => '200-499', 'verify_tls' => true, 'public_check' => true, 'monitor' => true, 'check_tcp' => true]),
             'servers' => Server::orderBy('name')->get(['id', 'name', 'address', 'zone_id']),
-            'workbooks' => \App\Semaphore\Targets::workbooks(),
+            'scripts' => $this->updateScripts(),
         ]);
+    }
+
+    /** The scripts that could update a service: the ones that change things. @return array<string, string> key => name */
+    private function updateScripts(): array
+    {
+        return collect(\App\Scripts\ScriptRepo::catalog()['scripts'])->filter(fn ($s) => $s->changes)->map(fn ($s) => $s->name)->all();
     }
 
     public function store(ServiceRequest $request): RedirectResponse
@@ -41,19 +47,22 @@ class ServiceController extends Controller
         return redirect()->route('services.index')->with('status', 'Service added. Its health appears after the next check round.');
     }
 
-    /** Start this service's update workbook: opens the run form aimed at its server, to be reviewed and confirmed like any run. */
+    /** Start this service's update script: opens the run form aimed at its server with its values filled in, to be reviewed and confirmed like any run. */
     public function runUpdate(Service $service): RedirectResponse
     {
         if (! $service->hasUpdate()) {
-            return redirect()->route('services.edit', $service)->withErrors(['update_workbook' => 'Choose which workbook updates this service first.']);
+            return redirect()->route('services.edit', $service)->withErrors(['update_script' => 'Choose which script updates this service first.']);
+        }
+        if (\App\Scripts\ScriptRepo::find($service->update_script) === null) {
+            return redirect()->route('services.edit', $service)->withErrors(['update_script' => "The script '{$service->update_script}' is not in the scripts repository (pulled yet?). Choose another or check the Scripts page."]);
         }
 
-        $query = ['project' => $service->update_project, 'template' => $service->update_template, 'message' => 'Update '.$service->name];
+        $query = ['key' => $service->update_script, 'note' => 'Update '.$service->name, 'param' => (array) $service->update_params];
         if ($service->server) {
-            $query['hosts'] = [\App\Semaphore\Targets::hostFor($service->server)];
+            $query['servers'] = [$service->server->id];
         }
 
-        return redirect()->route('semaphore.run', $query)->with('status', $service->server ? null : 'This service is not linked to a server, so choose where the update runs.');
+        return redirect()->route('scripts.run', $query)->with('status', $service->server ? null : 'This service is not linked to a server, so choose where the update runs.');
     }
 
     public function edit(Service $service)
@@ -61,7 +70,7 @@ class ServiceController extends Controller
         return view('services.form', [
             'service' => $service,
             'servers' => Server::orderBy('name')->get(['id', 'name', 'address', 'zone_id']),
-            'workbooks' => \App\Semaphore\Targets::workbooks(),
+            'scripts' => $this->updateScripts(),
         ]);
     }
 

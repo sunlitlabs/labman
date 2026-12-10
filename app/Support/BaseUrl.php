@@ -4,7 +4,7 @@ namespace App\Support;
 
 use InvalidArgumentException;
 
-/** Validation of the "base address" an admin types for an external service (NPM, Semaphore, a git host). */
+/** Validation of the "base address" an admin types for an external service (NPM, AdGuard Home, a git host). */
 final class BaseUrl
 {
     /**

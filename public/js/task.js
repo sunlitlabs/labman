@@ -1,4 +1,4 @@
-/* Follows a Semaphore run: polls LabMan for the status and new output lines. CSP-safe, no dependencies. */
+/* Follows a run: polls LabMan for the status and new output lines. CSP-safe, no dependencies. */
 (function () {
   'use strict';
 

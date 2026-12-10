@@ -153,7 +153,7 @@
     });
   });
 
-  // Server list: ticking servers enables "Run a workbook on the selected".
+  // Server list: ticking servers enables "Run a script on the selected servers".
   var bulk = document.querySelector('[data-bulk-run]');
   if (bulk) {
     var refreshBulk = function () {

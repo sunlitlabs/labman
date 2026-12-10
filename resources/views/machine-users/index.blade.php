@@ -1,0 +1,52 @@
+@extends('layouts.admin')
+
+@section('title', 'Machine users')
+
+@section('admin')
+    <h1>Machine users</h1>
+    <p class="muted">
+        The accounts, SSH keys and sudo rights LabMan keeps on your machines. Say who gets an account, with which public keys, and where
+        (every machine, a group, or particular servers). LabMan previews the changes machine by machine, and applies exactly what you saw.
+        It never deletes an account: taking one back removes the keys and sudo rights LabMan gave it, and disables an account LabMan itself created.
+    </p>
+
+    @if ($errors->has('machine_users'))
+        <div class="errors" role="alert"><ul><li>{{ $errors->first('machine_users') }}</li></ul></div>
+    @endif
+    @unless ($hasKey)
+        <div class="notice">LabMan has no SSH key yet, so it cannot reach the machines. <a href="{{ route('scripts.index') }}">Make one</a> first.</div>
+    @endunless
+
+    <div class="toolbar">
+        <a class="btn btn-primary" href="{{ route('machine-users.create') }}">Add a machine user</a>
+        @if ($users->isNotEmpty())
+            <form method="POST" action="{{ route('machine-users.preview') }}">@csrf <input type="hidden" name="everything" value="1"> <button class="btn" type="submit" @disabled(! $hasKey)>Preview the changes on the machines</button></form>
+        @endif
+        @if ($last) <a href="{{ route('runs.show', $last) }}" class="muted">Last: run #{{ $last->id }} ({{ $last->status }})</a> @endif
+    </div>
+
+    @if ($users->isEmpty())
+        <div class="card empty">No machine users yet. Add one, give it a public key and choose where it lives.</div>
+    @else
+        <div class="rows">
+            @foreach ($users as $u)
+                @php($where = $u->targets->map(fn ($t) => match ($t->kind) { 'all' => 'every machine', 'group' => 'group '.$t->value, default => ($servers[(int) $t->value]->name ?? 'a removed server') })->implode(', '))
+                <div class="plan-item">
+                    <div class="plan-head">
+                        <div>
+                            <strong class="mono">{{ $u->username }}</strong>
+                            @if ($u->full_name) <span>{{ $u->full_name }}</span> @endif
+                            @if (! $u->enabled) <span class="pill pill-degraded">disabled</span> @endif
+                            @if ($u->sudo) <span class="pill pill-unknown">sudo</span> @endif
+                            <div class="muted">{{ $u->keys->count() }} key(s) · {{ $where !== '' ? $where : 'nowhere yet' }} · on {{ $u->hosts->where('state', 'active')->count() }} machine(s)</div>
+                        </div>
+                        <div class="actions">
+                            <a class="btn" href="{{ route('machine-users.edit', $u) }}">Edit</a>
+                            <form method="POST" action="{{ route('machine-users.destroy', $u) }}">@csrf @method('DELETE') <button class="btn-danger" type="submit" data-confirm>Delete</button></form>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+@endsection

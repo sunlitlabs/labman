@@ -37,11 +37,11 @@ class AdminPanelTest extends TestCase
 
         $page = $this->actingAs($this->user())->get('/admin')->assertOk()
             ->assertSee('only administrators can change them')->assertSee('General')->assertSee('Access')
-            ->assertDontSee('Inventory (Ansible)')->assertDontSee('Semaphore')->assertDontSee('AI access')->assertDontSee('Integrations');
+            ->assertDontSee('Inventory (Ansible)')->assertDontSee('Machine users')->assertDontSee('AI access')->assertDontSee('Integrations');
 
         $this->assertStringNotContainsString(route('users.index'), $page->getContent());
         // Everything else in the panel stays admin-only.
-        foreach (['/inventory', '/semaphore', '/npm', '/settings/data', '/settings/mcp'] as $uri) {
+        foreach (['/inventory', '/scripts', '/machine-users', '/runs', '/npm', '/settings/data', '/settings/mcp'] as $uri) {
             $this->get($uri)->assertForbidden();
         }
     }
@@ -52,7 +52,7 @@ class AdminPanelTest extends TestCase
 
         $nav = $this->actingAs($this->admin)->get('/services')->assertOk()->assertSee('>Admin<', false)->getContent();
         // The long list of admin pages is no longer in the main navigation; it lives in the panel's sidebar.
-        foreach (['inventory', 'semaphore', 'npm', 'users'] as $name) {
+        foreach (['inventory', 'scripts', 'npm', 'users'] as $name) {
             $this->assertStringNotContainsString('href="'.route($name.'.index').'"', $nav, $name);
         }
     }
@@ -64,7 +64,7 @@ class AdminPanelTest extends TestCase
         foreach (['Site', 'Integrations', 'Tools'] as $group) {
             $this->assertStringContainsString("<h3>{$group}</h3>", $html);
         }
-        foreach (['Overview', 'General', 'Access', 'Users', 'Inventory (Ansible)', 'Semaphore', 'Nginx Proxy Manager', 'AI access (MCP)', 'Import and export'] as $label) {
+        foreach (['Overview', 'General', 'Access', 'Users', 'Inventory (Ansible)', 'Scripts', 'Machine users', 'Run history', 'Nginx Proxy Manager', 'AI access (MCP)', 'Import and export'] as $label) {
             $this->assertStringContainsString("<span>{$label}</span>", $html, $label);
         }
         $this->assertMatchesRegularExpression('#class="adminnav-item\s+is-active\s*"\s+aria-current="page"[^>]*>\s*<span>Access</span>#', $html);
@@ -83,11 +83,11 @@ class AdminPanelTest extends TestCase
     public function test_the_sidebar_shows_which_integrations_are_connected_and_pending_users(): void
     {
         User::factory()->pending()->count(2)->create();
-        Secrets::putPlain('semaphore.url', 'http://semaphore.test:3000');
+        Secrets::putPlain('scripts.url', 'https://git.example.com/org/labman-scripts.git');
 
         $html = $this->actingAs($this->admin)->get('/settings')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<span>Semaphore</span>\s*<span class="dot dot-on"#', $html);
+        $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $html);
         $this->assertMatchesRegularExpression('#<span>Inventory \(Ansible\)</span>\s*<span class="dot dot-off"#', $html);
         $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $html);
     }

@@ -158,19 +158,26 @@
 
             <section class="formcard">
                 <h2>Update</h2>
-                <p class="sub">The Semaphore workbook that updates this service (for a Laravel app: pull the new code, install, migrate, rebuild, restart workers). An <strong>Update</strong> button then appears on the service, aimed at its server; you review the run before it starts.</p>
-                @if ($workbooks)
+                <p class="sub">The script that updates this service (for a Laravel app: pull the new code, install, migrate, rebuild, restart workers). An <strong>Update</strong> button then appears on the service, aimed at its server with these values filled in; you review the run before it starts.</p>
+                @if ($scripts)
+                    @php($current = old('update_script', $service->update_script))
                     <div class="field">
-                        <label for="update_workbook">Update with</label>
-                        <select id="update_workbook" name="update_workbook">
+                        <label for="update_script">Update with</label>
+                        <select id="update_script" name="update_script">
                             <option value="">none</option>
-                            @foreach ($workbooks as $w)
-                                <option value="{{ $w['project'] }}:{{ $w['template'] }}" @selected(old('update_workbook', $service->update_project.':'.$service->update_template) === $w['project'].':'.$w['template'])>{{ $w['label'] }}</option>
+                            @if ($current && ! isset($scripts[$current]))<option value="{{ $current }}" selected>{{ $current }} (not in the repository now)</option>@endif
+                            @foreach ($scripts as $key => $name)
+                                <option value="{{ $key }}" @selected($current === $key)>{{ $name }} ({{ $key }})</option>
                             @endforeach
                         </select>
+                        @error('update_script') <p class="warn">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="field">
+                        <label for="update_params_text">Values <span class="hint">one NAME=value per line, as the script's parameters, for example APP_PATH=/var/www/app</span></label>
+                        <textarea id="update_params_text" name="update_params_text" rows="3" spellcheck="false">{{ old('update_params_text', collect((array) $service->update_params)->map(fn ($v, $k) => $k.'='.$v)->implode("\n")) }}</textarea>
                     </div>
                 @else
-                    <p class="hint">Connect Semaphore (Admin > Semaphore) to pick a workbook here.</p>
+                    <p class="hint">Connect the scripts repository (Admin > Scripts) to pick a script here.</p>
                 @endif
             </section>
 

@@ -62,9 +62,13 @@
                     <span class="acard-action">{{ $card['action'] }} →</span>
                 </a>
             @endforeach
-            <a class="acard" href="{{ route('workbooks.index') }}">
-                <h3>Workbooks</h3>
-                <p>Run a Semaphore playbook on the servers you pick, with a confirmation first.</p>
+            <a class="acard" href="{{ route('machine-users.index') }}">
+                <h3>Machine users</h3>
+                <p>The accounts, SSH keys and sudo rights LabMan keeps on your machines, with a preview before anything changes.</p>
+            </a>
+            <a class="acard" href="{{ route('runs.index') }}">
+                <h3>Run history</h3>
+                <p>Everything that was run on your machines: who, what, where and what it printed.</p>
             </a>
             <a class="acard" href="{{ route('nodes.index') }}">
                 <h3>Nodes</h3>

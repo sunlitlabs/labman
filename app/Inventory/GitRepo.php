@@ -58,6 +58,12 @@ class GitRepo
         return (string) file_get_contents($full);
     }
 
+    /** Every tracked file, repo-relative. @return list<string> */
+    public function tracked(): array
+    {
+        return array_values(array_filter(explode("\0", $this->run(['ls-files', '-z'], raw: true))));
+    }
+
     /** Files that look like inventories, to help pick one. @return list<string> */
     public function candidates(): array
     {
@@ -241,7 +247,8 @@ class GitRepo
             'GIT_CONFIG_GLOBAL' => '/dev/null',
         ];
 
-        if ($auth) {
+        // A public repository needs no token: without one git is simply not given credentials.
+        if ($auth && $this->config['token'] !== '') {
             $env += [
                 'GIT_ASKPASS' => (string) config('labman.git.askpass'),
                 'LABMAN_GIT_USERNAME' => $this->config['username'],
