@@ -18,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // How a command reaches a machine: over SSH. Tests swap in a fake.
-        $this->app->bind(AppScriptsTransport::class, AppScriptsSshTransport::class);
+        $this->app->bind(\App\Scripts\Transport::class, \App\Scripts\SshTransport::class);
     }
 
     public function boot(): void
