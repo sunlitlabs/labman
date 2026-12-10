@@ -42,6 +42,11 @@ final class SshCheck
             }, 20);
         } catch (ScriptException $e) {
             return ['message' => $e->getMessage()] + $result;
+        } catch (\Throwable $e) {
+            // Anything unexpected (ssh missing from the image, a temp directory that cannot be written...) is shown, not a 500.
+            report($e);
+
+            return ['message' => 'LabMan could not start ssh: '.class_basename($e).': '.$e->getMessage()] + $result;
         }
 
         if ($exit === 0 && preg_match('/^LABMAN_SSH_OK (\S+)$/m', $out, $m)) {
