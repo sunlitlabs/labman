@@ -28,7 +28,7 @@ class AdminPanelTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('login'));
         $this->actingAs($this->user())->get('/admin')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Integrations and tools')->assertSee('Inventory (Ansible)')->assertSee('Nginx Proxy Manager');
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Machines')->assertSee('Integrations')->assertSee('Inventory (Ansible)')->assertSee('Nginx Proxy Manager');
     }
 
     public function test_viewers_allowed_to_see_settings_get_a_read_only_panel_without_integrations(): void
@@ -61,7 +61,7 @@ class AdminPanelTest extends TestCase
     {
         $html = $this->actingAs($this->admin)->get('/settings/access')->assertOk()->getContent();
 
-        foreach (['Site', 'Integrations', 'Tools'] as $group) {
+        foreach (['Site', 'Network', 'Machines', 'Integrations', 'Tools'] as $group) {
             $this->assertStringContainsString("<h3>{$group}</h3>", $html);
         }
         foreach (['Overview', 'General', 'Access', 'Users', 'Inventory (Ansible)', 'Scripts', 'Machine users', 'Run history', 'Nginx Proxy Manager', 'AI access (MCP)', 'Import and export'] as $label) {
@@ -90,6 +90,20 @@ class AdminPanelTest extends TestCase
         $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $html);
         $this->assertMatchesRegularExpression('#<span>Inventory \(Ansible\)</span>\s*<span class="dot dot-off"#', $html);
         $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $html);
+    }
+
+    public function test_the_overview_lists_every_page_of_the_sidebar_under_the_same_groups(): void
+    {
+        $html = $this->actingAs($this->admin)->get("/admin")->assertOk()->getContent();
+
+        foreach (\App\Support\AdminNav::sections($this->admin) as $section) {
+            $this->assertStringContainsString("<h2>{$section["title"]}</h2>", $html);
+            foreach ($section["items"] as $item) {
+                if ($item["route"] !== "admin.index") {
+                    $this->assertStringContainsString("href=\"".route($item["route"])."\"", $html, $item["label"]);
+                }
+            }
+        }
     }
 
     public function test_the_overview_alerts_about_pending_accounts_and_reflects_integration_state(): void
