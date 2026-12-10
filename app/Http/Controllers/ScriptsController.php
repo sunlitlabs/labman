@@ -61,7 +61,17 @@ class ScriptsController extends Controller
 
         $count = count(ScriptRepo::catalog()['scripts']);
 
-        return redirect()->route('scripts.index')->with('status', "Connected. Pulled {$count} script(s) at ".substr($commit, 0, 8).'..');
+        return redirect()->route('scripts.index')->with('status', "Connected. Pulled {$count} script(s) at ".substr($commit, 0, 8).'.');
+    }
+
+    /** Try to log in to every server (or the ticked ones) and show what worked. */
+    public function checkAccess(Request $request): RedirectResponse
+    {
+        set_time_limit(0);
+        $ids = array_filter(array_map('intval', (array) $request->input('servers', [])));
+        $servers = \App\Models\Server::query()->when($ids, fn ($q) => $q->whereIn('id', $ids))->orderBy('name')->get();
+
+        return redirect()->route('scripts.index')->with('ssh_check', \App\Scripts\SshCheck::all($servers))->withFragment('ssh-check');
     }
 
     public function disconnect(): RedirectResponse

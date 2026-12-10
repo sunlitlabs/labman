@@ -183,6 +183,28 @@ class ScriptsTest extends TestCase
         $this->assertStringNotContainsString('PRIVATE KEY', $page);
     }
 
+    public function test_the_ssh_check_reports_who_can_log_in_and_why_not(): void
+    {
+        $this->servers();
+        SshKey::generate();
+        $this->ssh->answers["alpha"] = [0, "LABMAN_SSH_OK ops
+LABMAN_SUDO_YES
+"];
+        $this->ssh->answers["beta"] = [255, "ops@192.0.2.11: Permission denied (publickey).
+"];
+
+        $this->post(route("scripts.check"))->assertRedirect()->assertSessionHas("ssh_check");
+        $checks = session("ssh_check");
+
+        $this->assertTrue($checks[0]["ok"]);
+        $this->assertTrue($checks[0]["sudo"]);
+        $this->assertFalse($checks[1]["ok"]);
+        $this->assertStringContainsString("refused LabMan", $checks[1]["message"]);
+        $this->assertSame(0, ScriptRun::count(), "a check is not a run");
+
+        $this->get(route("scripts.index"))->assertOk()->assertSee("Check SSH access");
+    }
+
     public function test_script_tools_run_and_report_over_mcp(): void
     {
         $this->servers();

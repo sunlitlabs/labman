@@ -142,6 +142,15 @@ final class ScriptTools
                     return ['public_key' => SshKey::publicKey(), 'fingerprint' => SshKey::fingerprint()];
                 })),
 
+            new Tool('ssh_check', 'Check SSH access to the servers', 'Logs in to the servers (all, or the ones named) with LabMan\'s key and reports, per server, whether it worked, which account it connected as, whether passwordless sudo works, and what is wrong when it did not. Changes nothing on the machines and records no run (a first contact does save the machine\'s host key).',
+                ['servers' => ['type' => 'array', 'description' => 'Server names (or ids) to check. Default: all.', 'items' => ['type' => ['string', 'integer']]]], [], 'admin', false, false,
+                fn (array $a) => self::guard(function () use ($a) {
+                    $servers = filled($a['servers'] ?? null) ? Targets::resolve((array) $a['servers'], []) : Server::query()->orderBy('name')->get();
+                    $checks = \App\Scripts\SshCheck::all($servers);
+
+                    return ['reachable' => count(array_filter($checks, fn ($c) => $c['ok'])), 'total' => count($checks), 'servers' => $checks];
+                })),
+
             // ---- machine users
 
             new Tool('machine_users_list', 'List machine users', 'The accounts LabMan keeps on machines: login name, sudo, keys (fingerprints), where each lives, and on which machines LabMan has put it.',

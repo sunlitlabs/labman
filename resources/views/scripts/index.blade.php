@@ -81,6 +81,21 @@
         @endif
     </div>
 
+    <div class="card" id="ssh-check">
+        <h2>Can LabMan reach your servers?</h2>
+        <p class="muted">Logs in to each server with the key above, says who it connected as and whether passwordless sudo works. It changes nothing and is not recorded as a run. Servers that do not answer take up to 10 seconds each.</p>
+        <form method="POST" action="{{ route('scripts.check') }}" class="actions">@csrf <button class="btn" type="submit" @disabled(! $publicKey)>Check SSH access to all servers</button></form>
+        @if (session('ssh_check'))
+            @php($checks = session('ssh_check'))
+            <p><strong>{{ collect($checks)->where('ok', true)->count() }} of {{ count($checks) }}</strong> servers can be reached.</p>
+            @foreach ($checks as $c)
+                <div class="plan-item"><strong>{{ $c['server'] }}</strong>
+                    <span class="{{ $c['ok'] ? '' : 'warn' }}">{{ $c['ok'] ? ($c['sudo'] ? 'OK' : 'OK, no sudo') : 'Cannot log in' }}</span>
+                    <div class="muted">{{ $c['message'] }}</div></div>
+            @endforeach
+        @endif
+    </div>
+
     <h2>Scripts</h2>
     @if ($catalog['scripts'] === [] && $catalog['problems'] === [])
         <div class="card empty">{{ $repo ? 'No scripts yet. Pull the repository, or check that it has a scripts/ folder.' : 'Connect the repository to see its scripts here.' }}</div>

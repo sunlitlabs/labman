@@ -91,6 +91,7 @@ Route::middleware('admin')->group(function () {
     Route::post('/scripts/connection', [ScriptsController::class, 'connect'])->name('scripts.connect');
     Route::delete('/scripts/connection', [ScriptsController::class, 'disconnect'])->name('scripts.disconnect');
     Route::post('/scripts/pull', [ScriptsController::class, 'pull'])->name('scripts.pull');
+    Route::post('/scripts/check', [ScriptsController::class, 'checkAccess'])->name('scripts.check');
     Route::post('/scripts/key', [ScriptsController::class, 'generateKey'])->name('scripts.key');
     Route::get('/scripts/{key}/run', [ScriptRunController::class, 'form'])->name('scripts.run');
     Route::post('/scripts/{key}/confirm', [ScriptRunController::class, 'confirm'])->name('scripts.run.confirm');
