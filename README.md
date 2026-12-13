@@ -22,6 +22,7 @@ The top bar has one entry per thing you do, and every setting lives in the secti
 |---|---|---|
 | **Dashboard**, **Services**, **Servers**, **Links** | one page each | What you look at day to day. Click a server to copy its SSH command |
 | **Network** | **Zones**, **Proxies** (Nginx Proxy Manager), **DNS plan**, **AdGuard Home**, **Other dashboards** | How your network is laid out, and the services that publish it |
+| **Deployments** | **Apps**, **Coolify resources**, **Connection** | Deploying your Coolify apps when you push to GitHub, and seeing what Coolify runs |
 | **Machines** | **Scripts**, **Run history**, **Machine users**, **SSH access** | Doing things on your machines. **SSH access** has LabMan's key, the account it runs scripts as, the reachability check and the Copy SSH defaults |
 | **Settings** | **Overview**, **General**, **Access**, **Users**, **AI access**, **Import and export** | The site itself: title, icons and health-check timing; registration and who may see which page; accounts; API tokens; YAML |
 
@@ -358,3 +359,16 @@ Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runne
 **Per machine.** Open a machine under **Machines > Machine users** to **scan** it: LabMan lists every account people log in with (uid 1000 and up), with sudo, SSH key count and whether LabMan made it, so extras are visible. Tick accounts LabMan did not make to queue **take access away** (every SSH key removed with a copy kept beside the file, sudo rights removed, nologin shell, expired; the account and its home directory stay). Queued items go through the same preview and apply as everything else, and the Apply button is on that machine's page.
 
 **Who is where.** The Machine users page is a table of accounts against machines. **Scan** (all or ticked machines, with live progress), tick who belongs where and save, then preview and apply. An account found on a machine can be added to LabMan (with the keys and sudo it has there, on that machine only) or queued to lose its access. **Stop managing** makes LabMan forget a user without touching any machine.
+
+## Deployments through Coolify
+
+LabMan can deploy your [Coolify](https://coolify.io) applications when you push to GitHub. Whoever pushes needs no access to LabMan, Coolify or your network: LabMan looks at the branch itself (every 10 seconds by default, with conditional requests that cost nothing when nothing changed).
+
+1. **Deployments > Connection:** Coolify's address and an API token with only the `read` and `deploy` abilities (Coolify must have API access enabled), plus a fine-grained GitHub token with read-only **Contents** on the repositories. Both are stored encrypted and never shown, exported or returned over MCP.
+2. **Deployments > Apps > Track apps:** pick applications. LabMan records what Coolify last deployed and deploys nothing.
+3. Leave an app **manual** (you press Deploy after seeing the waiting commits) or make it **automatic**. Turning automatic on for an app that is behind asks first.
+
+Each commit is deployed once. Nothing is queued while a deployment runs; afterwards only the newest commit goes out. A failed commit is not retried by itself. Errors and rate limits make LabMan wait longer, and the page says why. Keep the app that deploys LabMan itself manual: the restart happens mid-deploy, and LabMan settles the record when it comes back.
+
+**Deployments > Coolify resources** lists applications, services and databases, suggests which LabMan service each one is (by domain, or server and port), and can add new services. It never changes or deletes an existing service and pushes nothing to the proxy or DNS. Placeholder domains such as `*.sslip.io` are ignored. Rollback, failure notifications and GitHub webhooks are not part of this.
+

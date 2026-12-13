@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Auth\LoginController;
@@ -60,6 +61,20 @@ Route::get('/users', [UserController::class, 'index'])->name('users.index')->mid
 
 // Everything that changes data is admin-only, regardless of visibility.
 Route::middleware('admin')->group(function () {
+    Route::get('/deployments', [DeploymentController::class, 'index'])->name('deployments.index');
+    Route::get('/deployments/track', [DeploymentController::class, 'create'])->name('deployments.create');
+    Route::post('/deployments', [DeploymentController::class, 'store'])->name('deployments.store');
+    Route::get('/deployments/{app}', [DeploymentController::class, 'show'])->whereNumber('app')->name('deployments.show');
+    Route::put('/deployments/{app}', [DeploymentController::class, 'update'])->whereNumber('app')->name('deployments.update');
+    Route::delete('/deployments/{app}', [DeploymentController::class, 'destroy'])->whereNumber('app')->name('deployments.destroy');
+    Route::post('/deployments/{app}/check', [DeploymentController::class, 'check'])->whereNumber('app')->name('deployments.check');
+    Route::post('/deployments/{app}/deploy', [DeploymentController::class, 'deploy'])->whereNumber('app')->name('deployments.deploy');
+    Route::get('/coolify/resources', [DeploymentController::class, 'resources'])->name('coolify.resources');
+    Route::post('/coolify/resources/{uuid}', [DeploymentController::class, 'resource'])->where('uuid', '[A-Za-z0-9_-]+')->name('coolify.resource');
+    Route::get('/coolify/connection', [DeploymentController::class, 'connection'])->name('coolify.connection');
+    Route::post('/coolify/connection', [DeploymentController::class, 'connect'])->name('coolify.connect');
+    Route::post('/coolify/connection/test', [DeploymentController::class, 'test'])->name('coolify.test');
+    Route::delete('/coolify/connection', [DeploymentController::class, 'disconnect'])->name('coolify.disconnect');
     Route::get('/icon-search', [IconController::class, 'search'])->name('icons.search');
     Route::get('/services/{service}/diagnose', [ServiceController::class, 'diagnose'])->name('services.diagnose');
     Route::get('/services/{service}/update', [ServiceController::class, 'runUpdate'])->name('services.run-update');

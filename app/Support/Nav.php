@@ -53,6 +53,14 @@ final class Nav
                     status: \App\Models\Node::query()->exists() ?: null),
             ]);
 
+            $coolify = \App\Coolify\Connection::url();
+            $sections[] = self::section('deploy', 'Deployments', [
+                self::item('Apps', 'deployments.index', ['deployments.*'], 'Deploy your Coolify apps from their GitHub branches'),
+                self::item('Coolify resources', 'coolify.resources', ['coolify.resources', 'coolify.resource'], 'What Coolify runs: link it to your services or add it'),
+                self::item('Connection', 'coolify.connection', ['coolify.connection', 'coolify.connect', 'coolify.test', 'coolify.disconnect'], 'Coolify\'s address and the tokens LabMan uses',
+                    status: $coolify !== null, detail: $coolify),
+            ]);
+
             $scripts = \App\Scripts\ScriptRepo::configured();
             $sections[] = self::section('machines', 'Machines', [
                 self::item('Scripts', 'scripts.index', ['scripts.index', 'scripts.connect', 'scripts.disconnect', 'scripts.pull', 'scripts.run*'], 'Run scripts from a git repository on your machines over SSH',

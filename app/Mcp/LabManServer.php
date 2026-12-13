@@ -4,6 +4,7 @@ namespace App\Mcp;
 
 use App\Mcp\Tools\AdguardTools;
 use App\Mcp\Tools\CatalogTools;
+use App\Mcp\Tools\DeployTools;
 use App\Mcp\Tools\LinkTools;
 use App\Mcp\Tools\NodeTools;
 use App\Mcp\Tools\NpmTools;
@@ -44,6 +45,7 @@ class LabManServer extends Server
             LinkTools::all(),
             NodeTools::all(),
             ScriptTools::all(),
+            DeployTools::all(),
         );
     }
 }

@@ -15,6 +15,8 @@ fdn_passport_keys   # OAuth signing keys for MCP connectors, kept in the data vo
 # Resident health-check loop, restarted if it ever exits (a node runs none: the main LabMan pushes its results).
 if [ "${LABMAN_MODE:-main}" != "node" ]; then
     fdn_supervise monitor php artisan labman:monitor
+    # Watches tracked Coolify apps (idle until Coolify is connected).
+    fdn_supervise deploy-watch php artisan labman:deploy-watch
 fi
 
 fdn_serve

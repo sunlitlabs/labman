@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** A Coolify application LabMan watches: its repository branch, and whether new commits deploy by themselves. */
+class TrackedApp extends Model
+{
+    protected $fillable = [
+        'uuid', 'name', 'repository', 'branch', 'mode', 'deployed_commit', 'latest_commit', 'latest_message', 'etag',
+        'waiting', 'waiting_commits', 'error', 'failures', 'next_check_at', 'checked_at',
+    ];
+
+    protected $attributes = ['mode' => 'manual', 'waiting' => 0, 'failures' => 0];
+
+    protected function casts(): array
+    {
+        return ['waiting_commits' => 'array', 'next_check_at' => 'datetime', 'checked_at' => 'datetime'];
+    }
+
+    public function deployments(): HasMany
+    {
+        return $this->hasMany(Deployment::class)->latest('id');
+    }
+
+    /** The deployment Coolify has not finished yet, if any. */
+    public function running(): ?Deployment
+    {
+        return $this->deployments()->whereIn('status', Deployment::ACTIVE)->first();
+    }
+
+    public function behind(): bool
+    {
+        return $this->latest_commit !== null && $this->latest_commit !== $this->deployed_commit;
+    }
+
+    /** One word for the list: what state this app is in. */
+    public function state(): string
+    {
+        if ($this->running()) {
+            return 'deploying';
+        }
+        if ($this->error !== null) {
+            return 'error';
+        }
+        if (! $this->behind()) {
+            return $this->latest_commit === null ? 'unknown' : 'up to date';
+        }
+        $last = $this->deployments()->where('commit', $this->latest_commit)->first();
+
+        return $last && $last->status !== 'finished' ? 'failed' : 'waiting';
+    }
+}
