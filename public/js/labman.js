@@ -169,7 +169,7 @@
   // Destructive buttons carry data-confirm (inline handlers are blocked by the CSP).
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('button[data-confirm]');
-    if (btn && !window.confirm('Delete this? This cannot be undone.')) e.preventDefault();
+    if (btn && !window.confirm(btn.getAttribute('data-confirm') || 'Delete this? This cannot be undone.')) e.preventDefault();
   });
 
   document.addEventListener('keydown', function (e) {

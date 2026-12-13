@@ -5,6 +5,7 @@ namespace App\Machine;
 use App\Support\Slug;
 use App\Models\MachineUser;
 use App\Models\Server;
+use App\Scripts\SshKey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -146,8 +147,63 @@ final class MachineUserInput
             $out[] = ['server', (string) $server->id];
         }
 
+        // Machines left out of "every machine" or a group stay left out unless they are now named.
+        foreach ($current->where('kind', 'except') as $t) {
+            if (! in_array(['server', $t->value], $out, true)) {
+                $out[] = ['except', $t->value];
+            }
+        }
+
         // one row per target
         return array_values(array_map('unserialize', array_unique(array_map('serialize', $out))));
+    }
+
+    /** Put an account on one machine, or take it off, without disturbing where else it lives. */
+    public static function setOnServer(MachineUser $user, Server $server, bool $on): void
+    {
+        $user->targets()->whereIn('kind', ['server', 'except'])->where('value', (string) $server->id)->delete();
+        $user->load('targets');
+        $already = UserSync::isAssigned($user, $server);
+
+        if ($on && ! $already) {
+            $user->targets()->create(['kind' => 'server', 'value' => (string) $server->id]);
+        } elseif (! $on && $already) {
+            $user->targets()->create(['kind' => 'except', 'value' => (string) $server->id]);
+        }
+        $user->load('targets');
+    }
+
+    /**
+     * Take an account found on a machine into LabMan, with the sudo right and public keys it has there, assigned to
+     * that machine only (so no key or right spreads anywhere by itself).
+     *
+     * @throws \InvalidArgumentException
+     */
+    public static function adopt(Server $server, string $username): MachineUser
+    {
+        $found = collect(UserSync::lastScan($server)['accounts'] ?? [])->firstWhere('name', $username)
+            ?? throw new \InvalidArgumentException("'{$username}' was not found on {$server->name}. Scan the machine first.");
+        if ($username === SshKey::runUser($server)) {
+            throw new \InvalidArgumentException("LabMan logs in as '{$username}', so it is not managed from here.");
+        }
+        if ($user = MachineUser::query()->where('username', $username)->first()) {
+            self::setOnServer($user->load('targets'), $server, true);
+
+            return $user;
+        }
+        if (! preg_match(self::USERNAME, $username) || in_array($username, self::RESERVED, true)) {
+            throw new \InvalidArgumentException("'{$username}' is not a login name LabMan can manage.");
+        }
+
+        $keys = array_values(array_filter($found['key_lines'] ?? [], fn ($line) => PublicKey::fingerprintOf($line) !== null));
+
+        return self::save([
+            'username' => $username,
+            'shell' => in_array($found['shell'], UserSync::SHELLS, true) ? $found['shell'] : '/bin/bash',
+            'sudo' => $found['sudo'] !== 'no',
+            'keys' => $keys,
+            'servers' => [$server->id],
+        ]);
     }
 
     /** Can this account be deleted? Only when LabMan has nothing left on any machine to take back. */

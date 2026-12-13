@@ -148,6 +148,10 @@ if [ "$USERS_MODE" = scan ]; then
         locked=no
         case "$shell" in */nologin | */false) locked=yes ;; esac
         printf 'ACCOUNT\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$uid" "$shell" "$sudo" "$keys" "$mine" "$locked"
+        # The public keys themselves, so an account can be taken into LabMan with the keys it already has.
+        if [ -f "$file" ]; then
+            grep -E '^(ssh-|ecdsa-|sk-)' "$file" | head -n 50 | while IFS= read -r line; do printf 'KEY\t%s\t%s\n' "$name" "$line"; done
+        fi
     done
     echo "SCAN-DONE"
     exit 0

@@ -634,3 +634,20 @@ a.is-busy { opacity: 0.6; pointer-events: none; cursor: progress; }
   .wizard-zone.head { display: none; }
   .wizard-steps li a { padding: 8px 10px; }
 }
+
+/* Who is where: accounts down the side, machines across. */
+.matrix-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); margin-bottom: 12px; }
+.matrix { border-collapse: collapse; width: 100%; }
+.matrix th, .matrix td { padding: 10px 12px; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+.matrix thead th { border-top: 0; min-width: 160px; font-weight: 600; }
+.matrix th:first-child, .matrix td:first-child { position: sticky; left: 0; background: var(--card); min-width: 150px; z-index: 1; }
+.matrix .check { margin: 0; }
+.matrix .cell-note { display: block; font-size: 0.85rem; margin-top: 4px; }
+.matrix .cell-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.matrix .cell-actions button, .matrix .cell-actions .btn { padding: 4px 8px; font-size: 0.85rem; }
+.scan-state { display: block; font-weight: 400; font-size: 0.85rem; margin: 4px 0 0; }
+.scan-state:empty { display: none; }
+.scan-state.ok { color: var(--up); }
+.scan-state.warn { color: var(--down); }
+.scan-busy::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 6px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

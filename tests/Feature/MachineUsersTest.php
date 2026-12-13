@@ -167,7 +167,7 @@ class MachineUsersTest extends TestCase
         $this->post(route('machine-users.scan', $server))->assertRedirect(route('machine-users.machine', $server));
 
         $this->assertStringContainsString('USERS_MODE=\'scan\'', $this->ssh->calls[0]['stdin']);
-        $this->get(route('machine-users.machine', $server))->assertOk()->assertSee('mallory')->assertSee('deploy')->assertSee('only on this machine');
+        $this->get(route('machine-users.machine', $server))->assertOk()->assertSee('mallory')->assertSee('deploy')->assertSee('not managed');
         $this->assertSame(0, ScriptRun::count());
     }
 
@@ -249,12 +249,72 @@ class MachineUsersTest extends TestCase
         $this->get(route('machine-users.index'))->assertOk()->assertSee('not up to date');
     }
 
+    public function test_scanning_answers_the_page_script_and_remembers_a_failure(): void
+    {
+        $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $this->ssh->answers['alpha'] = [0, $this->scanOutput()];
+        $this->postJson(route('machine-users.scan', $server))->assertOk()->assertJson(['accounts' => 3]);
+
+        $this->ssh->answers['alpha'] = [255, 'No route to host'];
+        $this->postJson(route('machine-users.scan', $server))->assertStatus(422);
+        $this->assertStringContainsString('No route to host', UserSync::lastScan($server)['error']);
+        $this->assertCount(3, UserSync::lastScan($server)['accounts'], 'what was seen before is kept');
+        $this->get(route('machine-users.index'))->assertOk()->assertSee('No route to host')->assertSee('mallory');
+    }
+
+    public function test_an_account_on_a_machine_can_be_taken_into_labman_with_its_own_keys_and_only_there(): void
+    {
+        $a = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $b = Server::create(['name' => 'beta', 'address' => '192.0.2.11']);
+        $this->ssh->answers['alpha'] = [0, "ACCOUNT\tdeploy\t1002\t/bin/bash\tgroup\t1\t0\tno\nKEY\tdeploy\t".self::KEY."\nSCAN-DONE\n"];
+        $this->post(route('machine-users.scan', $a));
+
+        $this->post(route('machine-users.adopt', $a), ['username' => 'deploy'])->assertSessionHasNoErrors();
+
+        $user = MachineUser::where('username', 'deploy')->firstOrFail();
+        $this->assertTrue($user->sudo);
+        $this->assertCount(1, $user->keys);
+        $this->assertTrue(UserSync::isAssigned($user, $a));
+        $this->assertFalse(UserSync::isAssigned($user, $b));
+        $this->post(route('machine-users.adopt', $a), ['username' => 'ghost'])->assertSessionHasErrors('machine_users');
+    }
+
+    public function test_the_who_is_where_table_can_leave_one_machine_out_of_every_machine(): void
+    {
+        $a = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $b = Server::create(['name' => 'beta', 'address' => '192.0.2.11']);
+        $user = MachineUserInput::save(['username' => 'carol', 'all' => true, 'keys' => [self::KEY]]);
+
+        $this->post(route('machine-users.assign'), ['users' => [$user->id], 'machines' => [$a->id, $b->id], 'cells' => [$user->id => [$a->id => '1']]])->assertSessionHasNoErrors();
+
+        $user = $user->fresh()->load('targets');
+        $this->assertTrue(UserSync::isAssigned($user, $a));
+        $this->assertFalse(UserSync::isAssigned($user, $b));
+        // Saving the edit form (every machine still ticked) does not quietly undo the exception.
+        MachineUserInput::save(['all' => true, 'groups' => [], 'servers' => []], $user);
+        $this->assertFalse(UserSync::isAssigned($user->fresh()->load('targets'), $b));
+
+        $this->post(route('machine-users.assign'), ['users' => [$user->id], 'machines' => [$b->id], 'cells' => [$user->id => [$b->id => '1']]]);
+        $this->assertTrue(UserSync::isAssigned($user->fresh()->load('targets'), $b));
+    }
+
+    public function test_stop_managing_forgets_the_user_and_touches_no_machine(): void
+    {
+        Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
+        $user = $this->alice();
+
+        $this->post(route('machine-users.forget', $user))->assertRedirect();
+
+        $this->assertSame(0, MachineUser::count());
+        $this->assertSame([], $this->ssh->calls);
+    }
+
     public function test_a_queued_removal_can_be_cancelled(): void
     {
         $server = Server::create(['name' => 'alpha', 'address' => '192.0.2.10']);
         $removal = MachineUserRemoval::create(['server_id' => $server->id, 'username' => 'mallory']);
 
-        $this->delete(route('machine-users.removals.destroy', $removal))->assertRedirect(route('machine-users.machine', $server));
+        $this->from(route('machine-users.machine', $server))->delete(route('machine-users.removals.destroy', $removal))->assertRedirect(route('machine-users.machine', $server));
         $this->assertSame(0, MachineUserRemoval::count());
     }
 

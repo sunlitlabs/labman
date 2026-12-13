@@ -27,11 +27,19 @@
         <p><span class="pill pill-up">up to date</span></p>
     @endif
 
-    <div class="toolbar">
-        <form method="POST" action="{{ route('machine-users.scan', $server) }}">@csrf <button class="btn btn-primary" type="submit" @disabled(! $hasKey)>{{ $scan ? 'Scan again' : 'Scan this machine' }}</button></form>
-        @if ($scan) <span class="muted">Scanned {{ \Illuminate\Support\Carbon::createFromTimestamp($scan['at'])->diffForHumans() }}</span> @endif
-        @if ($last) <a href="{{ route('runs.show', $last) }}" class="muted">Last run: #{{ $last->id }} ({{ $last->status }})</a> @endif
+    <div data-scan-root data-token="{{ csrf_token() }}">
+        <div class="toolbar">
+            <input type="checkbox" hidden checked data-pick value="{{ $server->id }}" data-name="{{ $server->name }}" data-scan-url="{{ route('machine-users.scan', $server) }}">
+            <button class="btn btn-primary" type="button" data-scan-start="all" @disabled(! $hasKey)>{{ $scan ? 'Scan again' : 'Scan this machine' }}</button>
+            @if ($scan) <span class="muted">Scanned {{ \Illuminate\Support\Carbon::createFromTimestamp($scan['at'])->diffForHumans() }}</span> @endif
+            @if ($last) <a href="{{ route('runs.show', $last->script_run_id) }}" class="muted">Last run here: #{{ $last->script_run_id }} ({{ $last->status }})</a> @endif
+        </div>
+        <p data-scan-summary role="status" aria-live="polite"></p>
+        <span class="scan-state" data-scan-state="{{ $server->id }}"></span>
     </div>
+    @if ($scan && $scan['error'])
+        <div class="errors" role="alert"><ul><li>The last scan failed: {{ $scan['error'] }}</li></ul></div>
+    @endif
 
     @if ($scan === null)
         <div class="card empty">Scan the machine to see the accounts it really has, including ones LabMan did not make.</div>
@@ -54,8 +62,10 @@
                             <td>
                                 @if ($r['self']) <span class="pill pill-unknown">LabMan logs in as this</span>
                                 @elseif ($r['removal'] && $r['removal']->state === 'pending') <span class="pill pill-degraded">queued: take access away</span>
-                                @elseif ($r['managed']) <span class="pill pill-up">LabMan</span> @if (! $r['wanted']) <span class="muted">(not wanted here any more)</span> @endif
-                                @else <span class="pill pill-unknown">only on this machine</span> @endif
+                                @elseif ($r['wanted']) <span class="pill pill-up">managed by LabMan</span>
+                                @elseif ($r['deployed']) <span class="pill pill-degraded">LabMan will take it back</span>
+                                @elseif ($r['managed']) <span class="pill pill-unknown">LabMan user, not assigned here</span> <button class="btn" type="submit" form="adopt" name="username" value="{{ $r['name'] }}">Assign here</button>
+                                @else <span class="pill pill-unknown">not managed</span> <button class="btn" type="submit" form="adopt" name="username" value="{{ $r['name'] }}">Add to LabMan</button> @endif
                             </td>
                             <td>{{ $r['sudo'] === 'no' ? '' : ($r['sudo'] === 'group' ? 'yes (group)' : 'yes (sudoers rule)') }}</td>
                             <td>{{ $r['keys'] }}@if ($r['mine'] > 0) <span class="muted">({{ $r['mine'] }} from LabMan)</span> @endif</td>
@@ -69,6 +79,7 @@
             </table>
             <div class="toolbar"><button class="btn-danger" type="submit">Queue: take access away from the ticked accounts</button> <span class="muted">Only the accounts LabMan did not make can be ticked here. Edit a LabMan user to change or remove it.</span></div>
         </form>
+        <form id="adopt" method="POST" action="{{ route('machine-users.adopt', $server) }}">@csrf</form>
         @foreach ($rows as $r)
             @if ($r['removal'] && $r['removal']->state === 'pending')
                 <form id="cancel-{{ $r['removal']->id }}" method="POST" action="{{ route('machine-users.removals.destroy', $r['removal']) }}">@csrf @method('DELETE')</form>
@@ -115,3 +126,7 @@
         @endif
     @endif
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/scan.js') }}" defer></script>
+@endpush

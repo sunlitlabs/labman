@@ -8,6 +8,8 @@ use App\Mcp\McpContext;
 use App\Mcp\Tool;
 use App\Mcp\ToolException;
 use App\Models\MachineUser;
+use App\Models\MachineUserRemoval;
+use App\Scripts\Transport;
 use App\Models\ScriptRun;
 use App\Models\Server;
 use App\Scripts\Params;
@@ -176,6 +178,59 @@ final class ScriptTools
 
                     return ['deleted' => $user->username];
                 }),
+
+            new Tool('machine_users_scan', 'Look at the accounts on machines', 'Connects to the machines (all, or the ones named) and lists the accounts people log in with there (uid 1000 and up): sudo, number of SSH keys, whether LabMan manages them. Changes nothing.',
+                ['servers' => ['type' => 'array', 'description' => 'Server names (or ids). Default: all.', 'items' => ['type' => ['string', 'integer']]]], [], 'admin', false, false,
+                fn (array $a) => self::guard(function () use ($a) {
+                    $servers = filled($a['servers'] ?? null) ? Targets::resolve((array) $a['servers'], []) : Server::query()->orderBy('name')->get();
+                    $managed = MachineUser::query()->pluck('username')->all();
+
+                    return ['machines' => $servers->map(function (Server $s) use ($managed) {
+                        try {
+                            $scan = UserSync::scan($s, app(Transport::class));
+                        } catch (ScriptException $e) {
+                            return ['name' => $s->name, 'error' => $e->getMessage()];
+                        }
+
+                        return ['name' => $s->name, 'accounts' => array_map(fn ($x) => ['name' => $x['name'], 'sudo' => $x['sudo'] !== 'no', 'ssh_keys' => $x['keys'], 'disabled' => $x['locked'], 'managed' => in_array($x['name'], $managed, true)], $scan['accounts'])];
+                    })->values()];
+                })),
+
+            new Tool('machine_user_adopt', 'Take an existing account into LabMan', 'Add an account found by machine_users_scan to LabMan, with the sudo right and public keys it has on that machine, assigned to that machine only. Nothing changes on the machine.',
+                ['server' => Tool::str('The server the account was found on (name or id).'), 'username' => Tool::str('The login name.')], ['server', 'username'], 'admin', false, false,
+                fn (array $a) => self::guard(function () use ($a) {
+                    $server = Targets::resolve([$a['server']], [])->first();
+                    try {
+                        return ['user' => self::user(MachineUserInput::adopt($server, (string) $a['username']))];
+                    } catch (\InvalidArgumentException $e) {
+                        throw new ToolException($e->getMessage());
+                    }
+                })),
+
+            new Tool('machine_user_forget', 'Stop managing a machine user', 'LabMan forgets the account. Every machine stays exactly as it is, including keys and sudo LabMan had put there. To take access back instead, disable the user and preview and apply.',
+                ['username' => Tool::str('The login name.')], ['username'], 'admin', false, true, function (array $a) {
+                    $user = MachineUser::query()->where('username', (string) $a['username'])->first() ?? throw new ToolException("There is no machine user '{$a['username']}'.");
+                    $user->delete();
+
+                    return ['forgotten' => $user->username];
+                }),
+
+            new Tool('machine_users_remove_access', 'Queue removing access from an unmanaged account', 'Queue an account LabMan does not manage (found by machine_users_scan) to lose its SSH keys, sudo and login on one machine. Nothing changes until preview and apply. Set cancel to true to take it out of the queue again.',
+                ['server' => Tool::str('Server name or id.'), 'username' => Tool::str('The login name.'), 'cancel' => Tool::bool('Take it out of the queue instead.')], ['server', 'username'], 'admin', false, false,
+                fn (array $a) => self::guard(function () use ($a) {
+                    $server = Targets::resolve([$a['server']], [])->first();
+                    $name = (string) $a['username'];
+                    if ($a['cancel'] ?? false) {
+                        MachineUserRemoval::query()->where('server_id', $server->id)->where('username', $name)->where('state', 'pending')->delete();
+
+                        return ['queued' => false];
+                    }
+                    if (! UserSync::queueRemoval($server, $name)) {
+                        throw new ToolException('Not queued: scan the machine first; system accounts, the account LabMan logs in as and users it manages are refused.');
+                    }
+
+                    return ['queued' => true, 'next' => 'machine_users_preview'];
+                })),
 
             new Tool('machine_users_preview', 'Preview machine user changes', 'A DRY RUN over SSH: connects to the machines and reports what the machine users sync would create, change or take back there. Nothing is changed. Without servers or groups it covers every machine that has something to do. Show the output to the user, then machine_users_apply with the returned run id.',
                 $target + $wait, [], 'admin', false, false, fn (array $a, McpContext $ctx) => self::guard(function () use ($a, $ctx) {

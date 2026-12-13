@@ -31,15 +31,24 @@ final class UserSync
     /** The users that belong on a machine. @return Collection<int, MachineUser> */
     public static function desiredFor(Server $server): Collection
     {
+        return MachineUser::query()->with(['keys', 'targets'])->where('enabled', true)->orderBy('username')->get()
+            ->filter(fn (MachineUser $u) => self::isAssigned($u, $server))->values();
+    }
+
+    /** Is this account meant to be on this machine (whether or not it is switched on)? A machine exception wins. */
+    public static function isAssigned(MachineUser $user, Server $server): bool
+    {
+        if ($user->targets->contains(fn ($t) => $t->kind === 'except' && (int) $t->value === $server->id)) {
+            return false;
+        }
         $group = $server->group ? Slug::group($server->group) : null;
 
-        return MachineUser::query()->with(['keys', 'targets'])->where('enabled', true)->orderBy('username')->get()
-            ->filter(fn (MachineUser $u) => $u->targets->contains(fn ($t) => match ($t->kind) {
-                'all' => true,
-                'group' => $group !== null && Slug::group($t->value) === $group,
-                'server' => (int) $t->value === $server->id,
-                default => false,
-            }))->values();
+        return $user->targets->contains(fn ($t) => match ($t->kind) {
+            'all' => true,
+            'group' => $group !== null && Slug::group($t->value) === $group,
+            'server' => (int) $t->value === $server->id,
+            default => false,
+        });
     }
 
     /**
@@ -116,14 +125,43 @@ final class UserSync
         return ['state' => 'pending', 'at' => null];
     }
 
+    /** Queue an unmanaged account, seen in the last scan, to lose its access here. False when it must not be. */
+    public static function queueRemoval(Server $server, string $name): bool
+    {
+        $a = collect(self::lastScan($server)['accounts'] ?? [])->firstWhere('name', $name);
+        if ($a === null || $a['uid'] < 1000 || $name === SshKey::runUser($server) || MachineUser::query()->where('username', $name)->exists()) {
+            return false;
+        }
+        MachineUserRemoval::query()->updateOrCreate(['server_id' => $server->id, 'username' => $name], ['state' => 'pending', 'done_at' => null]);
+
+        return true;
+    }
+
     /**
-     * Look at the accounts on a machine (changes nothing) and remember what was found for a day.
+     * Look at the accounts on a machine (changes nothing) and remember what was found. A failure is remembered too, so
+     * the pages can say why, next to whatever an earlier look found.
      *
-     * @return array{at: int, accounts: list<array{name: string, uid: int, shell: string, sudo: string, keys: int, mine: int, locked: bool}>}
+     * @return array{at: int, accounts: list<array<string, mixed>>, error: ?string}
      *
      * @throws ScriptException
      */
     public static function scan(Server $server, Transport $transport): array
+    {
+        try {
+            $result = self::look($server, $transport);
+        } catch (ScriptException $e) {
+            $before = self::lastScan($server);
+            Cache::forever(self::scanKey($server), ['at' => $before['at'] ?? time(), 'accounts' => $before['accounts'] ?? [], 'error' => $e->getMessage()]);
+
+            throw $e;
+        }
+        Cache::forever(self::scanKey($server), $result);
+
+        return $result;
+    }
+
+    /** @return array{at: int, accounts: list<array<string, mixed>>, error: null} */
+    private static function look(Server $server, Transport $transport): array
     {
         $self = SshKey::runUser($server);
         $payload = Payload::build(['shell' => 'sh', 'sudo' => true], self::body(''), ['USERS_MODE' => 'scan', 'SELF_USER' => $self],
@@ -142,22 +180,22 @@ final class UserSync
         }
 
         $accounts = [];
+        $keys = [];
         foreach (explode("\n", $out) as $line) {
             $f = explode("\t", rtrim($line, "\r"));
-            if (($f[0] ?? '') !== 'ACCOUNT' || count($f) < 8) {
-                continue;
+            if (($f[0] ?? '') === 'KEY' && count($f) >= 3) {
+                $keys[$f[1]][] = implode(' ', array_slice($f, 2));
+            } elseif (($f[0] ?? '') === 'ACCOUNT' && count($f) >= 8) {
+                $accounts[] = ['name' => $f[1], 'uid' => (int) $f[2], 'shell' => $f[3], 'sudo' => $f[4], 'keys' => (int) $f[5], 'mine' => (int) $f[6], 'locked' => $f[7] === 'yes'];
             }
-            $accounts[] = ['name' => $f[1], 'uid' => (int) $f[2], 'shell' => $f[3], 'sudo' => $f[4], 'keys' => (int) $f[5], 'mine' => (int) $f[6], 'locked' => $f[7] === 'yes'];
         }
+        $accounts = array_map(fn ($a) => $a + ['key_lines' => $keys[$a['name']] ?? []], $accounts);
         usort($accounts, fn ($a, $b) => strcmp($a['name'], $b['name']));
 
-        $result = ['at' => time(), 'accounts' => $accounts];
-        Cache::put(self::scanKey($server), $result, 86400);
-
-        return $result;
+        return ['at' => time(), 'accounts' => $accounts, 'error' => null];
     }
 
-    /** @return ?array{at: int, accounts: list<array<string, mixed>>} */
+    /** @return ?array{at: int, accounts: list<array<string, mixed>>, error: ?string} */
     public static function lastScan(Server $server): ?array
     {
         return Cache::get(self::scanKey($server));

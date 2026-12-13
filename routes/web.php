@@ -101,6 +101,9 @@ Route::middleware('admin')->group(function () {
     Route::post('/machine-users/on/{server}/scan', [MachineUserController::class, 'scan'])->whereNumber('server')->name('machine-users.scan');
     Route::post('/machine-users/on/{server}/removals', [MachineUserController::class, 'queueRemovals'])->whereNumber('server')->name('machine-users.removals.store');
     Route::delete('/machine-users/removals/{removal}', [MachineUserController::class, 'cancelRemoval'])->whereNumber('removal')->name('machine-users.removals.destroy');
+    Route::post('/machine-users/assignments', [MachineUserController::class, 'assign'])->name('machine-users.assign');
+    Route::post('/machine-users/on/{server}/adopt', [MachineUserController::class, 'adopt'])->whereNumber('server')->name('machine-users.adopt');
+    Route::post('/machine-users/{machineUser}/forget', [MachineUserController::class, 'forget'])->name('machine-users.forget');
     Route::post('/machine-users/preview',[MachineUserController::class, 'preview'])->name('machine-users.preview');
     Route::post('/machine-users/apply/{run}', [MachineUserController::class, 'apply'])->whereNumber('run')->name('machine-users.apply');
     Route::get('/machine-users/{machineUser}/edit', [MachineUserController::class, 'edit'])->name('machine-users.edit');

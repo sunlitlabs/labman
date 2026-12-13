@@ -75,7 +75,7 @@ class McpCoverageTest extends TestCase
         'dns' => ['dns_plan', 'dns_set_owner', 'zone_ladder'],
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
         'scripts' => ['scripts_get_repository', 'scripts_set_repository', 'scripts_remove_repository', 'scripts_pull', 'scripts_list', 'scripts_run', 'scripts_run_status', 'scripts_stop_run', 'scripts_history', 'ssh_key_get', 'ssh_key_generate', 'ssh_check'],
-        'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply'],
+        'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply', 'machine_users_scan', 'machine_user_adopt', 'machine_user_forget', 'machine_users_remove_access'],
     ];
 
     /** Left out on purpose: an AI client must not hand itself access or widen what it can do. */

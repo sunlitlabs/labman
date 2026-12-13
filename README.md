@@ -356,3 +356,5 @@ Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runne
 [MIT](LICENSE)
 
 **Per machine.** Open a machine under **Machines > Machine users** to **scan** it: LabMan lists every account people log in with (uid 1000 and up), with sudo, SSH key count and whether LabMan made it, so extras are visible. Tick accounts LabMan did not make to queue **take access away** (every SSH key removed with a copy kept beside the file, sudo rights removed, nologin shell, expired; the account and its home directory stay). Queued items go through the same preview and apply as everything else, and the Apply button is on that machine's page.
+
+**Who is where.** The Machine users page is a table of accounts against machines. **Scan** (all or ticked machines, with live progress), tick who belongs where and save, then preview and apply. An account found on a machine can be added to LabMan (with the keys and sudo it has there, on that machine only) or queued to lose its access. **Stop managing** makes LabMan forget a user without touching any machine.

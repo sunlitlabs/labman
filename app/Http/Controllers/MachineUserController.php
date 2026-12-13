@@ -5,14 +5,17 @@ namespace App\Http\Controllers;
 use App\Machine\MachineUserInput;
 use App\Machine\UserSync;
 use App\Models\MachineUser;
+use App\Models\MachineUserHost;
 use App\Models\MachineUserRemoval;
 use App\Models\ScriptRun;
+use App\Models\ScriptRunHost;
 use App\Models\Server;
 use App\Scripts\Runner;
 use App\Scripts\ScriptException;
 use App\Scripts\SshKey;
 use App\Scripts\Targets;
 use App\Scripts\Transport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,15 +23,68 @@ use Illuminate\Validation\ValidationException;
 /** Admin: the accounts and SSH keys LabMan keeps on your machines, and the preview/apply that puts them there. */
 class MachineUserController extends Controller
 {
+    /** Who is where: every account LabMan knows or has seen, against every machine. */
     public function index()
     {
         $users = MachineUser::query()->with(['keys', 'targets', 'hosts'])->orderBy('username')->get();
-        $servers = Server::query()->get()->keyBy('id');
+        $servers = Server::query()->orderBy('name')->get();
+        $scans = $servers->mapWithKeys(fn (Server $s) => [$s->id => UserSync::lastScan($s)]);
+
+        // machine id => account name => what the scan saw
+        $found = $scans->map(fn ($scan) => collect($scan['accounts'] ?? [])->keyBy('name'));
+        $managed = $users->pluck('username')->all();
 
         return view('machine-users.index', [
-            'users' => $users, 'servers' => $servers, 'hasKey' => SshKey::exists(),
+            'users' => $users, 'servers' => $servers, 'scans' => $scans, 'found' => $found,
+            'others' => $found->flatMap(fn ($accounts) => $accounts->keys())->unique()->diff($managed)->sort()->values(),
+            'self' => $servers->mapWithKeys(fn (Server $s) => [$s->id => SshKey::runUser($s)]),
+            'removals' => MachineUserRemoval::query()->where('state', 'pending')->get()->groupBy('server_id')->map(fn ($r) => $r->keyBy('username')),
+            'states' => $servers->mapWithKeys(fn (Server $s) => [$s->id => UserSync::state($s)]),
+            'hasKey' => SshKey::exists(),
             'last' => ScriptRun::query()->where('kind', 'users')->latest('id')->first(),
         ]);
+    }
+
+    /** Save the ticks of the who-is-where table (nothing changes on a machine until preview and apply). */
+    public function assign(Request $request): RedirectResponse
+    {
+        $users = MachineUser::query()->with('targets')->whereKey(array_map('intval', (array) $request->input('users', [])))->get();
+        $servers = Server::query()->whereKey(array_map('intval', (array) $request->input('machines', [])))->get();
+        $cells = (array) $request->input('cells', []);
+        $changed = 0;
+
+        foreach ($users as $user) {
+            foreach ($servers as $server) {
+                $want = ! empty($cells[$user->id][$server->id]);
+                if ($want !== UserSync::isAssigned($user, $server)) {
+                    MachineUserInput::setOnServer($user, $server, $want);
+                    $changed++;
+                }
+            }
+        }
+
+        return redirect()->route('machine-users.index')->with('status', $changed ? "Saved {$changed} change(s). Preview them to put them on the machines." : 'Nothing was changed.');
+    }
+
+    /** Take an account found on a machine into LabMan. */
+    public function adopt(Request $request, Server $server): RedirectResponse
+    {
+        try {
+            $user = MachineUserInput::adopt($server, (string) $request->input('username'));
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['machine_users' => $e->getMessage()]);
+        }
+        MachineUserRemoval::query()->where('server_id', $server->id)->where('username', $user->username)->delete();
+
+        return back()->with('status', "LabMan now manages {$user->username} on {$server->name}. It has ".$user->keys()->count().' key(s); check them and sudo under Edit.');
+    }
+
+    /** Stop managing an account: LabMan forgets it, and every machine stays exactly as it is. */
+    public function forget(MachineUser $machineUser): RedirectResponse
+    {
+        $machineUser->delete();
+
+        return redirect()->route('machine-users.index')->with('status', "LabMan no longer manages {$machineUser->username}. Nothing on any machine was changed.");
     }
 
     public function create()
@@ -83,6 +139,7 @@ class MachineUserController extends Controller
         $known = MachineUser::query()->pluck('username')->all();
         $removals = MachineUserRemoval::query()->where('server_id', $server->id)->get()->keyBy('username');
         $self = SshKey::runUser($server);
+        $deployed = MachineUserHost::query()->with('user')->where('server_id', $server->id)->where('state', 'active')->get()->map(fn ($h) => $h->user?->username)->filter()->all();
 
         $rows = [];
         $seen = [];
@@ -90,6 +147,7 @@ class MachineUserController extends Controller
             $seen[] = $a['name'];
             $a['managed'] = in_array($a['name'], $known, true);
             $a['wanted'] = $desired->contains('username', $a['name']);
+            $a['deployed'] = in_array($a['name'], $deployed, true);
             $a['self'] = $a['name'] === $self;
             $a['removal'] = $removals[$a['name']] ?? null;
             $rows[] = $a;
@@ -106,20 +164,24 @@ class MachineUserController extends Controller
         return view('machine-users.machine', [
             'server' => $server, 'scan' => $scan, 'rows' => $rows, 'notThere' => $notThere, 'spec' => $spec, 'ready' => $ready,
             'hasKey' => SshKey::exists(), 'self' => $self,
-            'last' => ScriptRun::query()->where('kind', 'users')->whereHas('hosts', fn ($q) => $q->where('server_id', $server->id))->latest('id')->first(),
+            'last' => ScriptRunHost::query()->where('server_id', $server->id)->whereHas('run', fn ($q) => $q->where('kind', 'users'))->latest('id')->first(),
         ]);
     }
 
-    /** Look at the accounts on one machine (changes nothing). */
-    public function scan(Server $server): RedirectResponse
+    /** Look at the accounts on one machine (changes nothing). The page script asks for JSON to show progress. */
+    public function scan(Request $request, Server $server): RedirectResponse|JsonResponse
     {
         try {
-            UserSync::scan($server, app(Transport::class));
+            $result = UserSync::scan($server, app(Transport::class));
         } catch (ScriptException $e) {
-            return redirect()->route('machine-users.machine', $server)->withErrors(['machine_users' => $e->getMessage()]);
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : redirect()->route('machine-users.machine', $server)->withErrors(['machine_users' => $e->getMessage()]);
         }
 
-        return redirect()->route('machine-users.machine', $server)->with('status', 'Looked at the accounts on '.$server->name.'.');
+        return $request->expectsJson()
+            ? response()->json(['accounts' => count($result['accounts'])])
+            : redirect()->route('machine-users.machine', $server)->with('status', 'Looked at the accounts on '.$server->name.'.');
     }
 
     /** Queue accounts LabMan did not make to lose their keys, sudo rights and login on this machine. */
@@ -127,25 +189,16 @@ class MachineUserController extends Controller
     {
         $request->validate(['accounts' => ['required', 'array'], 'accounts.*' => ['string', 'max:32']], ['accounts.required' => 'Tick the accounts to take access from.']);
 
-        $scan = UserSync::lastScan($server);
-        $found = collect($scan['accounts'] ?? [])->keyBy('name');
-        $self = SshKey::runUser($server);
         $queued = 0;
-
         foreach ((array) $request->input('accounts') as $name) {
-            $a = $found[$name] ?? null;
-            if ($a === null || $a['uid'] < 1000 || $name === $self || MachineUser::query()->where('username', $name)->exists()) {
-                continue; // not seen on the machine, a system account, the account LabMan uses, or one LabMan manages (edit it instead)
-            }
-            MachineUserRemoval::query()->updateOrCreate(['server_id' => $server->id, 'username' => $name], ['state' => 'pending', 'done_at' => null]);
-            $queued++;
+            $queued += UserSync::queueRemoval($server, $name) ? 1 : 0;
         }
 
         if ($queued === 0) {
-            return redirect()->route('machine-users.machine', $server)->withErrors(['machine_users' => 'Nothing was queued. Scan the machine first; LabMan will not touch system accounts, the account it logs in as, or users it manages (edit those instead).']);
+            return back()->withErrors(['machine_users' => 'Nothing was queued. Scan the machine first; LabMan will not touch system accounts, the account it logs in as, or users it manages (edit those instead).']);
         }
 
-        return redirect()->route('machine-users.machine', $server)->with('status', "Queued {$queued} account(s). Preview the changes, then apply them.");
+        return back()->with('status', "Queued {$queued} account(s). Preview the changes, then apply them.");
     }
 
     public function cancelRemoval(MachineUserRemoval $removal): RedirectResponse
@@ -155,7 +208,7 @@ class MachineUserController extends Controller
             $removal->delete();
         }
 
-        return redirect()->route('machine-users.machine', $server)->with('status', 'Left that account alone.');
+        return back()->with('status', 'Left that account alone.');
     }
 
     /** Make a preview run: what would change on the machines (nothing is changed). */
