@@ -118,7 +118,7 @@ class McpZonesTest extends TestCase
         foreach (['npm_apply_all', 'npm_push_apply', 'delete_zone'] as $writes) {
             $this->assertTrue($byName[$writes]->destructive, $writes);
         }
-        $this->assertSame([], array_values(array_filter($admin, fn ($n) => str_contains($n, 'token'))), 'tokens still cannot manage tokens');
+        $this->assertSame([], array_values(array_filter($read, fn ($n) => str_contains($n, 'token'))), 'read tokens cannot manage tokens');
     }
 
     // ------------------------------------------------------------------------------ zones

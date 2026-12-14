@@ -14,7 +14,7 @@ use App\Models\Service;
 use App\Models\TrackedApp;
 use Closure;
 
-/** Coolify deployments and discovery over MCP. The connection tokens are entered in the web interface only. */
+/** Coolify deployments and discovery over MCP. Tokens can be set here but are never returned. */
 final class DeployTools
 {
     /** @return list<Tool> */
@@ -36,6 +36,37 @@ final class DeployTools
                     }
 
                     return $out;
+                }),
+
+            new Tool('coolify_set_connection', 'Connect Coolify and GitHub', 'Save Coolify\'s address, its API token (only the read and deploy abilities) and a read-only GitHub token, then test Coolify. Omitted values keep what is saved, but a new address needs its token again. Tokens are stored encrypted and never returned: do not repeat them back.',
+                [
+                    'url' => Tool::str('Coolify\'s address, e.g. https://coolify.example.com.'),
+                    'token' => Tool::str('Coolify API token.'),
+                    'github_token' => Tool::str('GitHub fine-grained token with read-only Contents on the repositories.'),
+                    'verify_tls' => Tool::bool('Verify Coolify\'s certificate.'),
+                    'interval' => Tool::int('Seconds between branch checks, 5 to 3600.'),
+                ], [], 'admin', false, false, fn (array $a) => self::guard(function () use ($a) {
+                    $url = (string) ($a['url'] ?? Connection::url() ?? '');
+                    if ($url === '' || strlen($url) > 300 || strlen((string) ($a['token'] ?? '')) > 500 || strlen((string) ($a['github_token'] ?? '')) > 500) {
+                        throw new ToolException('Give Coolify\'s address (up to 300 characters) and tokens of up to 500 characters.');
+                    }
+                    Connection::save($url, $a['token'] ?? null, $a['github_token'] ?? null, (bool) ($a['verify_tls'] ?? Connection::verifyTls()), (int) ($a['interval'] ?? Connection::interval()));
+                    $client = app(CoolifyClient::class);
+                    try {
+                        $version = $client->version();
+                        $client->list('applications');
+                    } catch (CoolifyException $e) {
+                        throw new ToolException('Saved, but the test failed: '.$e->getMessage());
+                    }
+
+                    return ['connected' => true, 'url' => Connection::url(), 'version' => $version, 'github_token_saved' => Connection::githubToken() !== null];
+                })),
+
+            new Tool('coolify_remove_connection', 'Disconnect Coolify', 'Forget the Coolify address and both tokens. Tracked apps are kept but no longer checked.',
+                [], [], 'admin', false, true, function () {
+                    Connection::forget();
+
+                    return ['connected' => false];
                 }),
 
             new Tool('coolify_resources', 'List what Coolify is running', 'Applications, services and databases with server, status, ports and domains, and whether each is linked to a LabMan service, unlinked or ignored.',
@@ -79,6 +110,15 @@ final class DeployTools
                     'commit' => $d->commit, 'message' => $d->message, 'status' => $d->status, 'trigger' => $d->trigger, 'url' => $d->url,
                     'started_at' => $d->started_at?->toIso8601String(), 'finished_at' => $d->finished_at?->toIso8601String(),
                 ])->values()]),
+
+            new Tool('deploy_app_check', 'Check an app now', 'Look at the app\'s branch right away instead of waiting. An app in auto mode may deploy as a result.',
+                $app, ['app'], 'admin', false, false, fn (array $a) => self::guard(function () use ($a) {
+                    $found = self::app($a);
+                    $found->update(['etag' => null]);
+                    Deployer::check($found);
+
+                    return ['app' => self::present($found->refresh())];
+                })),
 
             new Tool('deploy_app_track', 'Track a Coolify app', 'Start watching a Coolify application (manual mode). Records what Coolify last deployed and deploys nothing.',
                 $resource + ['name' => Tool::str('Name to show.'), 'repository' => Tool::str('GitHub repository, org/name. Default: what Coolify says.'), 'branch' => Tool::str('Branch. Default: what Coolify says.')], ['uuid'], 'admin', false, false,

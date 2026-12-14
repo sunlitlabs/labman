@@ -249,9 +249,9 @@ class McpTest extends TestCase
         $this->assertArrayNotHasKey('applied', $result['diagnosis']);
     }
 
-    public function test_tokens_cannot_manage_tokens(): void
+    public function test_only_admin_tokens_can_manage_tokens(): void
     {
-        $names = array_column($this->rpc('tools/list', [], $this->adminToken)->json('result.tools'), 'name');
+        $names = array_column($this->rpc('tools/list', [], $this->readToken)->json('result.tools'), 'name');
 
         $this->assertSame([], array_values(array_filter($names, fn ($n) => str_contains($n, 'token'))));
     }

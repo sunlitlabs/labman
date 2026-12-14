@@ -147,9 +147,12 @@ final class ZoneTools
         $selection = ['type' => 'array', 'description' => 'The preview items to apply, copied exactly from the preview: {zone, key, fingerprint}. Anything that changed since the preview is refused.', 'items' => ['type' => 'object', 'properties' => ['zone' => ['type' => 'string'], 'key' => ['type' => 'string'], 'fingerprint' => ['type' => 'string']], 'required' => ['zone', 'key', 'fingerprint'], 'additionalProperties' => false]];
 
         return [
-            new Tool('list_zones', 'List zones', 'Read-only. Every zone, most trusted first: level, default, network blocks, domains, proxy address, DNS and certificate settings, which zones it mirrors, server and service counts, and whether it has a proxy (with its last checked status). Never returns a password or token.',
-                [], [], 'admin', true, false, function () {
+            new Tool('list_zones', 'List zones', 'Read-only. Every zone, most trusted first: level, default, network blocks, domains, proxy address, DNS and certificate settings, which zones it mirrors, server and service counts, and whether it has a proxy (with its last checked status). Never returns a password or token. refresh true asks every proxy for its status first.',
+                ['refresh' => Tool::bool('Check every connected proxy now.')], [], 'admin', true, false, function (array $a) {
                     $zones = Zones::all();
+                    if ($a['refresh'] ?? false) {
+                        $zones->each(fn (Zone $z) => ZoneStatus::refresh($z));
+                    }
 
                     return ['zones' => $zones->map(fn (Zone $z) => self::present($z))->all(), 'next' => $zones->count() < 2
                         ? 'There is one zone, so nothing is separated yet. create_zone adds another; assign_server_zone places servers in it.'

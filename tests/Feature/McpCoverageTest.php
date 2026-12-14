@@ -75,13 +75,15 @@ class McpCoverageTest extends TestCase
         'dns' => ['dns_plan', 'dns_set_owner', 'zone_ladder'],
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
         'scripts' => ['scripts_get_repository', 'scripts_set_repository', 'scripts_remove_repository', 'scripts_pull', 'scripts_list', 'scripts_run', 'scripts_run_status', 'scripts_stop_run', 'scripts_history', 'ssh_key_get', 'ssh_key_generate', 'ssh_check'],
-        'coolify' => ['coolify_status', 'coolify_resources', 'coolify_link', 'coolify_create_service'],
-        'deployments' => ['deploy_apps_list', 'deploy_history', 'deploy_app_track', 'deploy_app_untrack', 'deploy_app_update', 'deploy_app_deploy'],
+        'coolify' => ['coolify_set_connection', 'coolify_remove_connection', 'coolify_status', 'coolify_resources', 'coolify_link', 'coolify_create_service'],
+        'deployments' => ['deploy_app_check', 'deploy_apps_list', 'deploy_history', 'deploy_app_track', 'deploy_app_untrack', 'deploy_app_update', 'deploy_app_deploy'],
+        'API tokens and connected apps' => ['api_tokens_list', 'api_token_create', 'api_token_revoke', 'connected_apps_list', 'connected_app_revoke'],
+        'notices and icons' => ['notices_list', 'notice_dismiss', 'search_icons'],
         'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply', 'machine_users_scan', 'machine_user_adopt', 'machine_user_forget', 'machine_users_remove_access'],
     ];
 
-    /** Left out on purpose: an AI client must not hand itself access or widen what it can do. */
-    private const DELIBERATELY_NOT_OVER_MCP = ['creating or revoking API tokens', 'dismissing admin notices', 'entering the Coolify and GitHub tokens', 'the zone setup wizard (a guided screen; zones have their own tools)', 'deleting users (the UI only disables them)'];
+    /** Left out on purpose: each needs a browser or has no web action either. */
+    private const DELIBERATELY_NOT_OVER_MCP = ['first-run setup and signing in (there is no token yet)', 'the zone setup wizard (a guided screen; zones have their own tools)', 'deleting users (the UI only disables them)'];
 
     public function test_every_covered_area_has_its_tools_and_they_are_admin_scoped_unless_read_only_data(): void
     {

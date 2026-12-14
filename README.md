@@ -155,7 +155,7 @@ Two token scopes:
 
 - Admin tools use exactly the same validation as the UI (shared code), so an AI cannot store an address, path or SSH user the forms would reject.
 - Tool annotations mark what is read-only and what is destructive, so clients can ask you before deleting, replacing via import, or writing to NPM. The server instructions also tell the assistant to confirm those.
-- **Tokens cannot manage tokens**: there is deliberately no tool for it, so a leaked token cannot mint more. The other things with no tool on purpose: dismissing admin notices, the zone setup wizard (zones have their own tools) and deleting users (the UI only disables them). Everything else you can do in the admin screens has a tool: servers, services, links, settings, users, zones and mirrors, the NPM connection, sync and automatic-update switch, certificates, the DNS plan, AdGuard Home, scripts and runs, the SSH key and access check, and machine users (`scripts_*`, `ssh_*`, `machine_user*`), plus `zone_changes` for the log of what was applied to a proxy.
+- **Everything you can do in the admin screens has a tool**, including the Coolify, NPM, AdGuard and scripts connections, API tokens, connected apps and notices. Only first-run setup, signing in and creating your first token need a browser. An admin token can therefore make more tokens (`api_token_create`, which asks for `confirm`): treat it like your admin password, and check **Settings > MCP access** if one leaks, since revoking it alone does not remove tokens it made. Credentials you give a tool pass through your AI chat; LabMan stores them encrypted and never returns them (a new API token is the one value returned, once).
 - An admin token is only as strong as its owner: if the admin who created it is disabled or demoted it stops working. The "cannot demote or disable yourself / the last admin" guards apply to the token's owner.
 - Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for `/mcp`.
 
@@ -364,7 +364,7 @@ Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runne
 
 LabMan can deploy your [Coolify](https://coolify.io) applications when you push to GitHub. Whoever pushes needs no access to LabMan, Coolify or your network: LabMan looks at the branch itself (every 10 seconds by default, with conditional requests that cost nothing when nothing changed).
 
-1. **Deployments > Connection:** Coolify's address and an API token with only the `read` and `deploy` abilities (Coolify must have API access enabled), plus a fine-grained GitHub token with read-only **Contents** on the repositories. Both are stored encrypted and never shown, exported or returned over MCP.
+1. **Deployments > Connection:** Coolify's address and an API token with only the `read` and `deploy` abilities (Coolify must have API access enabled), plus a fine-grained GitHub token with read-only **Contents** on the repositories. Both are stored encrypted and never shown, exported or returned over MCP. Over MCP, `coolify_set_connection` does the same step (the tokens then pass through your AI chat).
 2. **Deployments > Apps > Track apps:** pick applications. LabMan records what Coolify last deployed and deploys nothing.
 3. Leave an app **manual** (you press Deploy after seeing the waiting commits) or make it **automatic**. Turning automatic on for an app that is behind asks first.
 

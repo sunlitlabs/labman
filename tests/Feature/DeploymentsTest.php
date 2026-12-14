@@ -192,4 +192,52 @@ class DeploymentsTest extends TestCase
         CoolifyLink::query()->delete();
         $this->assertSame('Wiki', Discovery::resources()[0]['suggestion']?->name);
     }
+
+    public function test_the_whole_setup_works_over_mcp_without_returning_tokens(): void
+    {
+        Connection::forget();
+        [, $token] = ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+
+        $set = $this->mcp($token, 'coolify_set_connection', ['url' => 'https://coolify.example.com', 'token' => 'coolify-secret', 'github_token' => 'github-secret']);
+        $this->assertFalse($set['isError'], json_encode($set));
+        $this->assertStringNotContainsString('secret', json_encode($set));
+        $this->assertSame(['coolify-secret', 'github-secret'], [Connection::token(), Connection::githubToken()]);
+
+        $this->assertFalse($this->mcp($token, 'coolify_set_connection', ['interval' => 30])['isError'], 'saved values are kept');
+        $this->assertSame([30, 'coolify-secret'], [Connection::interval(), Connection::token()]);
+        $this->assertTrue($this->mcp($token, 'coolify_set_connection', ['url' => 'https://other.example.com'])['isError'], 'a saved token never goes to a new address');
+
+        $this->assertFalse($this->mcp($token, 'deploy_app_track', ['uuid' => 'app1'])['isError']);
+        $this->assertFalse($this->mcp($token, 'deploy_app_check', ['app' => 'Wiki'])['isError']);
+        $this->assertSame(0, $this->deploys);
+
+        $this->assertFalse($this->mcp($token, 'coolify_remove_connection')['isError']);
+        $this->assertFalse(Connection::exists());
+    }
+
+    public function test_api_tokens_need_confirmation_and_cannot_revoke_their_own_connection(): void
+    {
+        [$mine, $token] = ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+
+        $this->assertTrue($this->mcp($token, 'api_token_create', ['name' => 'phone', 'scope' => 'read', 'confirm' => false])['isError']);
+        $made = $this->mcp($token, 'api_token_create', ['name' => 'phone', 'scope' => 'read', 'confirm' => true]);
+        $this->assertSame('read', ApiToken::findByPlain($made['structuredContent']['token'])?->scope);
+        $this->assertTrue($this->mcp($made['structuredContent']['token'], 'api_tokens_list')['isError'], 'read tokens cannot manage tokens');
+
+        $this->assertTrue($this->mcp($token, 'api_token_revoke', ['id' => $mine->id])['isError']);
+        $this->assertFalse($this->mcp($token, 'api_token_revoke', ['id' => $made['structuredContent']['id']])['isError']);
+        $this->assertSame(1, ApiToken::count());
+
+        foreach (['api_tokens_list', 'connected_apps_list', 'notices_list', 'list_zones'] as $tool) {
+            $this->assertFalse($this->mcp($token, $tool)['isError'], $tool);
+        }
+    }
+
+    private function mcp(string $token, string $tool, array $args = []): array
+    {
+        $this->app['auth']->forgetGuards();
+        $json = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json();
+
+        return $json['result'] ?? ['isError' => true, 'error' => $json['error']['message']];
+    }
 }

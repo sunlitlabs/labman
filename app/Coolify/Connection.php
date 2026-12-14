@@ -46,7 +46,7 @@ final class Connection
      *
      * @throws CoolifyException
      */
-    public static function save(string $url, ?string $token, ?string $githubToken, bool $verifyTls, int $interval = 10): void
+    public static function save(string $url, #[\SensitiveParameter] ?string $token, #[\SensitiveParameter] ?string $githubToken, bool $verifyTls, int $interval = 10): void
     {
         try {
             $url = BaseUrl::origin($url, 'https://coolify.example.com');
