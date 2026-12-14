@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Sunlit\Foundation\Mcp\McpSettings;
 use Tests\TestCase;
 
 class McpTest extends TestCase
@@ -37,8 +38,8 @@ class McpTest extends TestCase
     {
         $headers = $token === null ? [] : ['Authorization' => 'Bearer '.$token];
 
-
-        return $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params], $headers);
+        // A read token is for the personal address; everything else here goes to the system address.
+        return $this->postJson($token === null || $token === $this->readToken ? '/mcp' : '/mcp/system', ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params], $headers);
     }
 
     /** Call a tool and return [isError, structured-or-text]. */
@@ -116,9 +117,11 @@ class McpTest extends TestCase
 
     public function test_mcp_can_be_switched_off(): void
     {
-        config(['labman.mcp.enabled' => false]);
+        McpSettings::set(McpSettings::PERSONAL, false);
+        McpSettings::set(McpSettings::SYSTEM, false);
 
         $this->rpc('ping', [], $this->adminToken)->assertNotFound();
+        $this->rpc('ping', [], $this->readToken)->assertNotFound();
     }
 
     public function test_foreign_browser_origins_are_refused(): void
@@ -150,7 +153,7 @@ class McpTest extends TestCase
     public function test_initialize_negotiates_the_protocol_version(): void
     {
         $r = $this->rpc('initialize', ['protocolVersion' => '2025-03-26', 'capabilities' => (object) [], 'clientInfo' => ['name' => 'x', 'version' => '1']], $this->adminToken)
-            ->assertOk()->assertJsonPath('result.serverInfo.name', 'LabMan')->assertJsonPath('result.protocolVersion', '2025-03-26');
+            ->assertOk()->assertJsonPath('result.serverInfo.name', 'LabMan (system)')->assertJsonPath('result.protocolVersion', '2025-03-26');
 
         $this->assertArrayHasKey('tools', $r->json('result.capabilities'));
         $this->assertNotEmpty($r->json('result.instructions'));
@@ -184,7 +187,7 @@ class McpTest extends TestCase
         $read = array_column($this->rpc('tools/list', [], $this->readToken)->assertOk()->json('result.tools'), 'name');
         $admin = array_column($this->rpc('tools/list', [], $this->adminToken)->assertOk()->json('result.tools'), 'name');
 
-        $this->assertEqualsCanonicalizing(['list_services', 'list_servers', 'list_links', 'get_status', 'get_settings', 'export_yaml'], $read);
+        $this->assertEqualsCanonicalizing(['list_services', 'list_servers', 'list_links', 'get_status', 'get_settings'], $read);
         $this->assertGreaterThan(count($read), count($admin));
         foreach (['create_server', 'update_server', 'delete_server', 'create_service', 'update_service', 'delete_service', 'update_settings',
             'import_yaml', 'run_health_check', 'list_users', 'create_user', 'update_user', 'approve_user',
@@ -197,7 +200,9 @@ class McpTest extends TestCase
     {
         $tools = $this->rpc('tools/list', [], $this->adminToken)->json('result.tools');
 
-        foreach ($tools as $tool) {
+        // The package's own site tools are tested there.
+        $mine = array_column(LabManServer::registry(), 'name');
+        foreach (array_filter($tools, fn ($t) => in_array($t['name'], $mine, true)) as $tool) {
             $this->assertSame('object', $tool['inputSchema']['type'], $tool['name']);
             $this->assertFalse($tool['inputSchema']['additionalProperties']);
             $this->assertNotEmpty($tool['description']);

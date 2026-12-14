@@ -133,7 +133,7 @@ pre.code { background: var(--bg); border: 1px solid var(--border); border-radius
 
 /* ---- admin panel ---- */
 .admin { display: block; }
-.subnav { display: flex; gap: 2px; margin: 0 0 18px; border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.subnav { position: relative; display: flex; gap: 2px; margin: 0 0 18px; border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .subnav::-webkit-scrollbar { display: none; }
 .subnav-item { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .subnav-item:hover { color: var(--fg); }

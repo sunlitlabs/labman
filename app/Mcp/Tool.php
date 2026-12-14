@@ -6,7 +6,8 @@ use Closure;
 
 /**
  * One MCP tool: its public description (what an AI client sees) plus the handler.
- * `scope` is the weakest API-token scope allowed to call it ("read" or "admin").
+ * `scope` is the weakest API-token scope allowed to call it: "read" tools are also on the personal address,
+ * "admin" tools only on the system address.
  */
 final class Tool
 {
@@ -25,7 +26,15 @@ final class Tool
         public readonly bool $readOnly,
         public readonly bool $destructive,
         public readonly Closure $handler,
+        /** The screens (any one of them) a person must be able to open to use this on the personal address. @var list<string> */
+        public readonly array $screens = [],
     ) {}
+
+    /** Offered on the personal address (/mcp): reading only, and only what the person can see on screen. */
+    public function isPersonal(): bool
+    {
+        return $this->scope === 'read';
+    }
 
     /** @return array<string, mixed> */
     public function describe(): array

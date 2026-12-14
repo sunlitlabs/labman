@@ -18,10 +18,7 @@ class ApiTokenController extends Controller
 
         [$token, $plain] = ApiToken::issue($request->user(), $data['name'], $data['scope']);
 
-        // Rendered directly (not flashed through the session) so the plaintext token is never stored.
-        return response()
-            ->view('tokens.created', ['token' => $token, 'plain' => $plain, 'endpoint' => url('/mcp')])
-            ->header('Cache-Control', 'no-store');
+        return AiAccessController::created($token, $plain, 'settings.mcp');
     }
 
     public function destroy(ApiToken $token)

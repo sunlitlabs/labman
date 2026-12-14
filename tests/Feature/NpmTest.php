@@ -477,8 +477,8 @@ class NpmTest extends TestCase
     {
         [, $token] = ApiToken::issue($this->admin, 'agent', 'admin');
         [, $readToken] = ApiToken::issue($this->admin, 'viewer', 'read');
-        $call = function (string $tool, array $args = [], ?string $as = null) use ($token) {
-            $r = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($as ?? $token)])->json();
+        $call = function (string $tool, array $args = [], ?string $as = null) use ($token, $readToken) {
+            $r = $this->postJson(($as ?? $token) === $readToken ? '/mcp' : '/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($as ?? $token)])->json();
 
             if (isset($r['error'])) {
                 return [true, $r['error']['message']];

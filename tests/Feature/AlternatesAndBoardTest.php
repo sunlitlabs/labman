@@ -170,7 +170,7 @@ class AlternatesAndBoardTest extends TestCase
     {
         $admin = $this->admin();
         [, $token] = ApiToken::issue($admin, 'test', 'admin');
-        $call = fn (string $tool, array $args) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
+        $call = fn (string $tool, array $args) => $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
 
         $made = $call('create_server', ['name' => 'PiKVM', 'address' => '192.0.2.10', 'alternates' => [['label' => 'Wi-Fi', 'address' => '192.0.2.45', 'domain' => 'kvm-wifi.example.com']]]);
         $this->assertFalse($made['isError']);

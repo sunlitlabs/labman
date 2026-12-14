@@ -4,42 +4,50 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Support\Settings;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Sunlit\Foundation\Invitations\InvitationException;
+use Sunlit\Foundation\Invitations\Signup;
 
 class RegisterController extends Controller
 {
-    public function show()
+    public function show(Signup $signup)
     {
-        abort_if(Settings::registrationMode() === 'off', 404);
+        abort_unless($signup->allowed(), 404);
 
-        return view('auth.register', ['needsApproval' => Settings::registrationMode() === 'approval']);
+        return view('auth.register', ['needsApproval' => $signup->needsApproval()]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, Signup $signup)
     {
-        $mode = Settings::registrationMode();
-        abort_if($mode === 'off', 404);
+        abort_unless($signup->allowed(), 404);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
         ]);
+        $data['email'] = mb_strtolower($data['email']);
 
-        $user = new User(['name' => $data['name'], 'email' => mb_strtolower($data['email']), 'password' => $data['password']]);
-        $user->role = User::ROLE_USER;
-        $user->status = $mode === 'approval' ? User::STATUS_PENDING : User::STATUS_ACTIVE;
-        $user->save();
+        try {
+            $result = DB::transaction(function () use ($signup, $data) {
+                $result = $signup->register($data);
 
-        if ($user->status === User::STATUS_PENDING) {
+                if (! $result->approved) {
+                    $result->user->forceFill(['status' => User::STATUS_PENDING])->save();
+                }
+
+                return $result;
+            });
+        } catch (InvitationException $e) {
+            throw ValidationException::withMessages(['email' => $e->getMessage()]);
+        }
+
+        if (! $result->approved) {
             return redirect()->route('login')->with('status', 'Account created. An administrator must approve it before you can sign in.');
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect('/');
+        return redirect()->to($result->url);
     }
 }

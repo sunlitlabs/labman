@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Models\ApiToken;
+use App\Support\Access;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -16,7 +17,8 @@ use Throwable;
  */
 final class ToolAdapter extends McpTool
 {
-    public function __construct(private readonly Tool $tool) {}
+    /** @param bool $personal served on the personal address: reading only, limited to what the person can open */
+    public function __construct(private readonly Tool $tool, private readonly bool $personal = false) {}
 
     public function name(): string
     {
@@ -33,10 +35,20 @@ final class ToolAdapter extends McpTool
         return $this->tool->description;
     }
 
-    /** Read-scope callers cannot see admin tools. */
     public function shouldRegister(Request $request): bool
     {
-        return $this->tool->scope === ApiToken::SCOPE_READ || McpContext::for($request->user())?->canWrite() === true;
+        $context = McpContext::for($request->user());
+
+        if ($context === null) {
+            return false;
+        }
+
+        if ($this->personal) {
+            return $this->tool->isPersonal()
+                && ($this->tool->screens === [] || collect($this->tool->screens)->contains(fn (string $screen) => Access::allows($context->actor(), $screen)));
+        }
+
+        return $this->tool->isPersonal() || $context->canWrite();
     }
 
     /** @return array<string, mixed> */
@@ -50,12 +62,12 @@ final class ToolAdapter extends McpTool
         $ctx = McpContext::for($request->user());
         $tool = $this->tool;
 
-        if ($ctx === null) {
+        if ($ctx === null || ($this->personal && ! $this->shouldRegister($request))) {
             return Response::error('Sign in required.');
         }
 
         if ($tool->scope !== ApiToken::SCOPE_READ && ! $ctx->canWrite()) {
-            return Response::error("This connection is read-only and cannot call '{$tool->name}'. Use an admin-scope API token, or connect as an admin.");
+            return Response::error("This connection is read-only and cannot call '{$tool->name}'. Use an API token with system access, or connect as an admin.");
         }
 
         $args = $request->all();

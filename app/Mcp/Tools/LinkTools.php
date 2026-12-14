@@ -30,7 +30,7 @@ final class LinkTools
 
         return [
             new Tool('list_links', 'List links', 'The dashboard links (bookmarks for other web pages), including ones hidden from the dashboard (on_dashboard false).',
-                [], [], 'read', true, false, fn () => ['links' => Link::query()->orderBy('group')->orderBy('name')->get()->map(fn (Link $l) => Present::link($l))->values()]),
+                [], [], 'read', true, false, fn () => ['links' => Link::query()->orderBy('group')->orderBy('name')->get()->map(fn (Link $l) => Present::link($l))->values()], ['services', 'servers']),
 
             new Tool('create_link', 'Add a link', 'Add a dashboard link. Validation is identical to the admin form.',
                 $fields, ['name', 'url'], 'admin', false, false,

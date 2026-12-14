@@ -13,15 +13,32 @@ return [
         'except' => ['up'],
         'close_when_complete' => true,
         'cache_key' => 'labman.setup.complete',
+        'site_name_key' => 'title',
+        'registration' => [
+            'key' => 'registration_mode',
+            'modes' => ['closed', 'invite', 'approval', 'open'],
+            'default' => 'approval',
+        ],
     ],
 
-    // The MCP endpoint: LabMan's own API tokens first (guard defined in config/auth.php). With
-    // MCP_OAUTH=true, Claude custom connectors sign in with OAuth as well; they act as the admin who approved them.
+    // Two MCP addresses, switched on Admin > AI access: /mcp (personal, read-only, what each person can see)
+    // and /mcp/system (admins, every tool). LabMan's own API tokens come first (guard in config/auth.php);
+    // Claude custom connectors sign in with OAuth.
     'mcp' => [
         'guards' => ['labman-token'],
-        // Any signed-in user may connect; non-admins get the read-only tools only.
-        'access' => 'users',
+        'defaults' => ['personal' => true, 'system' => true, 'oauth' => true],
+        'system_server' => \App\Mcp\SystemMcpServer::class,
     ],
+
+    // LabMan's settings table is plain key/value text with no timestamps.
+    'settings' => [
+        'encoding' => 'string',
+        'timestamps' => false,
+        'cache_key' => null,
+    ],
+
+    // Invitations and sign-up come from the package; the screens are LabMan's own (views/vendor/foundation).
+    'invitations' => ['enabled' => true, 'inviters' => 'admins', 'guest_accounts' => false, 'home' => 'home'],
 
     // The UI uses no inline scripts or styles, so a strict CSP is possible. A route may
     // set a stricter policy of its own (icons do); it is never replaced.

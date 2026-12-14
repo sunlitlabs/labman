@@ -34,7 +34,7 @@ class McpCoverageTest extends TestCase
 
     private function tool(string $tool, array $args = [], ?string $token = null): array
     {
-        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
+        $result = $this->postJson($token !== null && $token === $this->readToken ? '/mcp' : '/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
 
         // The package answers a tool the caller may not use (read tokens and admin tools) as a protocol error.
         if (isset($result['error'])) {
@@ -96,7 +96,7 @@ class McpCoverageTest extends TestCase
         }
 
         $readScope = $registry->filter(fn ($t) => $t->scope === 'read')->keys()->sort()->values()->all();
-        $this->assertSame(['export_yaml', 'get_settings', 'get_status', 'list_links', 'list_servers', 'list_services'], $readScope, 'read tokens see only the catalogue, never connections or writes');
+        $this->assertSame(['get_settings', 'get_status', 'list_links', 'list_servers', 'list_services'], $readScope, 'read tokens see only the catalogue, never connections or writes');
 
         $this->assertNotEmpty(self::DELIBERATELY_NOT_OVER_MCP);
     }

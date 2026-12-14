@@ -62,9 +62,7 @@ The copy button works over plain HTTP too: `navigator.clipboard` only exists in 
 |---|---|---|
 | `LABMAN_SETUP_TOKEN` | unset | If set, the setup wizard also demands this value. Use it whenever the port is reachable by anyone you do not trust. |
 | `LABMAN_TRUSTED_PROXIES` | unset | Comma separated proxy IPs/CIDRs, or `*`. |
-| `LABMAN_MCP_ENABLED` | `true` | Set to `false` to switch the `/mcp` endpoint off (it then returns 404). |
-| `MCP_OAUTH` | `false` | `true` lets Claude custom connectors sign in with OAuth (needs a public https `APP_URL`). |
-| `LABMAN_MCP_ALLOWED_ORIGINS` | unset | Comma separated browser origins allowed to call `/mcp` besides LabMan's own. Non-browser clients send no `Origin` and are unaffected. |
+| `LABMAN_MCP_ALLOWED_ORIGINS` | unset | Comma separated browser origins allowed to call the MCP addresses besides LabMan's own. Non-browser clients send no `Origin` and are unaffected. |
 | `APP_KEY` | generated | Normally leave unset: the entrypoint creates one in `/data/app.key` on first start (mode 600). Setting it overrides the file. |
 | `DB_CONNECTION` | `sqlite` | `sqlite`, `mysql` or `pgsql`. |
 | `DB_DATABASE` | `/data/database.sqlite` | SQLite file path, or the database name for MySQL/PostgreSQL. |
@@ -84,7 +82,7 @@ SQLite runs in WAL mode with a 5 s busy timeout so the web process and the monit
 | ssh_user | Default user for Copy SSH. |
 | ssh_target | `address` or `domain`: which name the SSH command connects to (domain only if the server has one). |
 
-Registration mode (off / open / open with admin approval) and per-screen visibility are admin-UI/setup-wizard settings and deliberately not part of the YAML file, so importing a file can never loosen access.
+Registration mode (closed / invite only / open with admin approval / open), who may invite, and per-screen visibility are admin-UI/setup-wizard settings and deliberately not part of the YAML file, so importing a file can never loosen access.
 
 ### YAML import / export
 
@@ -138,26 +136,36 @@ Messages number entries from 1 (`servers[1]: 'name' is required`) and name the e
 
 ## MCP (Model Context Protocol)
 
-LabMan is an MCP server, so an AI assistant (Claude Code, Claude Desktop, any MCP client) can do what an administrator can do in the UI. The endpoint is `POST /mcp` (Streamable HTTP, JSON responses) and is authenticated with a **bearer API token** that an admin creates under **Settings > MCP access**. The token is shown once and only its SHA-256 hash is stored.
+LabMan is an MCP server, so an AI assistant (Claude Code, Claude Desktop, any MCP client) can use it. There are two addresses (both Streamable HTTP, JSON responses):
+
+| Address | Who | What it can do |
+|---|---|---|
+| `POST /mcp` (personal) | anyone with an account | reads what that person can see in LabMan: `list_services`, `list_servers`, `list_links`, `get_status`, `get_settings`. Changes nothing, whoever connects. |
+| `POST /mcp/system` (system) | administrators | everything an administrator can do in the UI |
+
+**Settings > AI access** switches each address, and sign-in (OAuth), on or off. Nothing about this is set in the environment. A client authenticates with a **bearer API token** or by signing in (below). Admins create tokens on that page; everyone else creates their own read-only token under **AI access** in the top bar. A token is shown once and only its SHA-256 hash is stored.
 
 ```sh
+# read-only, as yourself
 claude mcp add --transport http labman https://labman.example.com/mcp --header "Authorization: Bearer lm_xxxxxxxx"
+# administration (a system access token)
+claude mcp add --transport http labman-system https://labman.example.com/mcp/system --header "Authorization: Bearer lm_xxxxxxxx"
 ```
 
-**Claude custom connector (OAuth).** Instead of a token, Claude (claude.ai, desktop, mobile) can connect with a sign-in: set `MCP_OAUTH=true` and a public https `APP_URL`, then in Claude add a custom connector with `https://labman.example.com/mcp`. You sign in to LabMan and approve it. The connector acts as the person who approved it: it can change things only if that person is an admin, otherwise it is read-only. Approved apps are listed (and can be disconnected) at `/connected-apps`, and admins see everyone's at `/admin/connected-apps`. API tokens keep working next to it. This is `laravel/mcp` plus `laravel/passport`, wired by `sunlitlabs/foundation`; the signing keys are generated into the data volume on first start (or set `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY`). Old tokens and codes pile up in the database: run `php artisan passport:purge` now and then.
+**Claude custom connector (OAuth).** Instead of a token, Claude (claude.ai, desktop, mobile) can connect with a sign-in: with a public https `APP_URL` and sign-in switched on, add a custom connector in Claude with one of the two addresses, sign in to LabMan and approve it. The connector acts as the person who approved it, and the system address still needs that person to be an admin. Approved apps are listed (and can be disconnected) at `/connected-apps`, and admins see everyone's at `/admin/connected-apps`. API tokens keep working next to it. This is `laravel/mcp` plus `laravel/passport`, wired by `sunlitlabs/foundation`; the signing keys are generated into the data volume on first start (or set `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY`). Old tokens and codes pile up in the database: run `php artisan passport:purge` now and then.
 
-Two token scopes:
+Two kinds of token:
 
-| Scope | Tools |
+| Token | Tools |
 |---|---|
-| `read` | `list_services`, `list_servers`, `list_links`, `get_status`, `get_settings`, `export_yaml` |
-| `admin` | everything above plus `run_health_check`; `create/update/delete_server`; `create/update/delete_service`; `create/update/delete_link`; `update_settings` (including registration mode and per-screen visibility); `import_yaml` (with `dry_run` and `replace`); `list_users`, `create_user`, `update_user` (role, status, password reset), `approve_user`; and the Nginx Proxy Manager tools below |
+| personal | the five read tools above, on `/mcp` only |
+| system access | works on both. On `/mcp/system`: the read tools and `export_yaml`; `run_health_check`; `create/update/delete_server`; `create/update/delete_service`; `create/update/delete_link`; `update_settings` (including registration mode and per-screen visibility); `import_yaml` (with `dry_run` and `replace`); `list_users`, `create_user`, `update_user` (role, status, password reset), `approve_user`; invitations and site health; and the Nginx Proxy Manager tools below |
 
 - Admin tools use exactly the same validation as the UI (shared code), so an AI cannot store an address, path or SSH user the forms would reject.
 - Tool annotations mark what is read-only and what is destructive, so clients can ask you before deleting, replacing via import, or writing to NPM. The server instructions also tell the assistant to confirm those.
-- **Everything you can do in the admin screens has a tool**, including the Coolify, NPM, AdGuard and scripts connections, API tokens, connected apps and notices. Only first-run setup, signing in and creating your first token need a browser. An admin token can therefore make more tokens (`api_token_create`, which asks for `confirm`): treat it like your admin password, and check **Settings > MCP access** if one leaks, since revoking it alone does not remove tokens it made. Credentials you give a tool pass through your AI chat; LabMan stores them encrypted and never returns them (a new API token is the one value returned, once).
+- **Everything you can do in the admin screens has a tool**, including the Coolify, NPM, AdGuard and scripts connections, API tokens, connected apps and notices. Only first-run setup, signing in, creating your first token and the AI access switches need a browser. An admin token can therefore make more tokens (`api_token_create`, which asks for `confirm`): treat it like your admin password, and check **Settings > AI access** if one leaks, since revoking it alone does not remove tokens it made. Credentials you give a tool pass through your AI chat; LabMan stores them encrypted and never returns them (a new API token is the one value returned, once).
 - An admin token is only as strong as its owner: if the admin who created it is disabled or demoted it stops working. The "cannot demote or disable yourself / the last admin" guards apply to the token's owner.
-- Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for `/mcp`.
+- Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for either address.
 
 ## Nginx Proxy Manager
 
@@ -287,7 +295,8 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 - Guests are redirected to the login page; signed-in users without access get 403 (JSON callers get 401/403).
 - **Editing is always admin-only**, whatever a screen's visibility. A non-admin who may see Settings or Users gets a read-only page.
 - Admins can create and disable users, change roles, approve pending accounts and reset passwords. An admin cannot demote or disable themselves, nor the last active administrator. Disabled users are signed out on their next request.
-- Registration modes: **off**, **open**, **open with admin approval** (the default; pending accounts cannot sign in).
+- Registration modes: **closed** (nobody signs up on their own), **invite only**, **open with admin approval** (the default; pending accounts cannot sign in) and **open**.
+- **Invitations**: admins make invitation links under **Settings > Invitations** (with an email when a mailer is configured, or shared by copy, mail or text message). An invited person gets an active account whatever the sign-up mode. **Settings > Access** can let everyone with an account invite too, with a limit per person (except while sign-up is closed: then only admins invite). Each link makes one account.
 - **Passwords** may contain any characters (symbols, spaces, unicode) up to 255 characters and are never trimmed or altered, so a password-manager-generated password works. They are hashed with **argon2id** (bcrypt silently ignores everything past 72 bytes); accounts created with an older bcrypt hash keep working and are upgraded the next time they sign in.
 
 ## Security notes
@@ -298,7 +307,7 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 - A strict `Content-Security-Policy` (no inline scripts or styles), `X-Frame-Options: DENY`, `nosniff` and `same-origin` referrer policy are sent on every page.
 - Everything an admin types is validated: hosts/IPs (IPv6 allowed), ports 1-65535, paths start with `/`, domains are host names, and the SSH user may only contain letters, digits, `_`, `.` and `-` and must not start with `-`. The SSH command is built only from those stored fields, so a pasted command cannot smuggle options or shell syntax.
 - **Admins can make the server connect to any address they enter.** Health checks connect only to addresses stored by admins, but that includes internal ones, and failure details (such as `connection refused`) are shown to everyone who may see the page. Treat the admin role as trusted, and consider who you give the Services/Servers screens to.
-- **MCP tokens are powerful.** An `admin` token can change servers, services, settings (including who can see what), users and your NPM proxy hosts. Treat it like an admin password: create one per client, prefer `read` scope when that is enough, revoke it under Settings when done, and put LabMan behind HTTPS before using tokens over a network (a bearer token sent over plain HTTP can be sniffed). Set `LABMAN_MCP_ENABLED=false` if you do not want the endpoint at all.
+- **MCP tokens are powerful.** An `admin` token can change servers, services, settings (including who can see what), users and your NPM proxy hosts. Treat it like an admin password: create one per client, prefer `read` scope when that is enough, revoke it under Settings when done, and put LabMan behind HTTPS before using tokens over a network (a bearer token sent over plain HTTP can be sniffed). Switch off what you do not use under **Settings > AI access**.
 - **Script runs are the most powerful thing here.** An admin (or an admin MCP token) can run scripts as the run user (and with sudo) on your real hosts, and anyone who can push to the scripts repository changes what those scripts do. Every run needs an explicit confirmation, host limits and variables are validated, and ead tokens cannot run anything, but you are still handing out the ability to run your automation: use a dedicated, limited Semaphore user and keep admin MCP tokens few.
 - The NPM login in LabMan is encrypted at rest with the application key. Anyone who can read both the database and `/data/app.key` can decrypt it, so protect and back up the volume accordingly, and give LabMan its own NPM user.
 - The container runs as an unprivileged user (uid 10001); the only writable location is `/data`.
@@ -313,7 +322,8 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 | Access rules | `app/Support/Access.php`, middleware `screen:` and `admin`, gates `view-screen` / `admin` |
 | Setup wizard | `app/Http/Controllers/SetupController.php`, middleware `RedirectToSetup` (from sunlitlabs/foundation, configured in `config/foundation.php`) |
 | Shared validation | `app/Domain` (`ServerInput`, `ServiceInput`, `SettingsInput`, `UserAdmin`): used by the forms **and** the MCP tools |
-| MCP server | `app/Mcp` (`LabManServer`, the tool definitions and `ToolAdapter` that serves them through laravel/mcp), `routes/ai.php`, the `labman-token` guard (`ApiToken::userFor`) |
+| MCP servers | `app/Mcp` (`LabManServer` for `/mcp`, `SystemMcpServer` for `/mcp/system`, the tool definitions and `ToolAdapter` that serves them through laravel/mcp), `routes/ai.php`, the `labman-token` guard (`ApiToken::userFor`) |
+| Invitations and sign-up | `sunlitlabs/foundation` (`Invitations`, `Signup`), with LabMan's own pages in `resources/views/vendor/foundation` |
 | Nginx Proxy Manager | `app/Npm`: `NpmClient`, `Connection` (encrypted login), `NpmSync` (plan / fingerprint / apply) |
 | Scripts and machine users | `app/Scripts` (`ScriptRepo`, `Script`, `Params`, `Payload`, `Runner`, `SshTransport`, `SshKey`), `app/Machine` (`UserSync`, `MachineUserInput`, `PublicKey`), `resources/remote/users.sh` |
 | Commands | `labman:monitor`, `labman:check`, `labman:import`, `labman:export` |
@@ -323,7 +333,7 @@ The image is built on **FrankenPHP** (Caddy + PHP in one binary): a single small
 
 ### Dependencies
 
-Runtime: `laravel/framework` (the application framework; its bundled HTTP client does the HTTP checks and talks to NPM) and `symfony/yaml` (reading and writing the YAML config). The MCP server uses `laravel/mcp` (and `laravel/passport` for the optional OAuth sign-in), through `sunlitlabs/foundation`. Development only: `phpunit/phpunit` (tests) and `mockery/mockery` (needed by Laravel's console test helpers). No front-end packages, no starter kit, no admin framework.
+Runtime: `laravel/framework` (the application framework; its bundled HTTP client does the HTTP checks and talks to NPM) and `symfony/yaml` (reading and writing the YAML config). The MCP server uses `laravel/mcp` and `laravel/passport` (OAuth sign-in), through `sunlitlabs/foundation`, which also provides invitations (and pulls in `laravel/sanctum`, unused here). Development only: `phpunit/phpunit` (tests) and `mockery/mockery` (needed by Laravel's console test helpers). No front-end packages, no starter kit, no admin framework.
 
 ## Development and tests
 

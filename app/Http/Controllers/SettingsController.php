@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Config\ConfigException;
 use App\Config\YamlConfig;
 use App\Domain\SettingsInput;
-use App\Models\ApiToken;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Sunlit\Foundation\Invitations\Invitations;
 use Illuminate\Validation\ValidationException;
 
 class SettingsController extends Controller
@@ -26,11 +27,6 @@ class SettingsController extends Controller
     public function data()
     {
         return view('settings.data');
-    }
-
-    public function mcp()
-    {
-        return view('settings.mcp', ['tokens' => ApiToken::with('user')->orderBy('id')->get()]);
     }
 
     /**
@@ -52,7 +48,18 @@ class SettingsController extends Controller
             $rules = array_filter($rules, fn ($key) => in_array(explode('.', $key)[0], $sections[$section], true), ARRAY_FILTER_USE_KEY);
         }
 
+        // Who may invite is the package's setting; it sits on the Access page next to who may register.
+        $invite = $section === 'access' && $request->has('inviters') ? $request->validate([
+            'inviters' => ['required', Rule::in([Invitations::ADMINS, Invitations::MEMBERS])],
+            'invite_limit' => ['nullable', 'integer', 'min:0', 'max:1000'],
+        ]) : null;
+
         SettingsInput::update($request->validate($rules));
+
+        if ($invite !== null) {
+            app(Invitations::class)->setInviters($invite['inviters']);
+            app(Invitations::class)->setLimit((int) ($invite['invite_limit'] ?? 0));
+        }
 
         return redirect()->route(['access' => 'settings.access', 'ssh' => 'machines.access'][$section] ?? 'settings.index')->with('status', 'Settings saved.');
     }

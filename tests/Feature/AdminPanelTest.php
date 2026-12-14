@@ -37,7 +37,7 @@ class AdminPanelTest extends TestCase
 
         $page = $this->actingAs($this->user())->get('/admin')->assertOk()
             ->assertSee('only administrators can change them')->assertSee('General')->assertSee('Access')
-            ->assertDontSee('Machine users')->assertDontSee('AI access')->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
+            ->assertDontSee('Machine users')->assertDontSee('href="'.route('settings.mcp').'"', false)->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
 
         $this->assertStringNotContainsString(route('users.index'), $page->getContent());
         // Everything else in the panel stays admin-only.
@@ -153,7 +153,7 @@ class AdminPanelTest extends TestCase
     public function test_each_page_saves_only_its_own_settings(): void
     {
         $this->actingAs($this->admin);
-        Settings::set(['title' => 'Before', 'registration_mode' => 'off', 'visibility.servers' => 'admins']);
+        Settings::set(['title' => 'Before', 'registration_mode' => 'closed', 'visibility.servers' => 'admins']);
 
         $this->put('/settings', ['section' => 'general', 'title' => 'After', 'check_interval' => 20, 'timeout' => 3])
             ->assertRedirect(route('settings.index'))->assertSessionHas('status');
@@ -164,7 +164,7 @@ class AdminPanelTest extends TestCase
         $this->assertSame('After', Settings::title());
         $this->assertSame('ops', Settings::get('ssh_user'));
         $this->assertSame('deploy', Settings::get('run_user'));
-        $this->assertSame('off', Settings::registrationMode(), 'the general page leaves access settings alone');
+        $this->assertSame('closed', Settings::registrationMode(), 'the general page leaves access settings alone');
         $this->assertSame('admins', Settings::visibility('servers'));
 
         $this->put('/settings', ['section' => 'access', 'registration_mode' => 'open', 'visibility' => ['servers' => 'everyone', 'services' => 'users', 'settings' => 'admins', 'users' => 'admins']])
@@ -225,7 +225,7 @@ class AdminPanelTest extends TestCase
                 $this->assertStringContainsString('name="visibility['.$screen.']" value="'.$level.'"', $html, "{$screen}/{$level}");
             }
         }
-        foreach (['off', 'open', 'approval'] as $mode) {
+        foreach (['closed', 'invite', 'open', 'approval'] as $mode) {
             $this->assertStringContainsString('name="registration_mode" value="'.$mode.'"', $html);
         }
         // The current values are pre-selected.

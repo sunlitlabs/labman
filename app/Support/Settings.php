@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Sunlit\Foundation\Registration\Registration;
+use Sunlit\Foundation\Settings\SettingsStore;
 use Throwable;
 
 /**
@@ -63,6 +65,9 @@ final class Settings
     public static function flush(): void
     {
         self::$cache = null;
+
+        // The package reads the same table (sign-up mode, site name, the AI access switches).
+        app(SettingsStore::class)->flush();
     }
 
     public static function title(): string
@@ -99,10 +104,9 @@ final class Settings
             : config('labman.defaults.visibility.'.$screen, 'admins');
     }
 
+    /** @return 'closed'|'invite'|'approval'|'open' */
     public static function registrationMode(): string
     {
-        $mode = self::get('registration_mode');
-
-        return in_array($mode, config('labman.registration_modes'), true) ? $mode : 'approval';
+        return app(Registration::class)->mode()->value;
     }
 }

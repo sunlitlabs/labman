@@ -25,7 +25,7 @@ final class AccessTools
                 ])->all()]),
 
             new Tool('api_token_create', 'Create an API token', 'GIVES ACCESS TO LABMAN: makes a new API token for you. The value is returned once and stays in this conversation, so set confirm only after the user asked for it.',
-                ['name' => Tool::str('What the token is for.'), 'scope' => Tool::str('read or admin.', [ApiToken::SCOPE_READ, ApiToken::SCOPE_ADMIN]), 'confirm' => Tool::bool('Must be true: the user asked for this token.')],
+                ['name' => Tool::str('What the token is for.'), 'scope' => Tool::str('read (personal address only) or admin (system access).', [ApiToken::SCOPE_READ, ApiToken::SCOPE_ADMIN]), 'confirm' => Tool::bool('Must be true: the user asked for this token.')],
                 ['name', 'scope', 'confirm'], 'admin', false, true, function (array $a, McpContext $ctx) {
                     if (($a['confirm'] ?? false) !== true) {
                         throw new ToolException('Not created: set confirm to true only after the user asked for this token.');
@@ -36,7 +36,7 @@ final class AccessTools
                     }
                     [$token, $plain] = ApiToken::issue($ctx->actor(), $name, $a['scope']);
 
-                    return ['id' => $token->id, 'name' => $token->name, 'scope' => $token->scope, 'token' => $plain, 'endpoint' => url('/mcp'), 'note' => 'Shown only now.'];
+                    return ['id' => $token->id, 'name' => $token->name, 'scope' => $token->scope, 'token' => $plain, 'endpoint' => url($token->scope === ApiToken::SCOPE_ADMIN ? '/mcp/system' : '/mcp'), 'note' => 'Shown only now.'];
                 }),
 
             new Tool('api_token_revoke', 'Revoke an API token', 'Delete an API token, so whatever uses it loses access at once. The token of this connection cannot be revoked.',

@@ -24,7 +24,7 @@ final class Present
     {
         $status = StatusView::of($server);
 
-        return [
+        return self::forViewer([
             'id' => $server->id,
             'name' => $server->name,
             'address' => $server->address,
@@ -46,7 +46,7 @@ final class Present
             'stale' => $status['stale'],
             'checked_at' => $status['checked_at'],
             'checks' => $status['checks'],
-        ];
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -54,7 +54,7 @@ final class Present
     {
         $status = StatusView::of($service);
 
-        return [
+        return self::forViewer([
             'id' => $service->id,
             'name' => $service->name,
             'domain' => $service->domain,
@@ -88,7 +88,19 @@ final class Present
             'stale' => $status['stale'],
             'checked_at' => $status['checked_at'],
             'checks' => $status['checks'],
-        ];
+        ]);
+    }
+
+    /** What the admin screens alone show (run accounts, update scripts and their values, NPM ids). */
+    private const ADMIN_ONLY = ['run_user', 'update_script', 'update_params', 'npm_host_id'];
+
+    /** @param array<string, mixed> $row @return array<string, mixed> */
+    private static function forViewer(array $row): array
+    {
+        // Set by the MCP and web guards; with no caller (a command) nothing is hidden.
+        $user = auth()->user();
+
+        return $user === null || $user->isAdmin() ? $row : array_diff_key($row, array_flip(self::ADMIN_ONLY));
     }
 
     /** @return list<string> every extra name, local ones first */

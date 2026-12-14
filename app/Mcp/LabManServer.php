@@ -13,18 +13,18 @@ use App\Mcp\Tools\ScriptTools;
 use App\Mcp\Tools\ZoneTools;
 use Laravel\Mcp\Server;
 
-/** LabMan's MCP server (POST /mcp, registered in routes/ai.php). */
+/**
+ * LabMan's personal MCP server (POST /mcp, registered in routes/ai.php): the dashboard as the signed-in
+ * person, reading only. Everything that manages the lab is on the system address (SystemMcpServer).
+ */
 class LabManServer extends Server
 {
     protected string $name = 'LabMan';
 
-    protected string $version = '0.3.0';
+    protected string $version = '0.4.0';
 
-    protected string $instructions = 'LabMan is a home-lab dashboard. Use list_services/list_servers/get_status to see what exists and what is healthy. '
-        .'Admin tools change the configuration; ask before deleting anything, replacing via import, changing settings that affect who can see data, or pushing to Nginx Proxy Manager. '
-        .'For Nginx Proxy Manager always run the preview tool first, show the user the diff, and only apply what they approve. '
-        .'Scripts and machine users act on real machines over SSH: show the user the script, the machines, the values and the mode (or the preview output) and set confirm only after they approved exactly that. '
-        .'Connection passwords and tokens the user gives you go straight into the matching tool: never repeat or store them elsewhere.';
+    protected string $instructions = 'LabMan is a home-lab dashboard. Use list_services, list_servers, list_links and get_status to see what exists and what is healthy. '
+        .'This connection only reads, and shows what the person can see in LabMan.';
 
     // Send the whole tool list in one page: many clients never ask for the next one.
     public int $defaultPaginationLength = 200;
@@ -33,10 +33,13 @@ class LabManServer extends Server
 
     protected function boot(): void
     {
-        $this->tools = array_map(fn (Tool $t) => new ToolAdapter($t), self::registry());
+        $this->tools = array_values(array_map(
+            fn (Tool $t) => new ToolAdapter($t, personal: true),
+            array_filter(self::registry(), fn (Tool $t) => $t->isPersonal()),
+        ));
     }
 
-    /** @return list<Tool> */
+    /** Every LabMan tool, for both servers. @return list<Tool> */
     public static function registry(): array
     {
         return array_merge(

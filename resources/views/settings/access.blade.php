@@ -12,8 +12,9 @@
         'users' => ['Users', 'The list of accounts (viewers can read, never change)'],
     ];
     $modes = [
-        'off' => ['Closed', 'Nobody can register. Admins create every account.'],
-        'approval' => ['Approval needed', 'Anyone can sign up, but cannot sign in until an admin approves them.'],
+        'closed' => ['Closed', 'Nobody signs up on their own. Admins invite or add people.'],
+        'invite' => ['Invite only', 'An account needs an invitation.'],
+        'approval' => ['Approval needed', 'Anyone can sign up, but cannot sign in until an admin approves them. Invited people go straight in.'],
         'open' => ['Open', 'Anyone can sign up and sign in straight away.'],
     ];
 @endphp
@@ -40,6 +41,25 @@
                             <span class="cc"><strong>{{ $label }}</strong><small>{{ $text }}</small></span>
                         </label>
                     @endforeach
+                </div>
+            </div>
+
+            <div class="formcard">
+                <h2>Invitations</h2>
+                <p class="sub">Who may invite people. Admins always can; while registration is Closed, only admins can.</p>
+                @php($invitations = app(\Sunlit\Foundation\Invitations\Invitations::class))
+                <div class="grid2">
+                    <div class="field">
+                        <label for="inviters">Who can invite</label>
+                        <select id="inviters" name="inviters">
+                            <option value="admins" @selected(old('inviters', $invitations->inviters()) === 'admins')>Admins only</option>
+                            <option value="members" @selected(old('inviters', $invitations->inviters()) === 'members')>Anyone with an account</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="invite_limit">Accounts each person can bring in <span class="hint">(0: no limit)</span></label>
+                        <input id="invite_limit" name="invite_limit" type="number" min="0" max="1000" value="{{ old('invite_limit', $invitations->limit()) }}">
+                    </div>
                 </div>
             </div>
 

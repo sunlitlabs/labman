@@ -63,6 +63,11 @@ final class SettingsInput
     /** Validate a partial or full set of settings (merged over the current ones) and save it. @return array<string, mixed> */
     public static function update(array $changes): array
     {
+        // The old name of "closed".
+        if (($changes['registration_mode'] ?? null) === 'off') {
+            $changes['registration_mode'] = 'closed';
+        }
+
         $merged = array_replace_recursive(self::current(), $changes);
 
         return self::save(Validator::make($merged, self::rules())->validate());

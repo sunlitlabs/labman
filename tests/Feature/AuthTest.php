@@ -34,7 +34,7 @@ class AuthTest extends TestCase
 
     public function test_registration_off_hides_and_blocks_registration(): void
     {
-        Settings::set(['registration_mode' => 'off']);
+        Settings::set(['registration_mode' => 'closed']);
 
         $this->get('/register')->assertNotFound();
         $this->register()->assertNotFound();
@@ -232,6 +232,7 @@ class AuthTest extends TestCase
     {
         $user = new User(['name' => 'x', 'email' => 'x@example.com', 'password' => 'secret123', 'role' => 'admin', 'status' => 'disabled']);
 
-        $this->assertNull($user->role);
+        $this->assertSame('user', $user->role);
+        $this->assertSame('active', $user->status);
     }
 }

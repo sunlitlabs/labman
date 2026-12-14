@@ -182,7 +182,7 @@ class MirrorNamesTest extends TestCase
     public function test_mcp_sets_the_names_and_direct_and_rejects_names_the_service_does_not_have(): void
     {
         [, $token] = ApiToken::issue($this->admin(), 'test', 'admin');
-        $call = fn (array $args) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'set_service_zone', 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
+        $call = fn (array $args) => $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'set_service_zone', 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
 
         $out = $call(['service' => 'App', 'publish_in' => [['zone' => 'LAN', 'upstream' => 'direct', 'names' => ['app.example.me']]]]);
         $this->assertFalse($out['isError']);

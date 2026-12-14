@@ -50,7 +50,7 @@ class McpZonesTest extends TestCase
 
     private function tool(string $tool, array $args = [], ?string $token = null): array
     {
-        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
+        $result = $this->postJson($token !== null && $token === $this->readToken ? '/mcp' : '/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.($token ?? $this->adminToken)])->json();
 
         // The package answers a tool the caller may not use (read tokens and admin tools) as a protocol error.
         if (isset($result['error'])) {
@@ -102,7 +102,7 @@ class McpZonesTest extends TestCase
     public function test_zone_tools_are_admin_only_and_honest_about_what_they_do(): void
     {
         $read = array_column($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer '.$this->readToken])->json('result.tools'), 'name');
-        $admin = array_column($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer '.$this->adminToken])->json('result.tools'), 'name');
+        $admin = array_column($this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer '.$this->adminToken])->json('result.tools'), 'name');
 
         $zoneTools = ['list_zones', 'create_zone', 'update_zone', 'delete_zone', 'assign_server_zone', 'set_service_zone', 'zone_for_address', 'npm_preview_all', 'npm_apply_all',
             'npm_list_certificates', 'npm_match_certificate', 'list_mirrors', 'mirror_preview', 'forget_mirror', 'dns_plan', 'dns_set_owner'];

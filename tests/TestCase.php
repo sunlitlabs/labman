@@ -37,7 +37,7 @@ abstract class TestCase extends BaseTestCase
     {
         if ($this->app->resolved('auth')) {
             // (Only the MCP endpoint forgets the guards: other tests sign in with actingAs.)
-            if (! $this->keepGuards && rtrim((string) parse_url((string) $uri, PHP_URL_PATH), '/') === '/mcp') {
+            if (! $this->keepGuards && in_array(rtrim((string) parse_url((string) $uri, PHP_URL_PATH), '/'), ['/mcp', '/mcp/system'], true)) {
                 $signedIn = $this->app['auth']->guard('web')->user();
                 $this->app['auth']->forgetGuards();
                 $signedIn && $this->app['auth']->guard('web')->setUser($signedIn);

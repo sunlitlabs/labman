@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Monitoring\Diagnoser;
 use App\Monitoring\HealthChecker;
 use App\Monitoring\StatusView;
+use App\Support\Access;
 
 /**
  * Everything an admin can do in the UI apart from API-token management and NPM:
@@ -95,7 +96,7 @@ final class CatalogTools
             'public_domains' => Tool::str('Comma separated domains reachable from the internet (example.org).'),
             'npm_cert_local' => Tool::str('NPM certificate id used when LabMan creates a proxy host for a local domain (empty = none).'),
             'npm_cert_public' => Tool::str('NPM certificate id used when LabMan creates a proxy host for a public domain (empty = none).'),
-            'registration_mode' => Tool::str('Who may register: off, open, or approval (open, admin approval required).', config('labman.registration_modes')),
+            'registration_mode' => Tool::str('Who may sign up: closed, invite (needs an invitation), approval (open, an admin approves) or open.', config('labman.registration_modes')),
             'visibility' => [
                 'type' => 'object',
                 'description' => 'Who may see each screen: everyone, users (signed-in), or admins.',
@@ -122,7 +123,7 @@ final class CatalogTools
                         ->when($a['state'] ?? null, fn ($c, $s) => $c->where('state', $s));
 
                     return ['services' => $rows->values()->all()];
-                }),
+                }, ['services']),
 
             new Tool('list_servers', 'List servers', 'List all servers with their stored health and ready-to-use SSH commands. Optional filters.',
                 ['group' => Tool::str('Only this group.'), 'state' => Tool::str('Only this state.', ['up', 'degraded', 'down', 'unknown'])],
@@ -132,26 +133,30 @@ final class CatalogTools
                         ->when($a['state'] ?? null, fn ($c, $s) => $c->where('state', $s));
 
                     return ['servers' => $rows->values()->all()];
-                }),
+                }, ['servers']),
 
             new Tool('get_status', 'Get status summary', 'Counts of up/degraded/down/unknown for services and servers, plus the name and state of every item. Cheap way to see what is wrong.',
-                [], [], 'read', true, false, function () {
-                    $services = Service::orderBy('name')->get();
-                    $servers = Server::orderBy('name')->get();
+                [], [], 'read', true, false, function (array $a, McpContext $ctx) {
                     $line = fn ($m) => ['name' => $m->name, 'state' => StatusView::of($m)['state']];
+                    $out = ['summary' => []];
 
-                    return [
-                        'summary' => ['services' => StatusView::summary($services), 'servers' => StatusView::summary($servers)],
-                        'services' => $services->map($line)->all(),
-                        'servers' => $servers->map($line)->all(),
-                    ];
-                }),
+                    foreach (['services' => Service::class, 'servers' => Server::class] as $screen => $model) {
+                        if (! Access::allows($ctx->actor(), $screen)) {
+                            continue;
+                        }
+                        $items = $model::orderBy('name')->get();
+                        $out['summary'][$screen] = StatusView::summary($items);
+                        $out[$screen] = $items->map($line)->all();
+                    }
+
+                    return $out;
+                }, ['services', 'servers']),
 
             new Tool('get_settings', 'Get settings', 'Current settings: title, check interval/timeout, SSH defaults, registration mode and per-screen visibility.',
-                [], [], 'read', true, false, fn () => ['settings' => SettingsInput::current()]),
+                [], [], 'read', true, false, fn () => ['settings' => SettingsInput::current()], ['settings']),
 
             new Tool('export_yaml', 'Export configuration as YAML', 'The whole configuration (settings, servers, services) in the LabMan YAML format. With suggest_domains, items without a local domain get a suggested one (built from the name under the default local domain); nothing is saved.',
-                ['suggest_domains' => Tool::bool('Suggest local domains for items that have none (default false).')], [], 'read', true, false, fn (array $a) => ['yaml' => YamlConfig::export((bool) ($a['suggest_domains'] ?? false))]),
+                ['suggest_domains' => Tool::bool('Suggest local domains for items that have none (default false).')], [], 'admin', true, false, fn (array $a) => ['yaml' => YamlConfig::export((bool) ($a['suggest_domains'] ?? false))]),
 
             // ----------------------------------------------------------------- admin
             new Tool('run_health_check', 'Run a health check now', 'Run one health-check round immediately (every server and service) and return the new states. Takes up to a couple of timeouts.',

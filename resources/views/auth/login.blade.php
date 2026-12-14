@@ -5,6 +5,7 @@
 @section('content')
     <div class="narrow">
         <h1>Sign in</h1>
+        @include('partials.invite-banner')
         <form class="card" method="POST" action="{{ route('login.store') }}">
             @csrf
             <div class="field">
@@ -18,7 +19,7 @@
             <label class="check"><input type="checkbox" name="remember" value="1"> Remember me</label>
             <div class="actions">
                 <button class="primary" type="submit">Sign in</button>
-                @if (\App\Support\Settings::registrationMode() !== 'off')
+                @if (app(\Sunlit\Foundation\Invitations\Signup::class)->allowed())
                     <a href="{{ route('register') }}">Create an account</a>
                 @endif
             </div>

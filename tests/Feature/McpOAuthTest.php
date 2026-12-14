@@ -10,16 +10,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
-/** Claude custom connectors: OAuth sign-in to /mcp (MCP_OAUTH=true), next to LabMan's own API tokens. */
+/** Claude custom connectors: OAuth sign-in to both MCP addresses, next to LabMan's own API tokens. */
 class McpOAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function rpc(string $method, array $params = [])
+    private function rpc(string $method, array $params = [], string $path = '/mcp')
     {
         $this->keepGuards = true;
 
-        return $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params]);
+        return $this->postJson($path, ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params]);
     }
 
     public function test_discovery_documents_point_at_the_app_url(): void
@@ -43,12 +43,12 @@ class McpOAuthTest extends TestCase
     {
         Passport::actingAs($this->admin(), ['mcp:use']);
 
-        $this->rpc('ping')->assertOk();
+        $this->rpc('ping', [], '/mcp/system')->assertOk();
 
-        $names = array_column($this->rpc('tools/list')->assertOk()->json('result.tools'), 'name');
+        $names = array_column($this->rpc('tools/list', [], '/mcp/system')->assertOk()->json('result.tools'), 'name');
         $this->assertContains('create_service', $names);
 
-        $this->rpc('tools/call', ['name' => 'create_service', 'arguments' => ['name' => 'Wiki', 'address' => '192.0.2.10', 'port' => 8080]])
+        $this->rpc('tools/call', ['name' => 'create_service', 'arguments' => ['name' => 'Wiki', 'address' => '192.0.2.10', 'port' => 8080]], '/mcp/system')
             ->assertOk()->assertJsonPath('result.isError', false);
         $this->assertSame(1, Service::where('name', 'Wiki')->count());
     }
@@ -60,6 +60,7 @@ class McpOAuthTest extends TestCase
         $names = array_column($this->rpc('tools/list')->assertOk()->json('result.tools'), 'name');
         $this->assertContains('list_services', $names);
         $this->assertNotContains('create_service', $names);
+        $this->rpc('ping', [], '/mcp/system')->assertForbidden();
     }
 
     public function test_a_connector_without_the_mcp_scope_is_refused(): void

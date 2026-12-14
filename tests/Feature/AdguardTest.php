@@ -458,7 +458,7 @@ class AdguardTest extends TestCase
 
     private function tool(string $tool, array $args = []): array
     {
-        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$this->adminToken])->assertOk()->json('result');
+        $result = $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$this->adminToken])->assertOk()->json('result');
 
         return [$result['isError'], $result['structuredContent'] ?? $result['content'][0]['text']];
     }

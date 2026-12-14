@@ -74,12 +74,7 @@ final class UserAdmin
 
     public static function approve(User $user): User
     {
-        if ($user->status === User::STATUS_PENDING) {
-            $user->status = User::STATUS_ACTIVE;
-            $user->save();
-        }
-
-        return $user;
+        return $user->approve();
     }
 
     /** @throws ValidationException */

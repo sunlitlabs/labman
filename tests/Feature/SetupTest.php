@@ -43,7 +43,7 @@ class SetupTest extends TestCase
 
     public function test_the_wizard_creates_the_admin_applies_settings_and_signs_in(): void
     {
-        $this->post('/setup', $this->payload(['registration_mode' => 'off', 'visibility' => ['servers' => 'admins']]))
+        $this->post('/setup', $this->payload(['registration_mode' => 'closed', 'visibility' => ['servers' => 'admins']]))
             ->assertRedirect('/');
 
         $admin = User::where('email', 'admin@example.com')->firstOrFail();
@@ -53,7 +53,7 @@ class SetupTest extends TestCase
 
         Settings::flush();
         $this->assertSame('My Lab', Settings::title());
-        $this->assertSame('off', Settings::registrationMode());
+        $this->assertSame('closed', Settings::registrationMode());
         $this->assertSame('admins', Settings::visibility('servers'));
         $this->assertSame('users', Settings::visibility('services'));
     }

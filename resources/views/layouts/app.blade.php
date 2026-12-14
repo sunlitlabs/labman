@@ -29,6 +29,14 @@
         <div class="who">
             @auth
                 <span>{{ auth()->user()->name }}@if(auth()->user()->isAdmin()) <span class="muted">(admin)</span>@endif</span>
+                @unless (auth()->user()->isAdmin())
+                    @if (app(\Sunlit\Foundation\Invitations\Invitations::class)->mayInvite(auth()->user()))
+                        <a href="{{ route('foundation.invitations') }}">Invite</a>
+                    @endif
+                @endunless
+                @if (\Sunlit\Foundation\Mcp\McpOAuth::allows(auth()->user()))
+                    <a href="{{ route('ai.index') }}">AI access</a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit">Sign out</button>

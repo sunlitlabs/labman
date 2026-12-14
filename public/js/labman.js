@@ -166,6 +166,12 @@
     refreshBulk();
   }
 
+  // "Copy" buttons carry what they copy.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button[data-copy]');
+    if (btn) copyText(btn.getAttribute('data-copy')).then(function (ok) { toast(ok ? 'Copied' : 'Could not copy: select the text instead'); });
+  });
+
   // Destructive buttons carry data-confirm (inline handlers are blocked by the CSP).
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('button[data-confirm]');

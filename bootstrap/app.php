@@ -25,11 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // RedirectToSetup and SecurityHeaders come from sunlitlabs/foundation (configured in config/foundation.php).
 
-        $middleware->web(prepend: [\App\Http\Middleware\NodeModeOnly::class, RedirectToSetup::class], append: [EnsureUserIsActive::class, SecurityHeaders::class]);
+        // Global, so a node also hides the routes sunlitlabs/foundation registers (MCP, OAuth, invitations).
+        $middleware->prepend(\App\Http\Middleware\NodeModeOnly::class);
 
-        // On the MCP route these answer (404 in a node, 404 when switched off) before the sign-in check does.
-        $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\NodeModeOnly::class);
-        $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\McpEnabled::class);
+        $middleware->web(prepend: [RedirectToSetup::class], append: [EnsureUserIsActive::class, SecurityHeaders::class, \App\Http\Middleware\AllowOAuthRedirect::class]);
 
         $middleware->alias([
             'screen' => EnsureScreenAccess::class,

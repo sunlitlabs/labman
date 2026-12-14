@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AiAccessController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ZoneController;
 use App\Http\Controllers\ZoneWizardController;
 use Illuminate\Support\Facades\Route;
+use Sunlit\Foundation\Http\Controllers\InvitationsController;
 
 // First-run wizard (the RedirectToSetup middleware gates it).
 Route::get('/setup', [SetupController::class, 'show'])->name('setup');
@@ -58,6 +60,13 @@ Route::get('/admin', [AdminController::class, 'index'])->name('admin.index')->mi
 Route::get('/settings', [SettingsController::class, 'general'])->name('settings.index')->middleware('screen:settings');
 Route::get('/settings/access', [SettingsController::class, 'access'])->name('settings.access')->middleware('screen:settings');
 Route::get('/users', [UserController::class, 'index'])->name('users.index')->middleware('screen:users');
+
+// Each person's own AI access (personal tokens). Invitations of one's own are the package's /invitations.
+Route::middleware('auth')->group(function () {
+    Route::get('/ai', [AiAccessController::class, 'mine'])->name('ai.index');
+    Route::post('/ai/tokens', [AiAccessController::class, 'storeToken'])->middleware('throttle:20,1')->name('ai.tokens.store');
+    Route::delete('/ai/tokens/{token}', [AiAccessController::class, 'destroyToken'])->whereNumber('token')->name('ai.tokens.destroy');
+});
 
 // Everything that changes data is admin-only, regardless of visibility.
 Route::middleware('admin')->group(function () {
@@ -163,7 +172,12 @@ Route::middleware('admin')->group(function () {
     Route::delete('/settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->name('tokens.destroy');
 
     Route::get('/settings/data', [SettingsController::class, 'data'])->name('settings.data');
-    Route::get('/settings/mcp', [SettingsController::class, 'mcp'])->name('settings.mcp');
+    Route::get('/settings/mcp', [AiAccessController::class, 'settings'])->name('settings.mcp');
+    Route::put('/settings/mcp', [AiAccessController::class, 'update'])->name('settings.mcp.update');
+    // Invitations of everyone. The package's controller tells this page from a member's own by the route name.
+    Route::get('/settings/invitations', [InvitationsController::class, 'index'])->name('foundation.admin.invitations');
+    Route::post('/settings/invitations', [InvitationsController::class, 'store'])->middleware('throttle:30,1')->name('foundation.admin.invitations.store');
+    Route::delete('/settings/invitations/{invitation}', [InvitationsController::class, 'destroy'])->whereNumber('invitation')->name('foundation.admin.invitations.destroy');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/import', [SettingsController::class, 'import'])->name('settings.import');
     Route::get('/settings/export', [SettingsController::class, 'export'])->name('settings.export');

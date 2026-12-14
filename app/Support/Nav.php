@@ -81,7 +81,8 @@ final class Nav
         }
         if ($admin) {
             $tokens = ApiToken::query()->count();
-            $settings[] = self::item('AI access', 'settings.mcp', ['settings.mcp', 'tokens.*'], 'API tokens that let an AI assistant manage LabMan', status: $tokens > 0, detail: $tokens > 0 ? $tokens.' API token(s)' : null);
+            $settings[] = self::item('Invitations', 'foundation.admin.invitations', ['foundation.admin.invitations*'], 'Invite people with a link, and see what has been sent');
+            $settings[] = self::item('AI access', 'settings.mcp', ['settings.mcp', 'tokens.*', 'foundation.connected-apps.admin*'], 'Let AI assistants read or manage LabMan', status: $tokens > 0, detail: $tokens > 0 ? $tokens.' API token(s)' : null);
             $settings[] = self::item('Import and export', 'settings.data', ['settings.data'], 'Move your whole configuration as a YAML file, or load one');
         }
         if (self::canEnter($user)) {

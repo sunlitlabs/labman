@@ -170,7 +170,7 @@ class DeploymentsTest extends TestCase
             $this->assertStringNotContainsString('github-secret', $body, $page);
         }
         foreach (['coolify_status', 'deploy_apps_list', 'export_yaml'] as $tool) {
-            $body = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) []]], ['Authorization' => 'Bearer '.$token])->assertOk()->getContent();
+            $body = $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) []]], ['Authorization' => 'Bearer '.$token])->assertOk()->getContent();
             $this->assertStringNotContainsString('coolify-secret', $body, $tool);
             $this->assertStringNotContainsString('github-secret', $body, $tool);
         }
@@ -236,8 +236,9 @@ class DeploymentsTest extends TestCase
     private function mcp(string $token, string $tool, array $args = []): array
     {
         $this->app['auth']->forgetGuards();
-        $json = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json();
+        $json = $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json();
 
-        return $json['result'] ?? ['isError' => true, 'error' => $json['error']['message']];
+        // A token the address refuses outright gets no JSON-RPC answer at all.
+        return $json['result'] ?? ['isError' => true, 'error' => $json['error']['message'] ?? $json['error'] ?? $json['message']];
     }
 }

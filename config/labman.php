@@ -25,7 +25,7 @@ return [
     */
     'visibility_levels' => ['everyone', 'users', 'admins'],
 
-    'registration_modes' => ['off', 'open', 'approval'],
+    'registration_modes' => ['closed', 'invite', 'approval', 'open'],
 
     /*
     | Defaults for every runtime setting (stored in the `settings` table).
@@ -47,13 +47,6 @@ return [
         'visibility.servers' => 'users',
         'visibility.settings' => 'admins',
         'visibility.users' => 'admins',
-    ],
-
-    /*
-    | The MCP endpoint (POST /mcp). Tokens are created by admins under Settings. Allowed browser origins: config/mcp.php.
-    */
-    'mcp' => [
-        'enabled' => (bool) env('LABMAN_MCP_ENABLED', true),
     ],
 
     /*

@@ -55,7 +55,7 @@
                     <div class="field">
                         <label for="registration_mode">Registration</label>
                         <select id="registration_mode" name="registration_mode">
-                            @foreach (['off' => 'Off', 'open' => 'Open', 'approval' => 'Open, admin approval required'] as $mode => $label)
+                            @foreach (['closed' => 'Closed', 'invite' => 'Invite only', 'approval' => 'Open, admin approval required', 'open' => 'Open'] as $mode => $label)
                                 <option value="{{ $mode }}" @selected(old('registration_mode', $defaults['registration_mode']) === $mode)>{{ $label }}</option>
                             @endforeach
                         </select>

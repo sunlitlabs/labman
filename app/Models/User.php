@@ -27,6 +27,9 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** So an account made by the package's sign-up is complete before it is read back. */
+    protected $attributes = ['role' => self::ROLE_USER, 'status' => self::STATUS_ACTIVE];
+
     protected function casts(): array
     {
         return ['password' => 'hashed'];
@@ -40,6 +43,22 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    /** The package's word for "may use the site": LabMan keeps it in status, not an approved_at column. */
+    public function isApproved(): bool
+    {
+        return $this->isActive();
+    }
+
+    /** Let a waiting account in. A disabled one stays disabled. */
+    public function approve(): static
+    {
+        if ($this->status === self::STATUS_PENDING) {
+            $this->forceFill(['status' => self::STATUS_ACTIVE])->save();
+        }
+
+        return $this;
     }
 
     /** Active admins, used to protect the last one. */

@@ -143,7 +143,7 @@ class NodeTest extends TestCase
         $this->getJson('/status?scope=dashboard')->assertOk()->assertJsonPath('servers.0.state', 'up');
         $this->get('/manifest.webmanifest')->assertOk();
 
-        foreach (['/login', '/register', '/setup', '/admin', '/services', '/servers', '/links', '/settings', '/users', '/mcp'] as $path) {
+        foreach (['/login', '/register', '/setup', '/admin', '/services', '/servers', '/links', '/settings', '/users', '/mcp', '/mcp/system', '/ai', '/invitations', '/connected-apps'] as $path) {
             $this->get($path)->assertNotFound();
         }
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertNotFound();
@@ -236,7 +236,7 @@ class NodeTest extends TestCase
         [, $token] = ApiToken::issue($admin, 'test', 'admin');
         $this->lab();
         Http::fake(['*' => Http::response(['ok' => true, 'servers' => 1, 'services' => 1, 'links' => 1])]);
-        $call = fn (string $tool, array $args = []) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
+        $call = fn (string $tool, array $args = []) => $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->assertOk()->json('result');
 
         $saved = $call('node_save', ['name' => 'Secure dash', 'url' => 'http://192.0.2.60:8080', 'token' => self::TOKEN, 'zone' => 'Secure']);
         $this->assertFalse($saved['isError']);
