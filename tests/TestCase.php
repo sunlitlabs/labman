@@ -19,10 +19,10 @@ abstract class TestCase extends BaseTestCase
         // OAuth signing keys for the MCP endpoint (one pair per test process, kept out of the repo).
         static $keys = null;
         $keys ??= (function () {
-            $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-            openssl_pkey_export($key, $private);
+            // phpseclib (a Passport dependency) also works where openssl has no config file, e.g. Windows.
+            $key = \phpseclib4\Crypt\RSA::createKey(2048);
 
-            return [$private, openssl_pkey_get_details($key)['key']];
+            return [(string) $key, (string) $key->getPublicKey()];
         })();
         config(['passport.private_key' => $keys[0], 'passport.public_key' => $keys[1]]);
 
