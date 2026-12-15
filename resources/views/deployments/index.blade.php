@@ -32,7 +32,8 @@
                             @endforelse
                         </td>
                         <td data-label="State">
-                            <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span>
+                            <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $a->id }}" data-feed="{{ route('deployments.status') }}">{{ $badge['text'] }}</span>
+                            @include('partials.deploy-script')
                             @if ($a->error) <br><span class="muted">{{ $a->error }}</span> @endif
                         </td>
                         <td class="mono" data-label="Deployed">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : '—' }}</td>

@@ -296,7 +296,8 @@
                             <button class="btn" type="submit">Save link</button>
                             @if ($mine)
                                 @php($badge = $mine->badge())
-                                <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span>
+                                <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $mine->id }}" data-feed="{{ route('deployments.status') }}">{{ $badge['text'] }}</span>
+                                @include('partials.deploy-script')
                                 <a href="{{ route('deployments.show', $mine) }}">Open deployment</a>
                             @endif
                         </div>

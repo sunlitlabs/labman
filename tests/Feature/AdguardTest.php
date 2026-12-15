@@ -190,7 +190,7 @@ class AdguardTest extends TestCase
 
     public function test_it_is_listed_as_an_integration_with_its_status(): void
     {
-        $this->get(route('admin.index'))->assertOk()->assertSee('AdGuard Home')->assertSee(route('dns.adguard'));
+        $this->get(route('admin.index'))->assertOk()->assertDontSee(route('dns.adguard').'"><h3', false)->assertDontSee('class="acard" href="'.route('dns.adguard'), false);
         $this->assertNotEmpty(collect(\App\Support\Nav::sections(auth()->user()))->firstWhere('title', 'Network')['items'] ?? []);
 
         $find = fn () => collect(\App\Support\Nav::sections(auth()->user()))->firstWhere('title', 'Network')['items'];

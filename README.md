@@ -26,7 +26,7 @@ The menu (a side bar on a wide screen, a bar across the top on a phone) has one 
 | **Deployments** | **Apps**, **Coolify resources**, **Connection** | Deploying your Coolify apps when you push to GitHub, and seeing what Coolify runs |
 | **Settings** | **Overview**, **General**, **Access**, **Users**, **AI access**, **Import and export** | The site itself: title, icons and health-check timing; registration and who may see which page; accounts; API tokens; YAML |
 
-Servers, Network, Deployments and Settings show their pages as tabs, with a dot for each integration that is connected and a count for accounts waiting for approval. **Settings > Overview** lists every page of those sections with its status. Step-by-step workflows (reviewing a run, reviewing an NPM push) hide the tabs and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; the other sections, and the Servers tabs beyond the list, are admin-only.
+Servers, Network, Deployments and Settings show their pages as tabs, with a dot for each integration that is connected and a count for accounts waiting for approval. **Settings > Overview** lists the settings pages. Step-by-step workflows (reviewing a run, reviewing an NPM push) hide the tabs and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; the other sections, and the Servers tabs beyond the list, are admin-only.
 
 ## Quick start
 
@@ -385,6 +385,8 @@ LabMan can deploy your [Coolify](https://coolify.io) applications when you push 
 3. Leave an app **manual** (you press Deploy after seeing the waiting commits) or make it **automatic**. Turning automatic on for an app that is behind asks first.
 
 **Deployments and services go together.** Link an app to the service it deploys when you track it (LabMan offers the match by domain, or server and port), on the app's page, or on the service's page. The service then shows the deployment's state on the Services page and its edit page, with a **Deploy** link when commits are waiting; the dashboard shows it only when something needs a look. Administrators only. Over MCP, `deploy_app_track` links the match (or the `service` you name), `coolify_link` changes it, and `list_services` includes each service's deployments.
+
+**Live progress.** While a deployment runs, its page shows the stage and how long it has taken, and the state next to the service and in the app list updates by itself. The build log stays in Coolify (the page links to it): Coolify only sends logs to a token that may read secrets, which LabMan does not ask for.
 
 Each commit is deployed once. Nothing is queued while a deployment runs; afterwards only the newest commit goes out. A failed commit is not retried by itself. Errors and rate limits make LabMan wait longer, and the page says why. Keep the app that deploys LabMan itself manual: the restart happens mid-deploy, and LabMan settles the record when it comes back.
 

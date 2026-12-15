@@ -193,6 +193,27 @@ class DeploymentsTest extends TestCase
         $this->assertSame('Wiki', Discovery::resources()[0]['suggestion']?->name);
     }
 
+    public function test_the_status_feed_follows_a_running_deployment_to_the_end(): void
+    {
+        $this->head = self::NEW;
+        $app = $this->track();
+        Deployer::deploy($app, 'tester');
+
+        $this->get("/deployments/{$app->id}")->assertOk()->assertSee('data-deploy-panel', false)->assertSee('js/deploy.js', false);
+        $this->getJson('/deployments/status')->assertOk()->assertJsonPath('apps.0.state', 'deploying')->assertJsonPath('apps.0.running.status', 'in_progress');
+
+        // Coolify finishes; the next look (not the same two seconds) sees it without waiting for the watcher.
+        $this->status = 'finished';
+        $this->travel(5)->seconds();
+        $this->getJson('/deployments/status')->assertOk()->assertJsonPath('apps.0.state', 'up to date')->assertJsonPath('apps.0.running', null);
+        $this->assertSame(self::NEW, $app->fresh()->deployed_commit);
+    }
+
+    public function test_the_status_feed_is_for_administrators(): void
+    {
+        $this->actingAs($this->user())->getJson('/deployments/status')->assertForbidden();
+    }
+
     public function test_tracking_offers_the_matching_service_and_links_what_was_chosen(): void
     {
         $wiki = Service::create(['name' => 'Wiki', 'address' => '192.0.2.10', 'domain' => 'wiki.example.com', 'scheme' => 'http', 'path' => '/']);

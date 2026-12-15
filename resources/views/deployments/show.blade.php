@@ -10,10 +10,10 @@
     @php($badge = $app->badge())
     <div class="page-head">
         <div>
-            <h1>{{ $app->name }} <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span></h1>
+            <h1>{{ $app->name }} <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $app->id }}" data-feed="{{ route('deployments.status') }}" data-reload="{{ $state === 'deploying' ? 'done' : 'start' }}">{{ $badge['text'] }}</span></h1>
+            @include('partials.deploy-script')
             <p class="muted"><span class="mono">{{ $app->repository }}</span>, branch <span class="mono">{{ $app->branch }}</span>.
-                @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif
-                @if ($state === 'deploying') Refresh to follow the deployment. @endif</p>
+                @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif</p>
         </div>
         <form method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
     </div>
@@ -23,6 +23,21 @@
     @endif
     @if ($app->error)
         <div class="notice">{{ $app->error }} LabMan waits longer between tries until it works again.</div>
+    @endif
+
+    @if ($state === 'deploying')
+        @php($running = $app->running())
+        <section class="formcard deploy-live" data-deploy-panel="{{ $app->id }}" aria-live="polite">
+            <h2><span class="spinner" aria-hidden="true"></span> Deploying <span class="mono">{{ substr($running->commit, 0, 8) }}</span></h2>
+            <ol class="deploy-steps">
+                <li class="done">Sent to Coolify</li>
+                <li data-step="queued" class="{{ $running->status === 'queued' ? 'active' : 'done' }}">Waiting in Coolify's queue</li>
+                <li data-step="in_progress" class="{{ $running->status === 'in_progress' ? 'active' : '' }}">Building and deploying</li>
+                <li>Finished</li>
+            </ol>
+            <p class="muted">Running for <strong data-elapsed="{{ (int) abs(now()->diffInSeconds($running->started_at)) }}">…</strong>. This page updates by itself.
+                <a data-deploy-log href="{{ $running->url }}" target="_blank" rel="noopener" @unless($running->url) hidden @endunless>Watch the log in Coolify</a></p>
+        </section>
     @endif
 
     <section class="formcard">

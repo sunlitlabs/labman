@@ -28,7 +28,7 @@ class AdminPanelTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('login'));
         $this->actingAs($this->user())->get('/admin')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Servers')->assertSee('Settings')->assertSee('Proxies')->assertSee('SSH access');
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Overview')->assertSee('Vault')->assertSee('Import and export');
     }
 
     public function test_viewers_allowed_to_see_settings_get_a_read_only_panel_without_integrations(): void
@@ -109,33 +109,27 @@ class AdminPanelTest extends TestCase
         $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $settings);
     }
 
-    public function test_the_overview_lists_every_page_of_the_tabs_under_the_same_groups(): void
+    public function test_the_overview_lists_the_settings_pages_and_nothing_from_other_sections(): void
     {
-        $html = $this->actingAs($this->admin)->get("/admin")->assertOk()->getContent();
+        $page = $this->actingAs($this->admin)->get('/admin')->assertOk()->getContent();
+        $body = substr($page, strpos($page, '<main>'));
 
         foreach (\App\Support\Nav::sections($this->admin) as $section) {
-            if ($section["items"] === []) {
-                continue;
-            }
-            $this->assertStringContainsString("<h2>{$section["title"]}</h2>", $html);
-            foreach ($section["items"] as $item) {
-                if ($item["route"] !== "admin.index") {
-                    $this->assertStringContainsString("href=\"".route($item["route"])."\"", $html, $item["label"]);
+            foreach ($section['items'] as $item) {
+                if ($item['route'] === 'admin.index') {
+                    continue;
                 }
+                $card = 'class="acard" href="'.route($item['route']).'"';
+                $section['key'] === 'settings' ? $this->assertStringContainsString($card, $body, $item['label']) : $this->assertStringNotContainsString($card, $body, $item['label']);
             }
         }
     }
 
-    public function test_the_overview_alerts_about_pending_accounts_and_reflects_integration_state(): void
+    public function test_the_overview_alerts_about_pending_accounts(): void
     {
         User::factory()->pending()->create();
-        Secrets::putPlain('npm.url', 'http://npm.test:81');
 
-        $page = $this->actingAs($this->admin)->get('/admin')->assertOk()
-            ->assertSee('1 account waiting for approval')->assertSee('http://npm.test:81');
-        $this->assertStringContainsString('connected', $page->getContent());
-
-        $this->assertSame(1, preg_match_all('/statuschip on/', $page->getContent()), 'only NPM is connected');
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('1 account waiting for approval');
     }
 
     // ------------------------------------------------------------ split settings

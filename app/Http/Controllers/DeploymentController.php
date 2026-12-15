@@ -10,6 +10,7 @@ use App\Coolify\Discovery;
 use App\Models\Server;
 use App\Models\Service;
 use App\Models\TrackedApp;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,25 @@ class DeploymentController extends Controller
         return view('deployments.index', [
             'connected' => Connection::exists(), 'apps' => TrackedApp::query()->with('services')->orderBy('name')->get(),
         ]);
+    }
+
+    /** What every tracked app is doing, for pages that follow along. */
+    public function status(): JsonResponse
+    {
+        $apps = TrackedApp::query()->orderBy('name')->get()->map(function (TrackedApp $app) {
+            Deployer::watch($app);
+            $running = $app->running();
+
+            return [
+                'id' => $app->id, 'state' => $app->state(), ...$app->badge(),
+                'running' => $running ? [
+                    'status' => $running->status, 'commit' => substr($running->commit, 0, 8), 'url' => $running->url,
+                    'seconds' => $running->started_at ? (int) abs(now()->diffInSeconds($running->started_at)) : 0,
+                ] : null,
+            ];
+        });
+
+        return response()->json(['apps' => $apps->values()]);
     }
 
     public function create()

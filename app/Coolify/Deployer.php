@@ -135,6 +135,25 @@ final class Deployer
         }
     }
 
+    /**
+     * Ask Coolify about a running deployment now, for someone watching it. At most once every two seconds per app, and
+     * never while the watcher is busy with it. A problem is left to the watcher to report and back off from.
+     */
+    public static function watch(TrackedApp $app): void
+    {
+        if ($app->running() === null || ! Cache::add('deploy-watch:'.$app->id, true, 2)) {
+            return;
+        }
+        Cache::lock('deploy:'.$app->id, 60)->get(function () use ($app) {
+            try {
+                $app->refresh();
+                self::follow($app);
+            } catch (CoolifyException) {
+                // the page keeps showing what was last heard
+            }
+        });
+    }
+
     /** Settle deployments left unfinished by a restart (LabMan deploying itself restarts it mid-deploy). */
     public static function reconcile(): void
     {

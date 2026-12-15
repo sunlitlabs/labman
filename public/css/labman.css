@@ -162,8 +162,8 @@ pre.code { background: var(--bg); border: 1px solid var(--border); border-radius
 .subnav-item.is-active { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
 .adminnav-badge { background: var(--down); color: var(--card); border-radius: 999px; padding: 0 7px; font-size: 0.75rem; font-weight: 700; }
 .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.dot-on { background: var(--up); }
-.dot-off { background: var(--border); box-shadow: inset 0 0 0 1px var(--muted); }
+.dot.dot-on { background: var(--up); opacity: 1; }
+.dot.dot-off { background: var(--border); box-shadow: inset 0 0 0 1px var(--muted); opacity: 1; }
 .admin-main { min-width: 0; }
 .admin-main > h1:first-child { margin-top: 0; }
 .crumbs { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; }
@@ -714,3 +714,14 @@ h1 + table.plain, h1 + .card, h1 + .formcard { margin-top: 14px; }
 .page-head + table.plain { margin-top: 14px; }
 .narrow h1 { margin-bottom: 14px; }
 .toolbar h1 { margin: 0 auto 0 0; }
+
+/* A deployment being followed live. */
+.depchip[hidden], .depline[hidden] { display: none; }
+.deploy-live { border-color: var(--accent); }
+.deploy-live h2 { display: flex; align-items: center; gap: 10px; }
+.deploy-steps { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 10px 0; padding: 0; color: var(--muted); }
+.deploy-steps li::before { content: "\25CB  "; }
+.deploy-steps li.done { color: var(--up); }
+.deploy-steps li.done::before { content: "\2713  "; }
+.deploy-steps li.active { color: var(--fg); font-weight: 600; }
+.deploy-steps li.active::before { content: "\25CF  "; color: var(--accent); }

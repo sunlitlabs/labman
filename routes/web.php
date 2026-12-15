@@ -73,6 +73,7 @@ Route::middleware('admin')->group(function () {
     Route::resource('vault', \App\Http\Controllers\VaultController::class)->except(['show'])->parameters(['vault' => 'credential']);
 
     Route::get('/deployments', [DeploymentController::class, 'index'])->name('deployments.index');
+    Route::get('/deployments/status', [DeploymentController::class, 'status'])->name('deployments.status');
     Route::get('/deployments/track', [DeploymentController::class, 'create'])->name('deployments.create');
     Route::post('/deployments', [DeploymentController::class, 'store'])->name('deployments.store');
     Route::get('/deployments/{app}', [DeploymentController::class, 'show'])->whereNumber('app')->name('deployments.show');
