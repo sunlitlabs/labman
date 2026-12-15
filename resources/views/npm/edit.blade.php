@@ -18,12 +18,9 @@
                 @error('url') <p class="warn" role="alert">{{ $message }}</p> @enderror
             </div>
             <div class="field">
-                <label for="email">NPM e-mail</label>
-                <input id="email" name="email" type="text" required autocomplete="off" value="{{ old('email', $connection['email'] ?? '') }}">
-            </div>
-            <div class="field">
-                <label for="password">NPM password @if ($connection)<span class="hint">enter it again to save changes; the saved one is never shown</span>@endif</label>
-                <input id="password" name="password" type="password" required autocomplete="new-password">
+                <label for="credential_id">NPM login <span class="hint">a vault credential with the e-mail and password</span></label>
+                @include('partials.credential-select', ['id' => 'credential_id', 'field' => 'credential_id', 'kind' => 'login', 'current' => \App\Npm\Connection::credentialId($zone)])
+                @error('credential_id') <p class="warn" role="alert">{{ $message }}</p> @enderror
             </div>
         </div>
         <label class="check">

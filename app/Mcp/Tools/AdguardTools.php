@@ -29,14 +29,17 @@ final class AdguardTools
                     'url' => Tool::str('AdGuard Home address, e.g. http://192.0.2.53:3000 (no path).'),
                     'username' => Tool::str('AdGuard Home user name (optional).'),
                     'password' => Tool::str('AdGuard Home password (optional).'),
+                    'credential' => Tool::str('Name of a vault credential to use instead of username and password.'),
+                    'confirm' => Tool::bool('The user agreed to send a saved credential to a new address.'),
                     'verify_tls' => Tool::bool('Verify the TLS certificate when the address is https (default true).'),
                 ], ['url'], 'admin', false, false, fn (array $a) => self::run(function () use ($a) {
                     $url = AdguardConnection::cleanUrl((string) $a['url']);
                     $verify = (bool) ($a['verify_tls'] ?? true);
-                    $user = (string) ($a['username'] ?? '');
-                    $pass = (string) ($a['password'] ?? '');
+                    $login = filled($a['credential'] ?? null) ? VaultTools::pick((string) $a['credential'], $url, ($a['confirm'] ?? false) === true) : null;
+                    $user = $login !== null ? (string) $login->username : (string) ($a['username'] ?? '');
+                    $pass = $login !== null ? $login->secret : (string) ($a['password'] ?? '');
                     $version = (new AdguardClient(['url' => $url, 'username' => $user, 'password' => $pass, 'verify_tls' => $verify]))->test();
-                    AdguardConnection::save($url, $user, $pass, $verify);
+                    $login !== null ? AdguardConnection::saveWith($url, $login, $verify) : AdguardConnection::save($url, $user, $pass, $verify);
 
                     return ['connected' => true, 'adguard_version' => $version, 'connection' => AdguardConnection::summary(), 'next' => 'adguard_preview shows which rewrites would be written.'];
                 })),

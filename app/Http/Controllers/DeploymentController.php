@@ -156,16 +156,16 @@ class DeploymentController extends Controller
     public function connection()
     {
         return view('deployments.connection', [
-            'url' => Connection::url(), 'hasToken' => Connection::token() !== null, 'hasGithub' => Connection::githubToken() !== null,
+            'url' => Connection::url(), 'tokenId' => Connection::tokenId(), 'githubId' => Connection::githubId(),
             'verifyTls' => Connection::verifyTls(), 'interval' => Connection::interval(),
         ]);
     }
 
     public function connect(Request $request): RedirectResponse
     {
-        $request->validate(['url' => ['required', 'string', 'max:300'], 'token' => ['nullable', 'string', 'max:500'], 'github_token' => ['nullable', 'string', 'max:500'], 'interval' => ['nullable', 'integer', 'between:5,3600']]);
+        $request->validate(['url' => ['required', 'string', 'max:300'], 'token' => ['nullable', 'string', 'max:500'], 'github_token' => ['nullable', 'string', 'max:500'], 'interval' => ['nullable', 'integer', 'between:5,3600'], 'token_credential_id' => ['nullable', 'integer'], 'github_credential_id' => ['nullable', 'integer']]);
         try {
-            Connection::save((string) $request->input('url'), $request->input('token'), $request->input('github_token'), $request->boolean('verify_tls'), (int) ($request->input('interval') ?: 10));
+            Connection::save((string) $request->input('url'), $request->input('token'), $request->input('github_token'), $request->boolean('verify_tls'), (int) ($request->input('interval') ?: 10), \App\Support\Vault::find($request->input('token_credential_id')), \App\Support\Vault::find($request->input('github_credential_id')));
         } catch (CoolifyException $e) {
             return redirect()->route('coolify.connection')->withErrors(['deploy' => $e->getMessage()])->withInput($request->except(['token', 'github_token']));
         }

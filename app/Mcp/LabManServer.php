@@ -10,6 +10,7 @@ use App\Mcp\Tools\LinkTools;
 use App\Mcp\Tools\NodeTools;
 use App\Mcp\Tools\NpmTools;
 use App\Mcp\Tools\ScriptTools;
+use App\Mcp\Tools\VaultTools;
 use App\Mcp\Tools\ZoneTools;
 use Laravel\Mcp\Server;
 
@@ -52,6 +53,7 @@ class LabManServer extends Server
             ScriptTools::all(),
             DeployTools::all(),
             AccessTools::all(),
+            VaultTools::all(),
         );
     }
 }

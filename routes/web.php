@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
 
 // Everything that changes data is admin-only, regardless of visibility.
 Route::middleware('admin')->group(function () {
+    Route::resource('vault', \App\Http\Controllers\VaultController::class)->except(['show'])->parameters(['vault' => 'credential']);
+
     Route::get('/deployments', [DeploymentController::class, 'index'])->name('deployments.index');
     Route::get('/deployments/track', [DeploymentController::class, 'create'])->name('deployments.create');
     Route::post('/deployments', [DeploymentController::class, 'store'])->name('deployments.store');

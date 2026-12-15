@@ -5,20 +5,22 @@ namespace App\Scripts;
 use App\Git\GitRepo;
 use App\Git\GitException;
 use App\Git\RepoConfig;
+use App\Models\Credential;
 use App\Support\Secrets;
+use App\Support\Vault;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
  * The git repository the scripts come from. LabMan checks it whenever scripts are used (see refresh(), plus the
  * "Pull now" button), keeps a disposable working copy, and reads the scripts out of `scripts/<key>/`. It never
- * writes to the repository. A token is only needed for a private repository, and is stored encrypted.
+ * writes to the repository. A token is only needed for a private repository, and is a vault credential.
  */
 final class ScriptRepo
 {
     private const PLAIN = ['url' => 'scripts.url', 'branch' => 'scripts.branch', 'username' => 'scripts.username'];
 
-    private const TOKEN = 'scripts.token';
+    private const CREDENTIAL = 'scripts.credential';
 
     /** @var array<string, mixed>|null */
     private static ?array $loaded = null;
@@ -31,13 +33,22 @@ final class ScriptRepo
             return null;
         }
 
+        $login = Vault::find(self::credentialId());
+
         return [
             'url' => $url,
             'branch' => Secrets::plain(self::PLAIN['branch']) ?: 'main',
-            'username' => Secrets::plain(self::PLAIN['username']) ?: 'git',
-            'token' => Secrets::get(self::TOKEN) ?? '',
+            'username' => $login?->username ?: (Secrets::plain(self::PLAIN['username']) ?: 'git'),
+            'token' => (string) $login?->secret,
             'author_name' => 'LabMan', 'author_email' => 'labman@localhost',
         ];
+    }
+
+    public static function credentialId(): ?int
+    {
+        $id = Secrets::plain(self::CREDENTIAL);
+
+        return $id === null ? null : (int) $id;
     }
 
     public static function configured(): bool
@@ -54,11 +65,11 @@ final class ScriptRepo
     }
 
     /**
-     * Save the connection (the token is kept when none is given) and clear the old working copy.
+     * Save the connection (the credential is kept when none is given; false removes it) and clear the old working copy.
      *
      * @throws ScriptException
      */
-    public static function save(string $url, string $branch, ?string $username, ?string $token): void
+    public static function save(string $url, string $branch, ?string $username, ?string $token, Credential|false|null $credential = null): void
     {
         try {
             $url = RepoConfig::cleanUrl($url);
@@ -70,8 +81,15 @@ final class ScriptRepo
         Secrets::putPlain(self::PLAIN['url'], $url);
         Secrets::putPlain(self::PLAIN['branch'], $branch);
         Secrets::putPlain(self::PLAIN['username'], filled($username) ? trim((string) $username) : 'git');
-        if (filled($token)) {
-            Secrets::put(self::TOKEN, (string) $token);
+        if ($credential === null && filled($token)) {
+            $name = filled($username) && trim((string) $username) !== 'git' ? trim((string) $username) : null;
+            $credential = Vault::keep(self::credentialId(), 'Scripts repository token', $name, (string) $token);
+        }
+        if ($credential === false) {
+            Secrets::forget([self::CREDENTIAL]);
+        } elseif ($credential !== null) {
+            Secrets::putPlain(self::CREDENTIAL, (string) $credential->id);
+            Vault::used($credential, $url);
         }
         self::forgetStatus();
         self::$loaded = null;
@@ -79,7 +97,7 @@ final class ScriptRepo
 
     public static function forget(): void
     {
-        Secrets::forget([...array_values(self::PLAIN), self::TOKEN]);
+        Secrets::forget([...array_values(self::PLAIN), self::CREDENTIAL]);
         self::forgetStatus();
         self::$loaded = null;
     }

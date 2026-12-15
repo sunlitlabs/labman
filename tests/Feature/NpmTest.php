@@ -74,10 +74,11 @@ class NpmTest extends TestCase
         $this->assertSame(['url' => 'http://npm.test:81', 'email' => 'npm@example.com', 'password' => 'npm-secret', 'verify_tls' => true], $stored);
 
         // Encrypted at rest: neither the e-mail nor the password appears in the database.
-        $raw = Setting::query()->pluck('value', 'key')->only(['npm.email', 'npm.password']);
+        $login = \App\Models\Credential::sole();
+        $raw = [$login->getRawOriginal('username'), $login->getRawOriginal('secret'), ...Setting::query()->pluck('value')->all()];
         foreach ($raw as $value) {
-            $this->assertStringNotContainsString('npm-secret', $value);
-            $this->assertStringNotContainsString('npm@example.com', $value);
+            $this->assertStringNotContainsString('npm-secret', (string) $value);
+            $this->assertStringNotContainsString('npm@example.com', (string) $value);
         }
 
         // ...and never shown, exported or listed.

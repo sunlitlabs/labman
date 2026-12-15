@@ -39,8 +39,8 @@
                     <input id="branch" name="branch" type="text" placeholder="main" value="{{ old('branch', $repo['branch'] ?? '') }}">
                 </div>
                 <div class="field">
-                    <label for="token">Access token <span class="hint">only for a private repository{{ ($repo['has_token'] ?? false) ? '; leave blank to keep the saved one' : '' }}</span></label>
-                    <input id="token" name="token" type="password" autocomplete="new-password">
+                    <label for="credential_id">Access token <span class="hint">only for a private repository</span></label>
+                    @include('partials.credential-select', ['id' => 'credential_id', 'field' => 'credential_id', 'kind' => 'any', 'current' => \App\Scripts\ScriptRepo::credentialId(), 'none' => 'No token'])
                 </div>
             </div>
             <p class="hint">The token only needs to read the repository. Anyone who can push to this branch can run code on your machines through LabMan, so keep the repository private or protect the branch.</p>

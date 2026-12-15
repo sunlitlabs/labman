@@ -118,7 +118,7 @@ label { display: block; font-weight: 600; margin: 0 0 4px; }
   .grid2 > .field > label { align-self: end; }
   .grid2 > .field > small.hint { align-self: start; margin-top: 0; }
 }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=url], input[type=email], input[type=password], input[type=number], input[type=search], select, textarea {
   width: 100%;
   font: inherit;
   color: var(--fg);
@@ -651,3 +651,11 @@ a.is-busy { opacity: 0.6; pointer-events: none; cursor: progress; }
 .scan-state.warn { color: var(--down); }
 .scan-busy::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 6px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Vault: the credential list with its "+ New", and the dialog. */
+.credential-pick { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.credential-pick select { flex: 1; min-width: 0; margin: 0; }
+.credential-pick .btn { white-space: nowrap; }
+.modal { width: min(440px, calc(100vw - 32px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--fg); padding: 18px 20px; }
+.modal::backdrop { background: rgba(0, 0, 0, 0.5); }
+.modal h2 { margin-top: 0; }

@@ -36,19 +36,26 @@ class AdguardController extends Controller
             'url' => ['required', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'max:255'],
+            'credential_id' => ['nullable', 'integer'],
             'verify_tls' => ['sometimes', 'boolean'],
         ]);
+
+        $chosen = filled($data['credential_id'] ?? null) ? \App\Support\Vault::find($data['credential_id']) : null;
 
         try {
             $url = AdguardConnection::cleanUrl($data['url']);
             $verify = $request->boolean('verify_tls');
-            $login = ['username' => (string) ($data['username'] ?? ''), 'password' => (string) ($data['password'] ?? '')];
+            $login = $chosen !== null
+                ? ['username' => (string) $chosen->username, 'password' => $chosen->secret]
+                : ['username' => (string) ($data['username'] ?? ''), 'password' => (string) ($data['password'] ?? '')];
             $version = (new AdguardClient(['url' => $url, 'verify_tls' => $verify] + $login))->test();
         } catch (AdguardException $e) {
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
         }
 
-        AdguardConnection::save($url, $login['username'], $login['password'], $verify);
+        $chosen !== null
+            ? AdguardConnection::saveWith($url, $chosen, $verify)
+            : AdguardConnection::save($url, $login['username'], $login['password'], $verify);
 
         return redirect()->route('dns.adguard')->with('status', "Connected to AdGuard Home {$version}.");
     }

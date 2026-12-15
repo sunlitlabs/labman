@@ -61,12 +61,8 @@
                 @error('url') <p class="warn" role="alert">{{ $message }}</p> @enderror
             </div>
             <div class="field">
-                <label for="username">User name <span class="hint">leave empty if AdGuard Home has no login</span></label>
-                <input id="username" name="username" type="text" autocomplete="off" value="{{ old('username', $connection['username'] ?? '') }}">
-            </div>
-            <div class="field">
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="new-password">
+                <label for="credential_id">Login <span class="hint">a vault credential; none if AdGuard Home has no login</span></label>
+                @include('partials.credential-select', ['id' => 'credential_id', 'field' => 'credential_id', 'kind' => 'login', 'current' => \App\Dns\AdguardConnection::credentialId(), 'none' => 'No login'])
             </div>
         </div>
         <label class="check">

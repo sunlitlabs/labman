@@ -49,7 +49,7 @@ class ScriptsController extends Controller
     {
         $v = $request->validate([
             'repo_url' => ['required', 'string', 'max:500'], 'branch' => ['nullable', 'string', 'max:100'],
-            'username' => ['nullable', 'string', 'max:100'], 'token' => ['nullable', 'string', 'max:500'],
+            'username' => ['nullable', 'string', 'max:100'], 'token' => ['nullable', 'string', 'max:500'], 'credential_id' => ['nullable', 'integer'],
         ]);
 
         // A pasted link to a folder or file on a git host is cut back to the repository and branch.
@@ -58,7 +58,9 @@ class ScriptsController extends Controller
         $branch = filled($v['branch'] ?? null) ? $v['branch'] : ($parsed['branch'] ?? 'main');
 
         try {
-            ScriptRepo::save($url, $branch, $v['username'] ?? null, $v['token'] ?? null);
+            // The list's "no token" choice arrives as an empty value.
+            $credential = $request->has('credential_id') ? (\App\Support\Vault::find($request->input('credential_id')) ?? false) : null;
+            ScriptRepo::save($url, $branch, $v['username'] ?? null, $v['token'] ?? null, $credential);
         } catch (ScriptException $e) {
             throw ValidationException::withMessages(['repo_url' => $e->getMessage()]);
         }

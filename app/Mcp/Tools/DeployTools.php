@@ -43,6 +43,9 @@ final class DeployTools
                     'url' => Tool::str('Coolify\'s address, e.g. https://coolify.example.com.'),
                     'token' => Tool::str('Coolify API token.'),
                     'github_token' => Tool::str('GitHub fine-grained token with read-only Contents on the repositories.'),
+                    'token_credential' => Tool::str('Name of a vault credential holding the Coolify token, instead of token.'),
+                    'github_credential' => Tool::str('Name of a vault credential holding the GitHub token, instead of github_token.'),
+                    'confirm' => Tool::bool('The user agreed to send a saved credential to a new address.'),
                     'verify_tls' => Tool::bool('Verify Coolify\'s certificate.'),
                     'interval' => Tool::int('Seconds between branch checks, 5 to 3600.'),
                 ], [], 'admin', false, false, fn (array $a) => self::guard(function () use ($a) {
@@ -50,7 +53,10 @@ final class DeployTools
                     if ($url === '' || strlen($url) > 300 || strlen((string) ($a['token'] ?? '')) > 500 || strlen((string) ($a['github_token'] ?? '')) > 500) {
                         throw new ToolException('Give Coolify\'s address (up to 300 characters) and tokens of up to 500 characters.');
                     }
-                    Connection::save($url, $a['token'] ?? null, $a['github_token'] ?? null, (bool) ($a['verify_tls'] ?? Connection::verifyTls()), (int) ($a['interval'] ?? Connection::interval()));
+                    $ok = ($a['confirm'] ?? false) === true;
+                    Connection::save($url, $a['token'] ?? null, $a['github_token'] ?? null, (bool) ($a['verify_tls'] ?? Connection::verifyTls()), (int) ($a['interval'] ?? Connection::interval()),
+                        filled($a['token_credential'] ?? null) ? VaultTools::pick((string) $a['token_credential'], $url, $ok) : null,
+                        filled($a['github_credential'] ?? null) ? VaultTools::pick((string) $a['github_credential'], 'https://api.github.com', $ok) : null);
                     $client = app(CoolifyClient::class);
                     try {
                         $version = $client->version();

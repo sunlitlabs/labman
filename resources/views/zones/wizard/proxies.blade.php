@@ -24,8 +24,7 @@
                     <input type="hidden" name="return" value="wizard">
                     <div class="grid2">
                         <div class="field"><label for="url-{{ $z->id }}">NPM address</label><input id="url-{{ $z->id }}" name="url" type="text" required placeholder="http://192.0.2.5:81"></div>
-                        <div class="field"><label for="em-{{ $z->id }}">NPM e-mail</label><input id="em-{{ $z->id }}" name="email" type="text" required autocomplete="off"></div>
-                        <div class="field"><label for="pw-{{ $z->id }}">NPM password</label><input id="pw-{{ $z->id }}" name="password" type="password" required autocomplete="new-password"></div>
+                        <div class="field"><label for="cred-{{ $z->id }}">NPM login</label>@include('partials.credential-select', ['id' => 'cred-'.$z->id, 'field' => 'credential_id', 'kind' => 'login', 'current' => \App\Npm\Connection::credentialId($z)])</div>
                     </div>
                     <label class="check"><input type="hidden" name="verify_tls" value="0"><input type="checkbox" name="verify_tls" value="1" checked> Verify the TLS certificate (untick for a self-signed https address)</label>
                     <button class="btn primary" type="submit" data-busy="Testing the login…">Test and save</button>

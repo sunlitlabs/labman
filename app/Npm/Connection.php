@@ -2,22 +2,22 @@
 
 namespace App\Npm;
 
+use App\Models\Credential;
 use App\Models\Setting;
 use App\Models\Zone;
+use App\Support\Vault;
 use App\Support\Zones;
-use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Support\Facades\Crypt;
 
 /**
  * The saved Nginx Proxy Manager logins, one per zone (the default zone keeps the original, single-proxy keys).
- * The e-mail and password are encrypted with the application key (which lives in the data volume); they are never
+ * The login is a vault credential (encrypted with the application key); the password is never
  * shown again, never exported to YAML and never returned by an MCP tool.
  *
  * Every method takes an optional zone; none means the default zone, so single-proxy callers are unchanged.
  */
 final class Connection
 {
-    private const FIELDS = ['url', 'email', 'password', 'verify_tls'];
+    private const FIELDS = ['url', 'credential', 'verify_tls'];
 
     /** @return list<string> the setting keys of one zone's login */
     private static function keys(?Zone $zone): array
@@ -48,23 +48,23 @@ final class Connection
     /** @return array{url: string, email: string, password: string, verify_tls: bool}|null */
     public static function get(?Zone $zone = null): ?array
     {
-        [$url, $email, $password, $verify] = self::keys($zone);
-        $rows = Setting::query()->whereIn('key', [$url, $email, $password, $verify])->pluck('value', 'key');
+        [$url, $credential, $verify] = self::keys($zone);
+        $rows = Setting::query()->whereIn('key', [$url, $credential, $verify])->pluck('value', 'key');
+        $login = Vault::find($rows[$credential] ?? null);
 
-        if (! isset($rows[$url], $rows[$email], $rows[$password])) {
+        if (! isset($rows[$url]) || $login === null || blank($login->username)) {
             return null;
         }
 
-        try {
-            return [
-                'url' => $rows[$url],
-                'email' => Crypt::decryptString($rows[$email]),
-                'password' => Crypt::decryptString($rows[$password]),
-                'verify_tls' => ($rows[$verify] ?? '1') === '1',
-            ];
-        } catch (DecryptException) {
-            return null; // the application key changed: the saved login is unreadable
-        }
+        return ['url' => $rows[$url], 'email' => $login->username, 'password' => $login->secret, 'verify_tls' => ($rows[$verify] ?? '1') === '1'];
+    }
+
+    /** The vault credential a zone's proxy signs in with. */
+    public static function credentialId(?Zone $zone = null): ?int
+    {
+        $id = Setting::query()->whereKey(self::keys($zone)[1])->value('value');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** What is safe to display: no password. @return array{url: string, email: string, verify_tls: bool}|null */
@@ -77,17 +77,19 @@ final class Connection
 
     public static function save(string $url, string $email, string $password, bool $verifyTls, ?Zone $zone = null): void
     {
-        [$kUrl, $kEmail, $kPassword, $kVerify] = self::keys($zone);
-        $values = [
-            $kUrl => $url,
-            $kEmail => Crypt::encryptString($email),
-            $kPassword => Crypt::encryptString($password),
-            $kVerify => $verifyTls ? '1' : '0',
-        ];
+        $name = 'Nginx Proxy Manager'.($zone !== null && ! $zone->is_default ? " ({$zone->name})" : '');
 
-        foreach ($values as $key => $value) {
+        self::saveWith($url, Vault::keep(self::credentialId($zone), $name, $email, $password), $verifyTls, $zone);
+    }
+
+    public static function saveWith(string $url, Credential $login, bool $verifyTls, ?Zone $zone = null): void
+    {
+        [$kUrl, $kCredential, $kVerify] = self::keys($zone);
+
+        foreach ([$kUrl => $url, $kCredential => (string) $login->id, $kVerify => $verifyTls ? '1' : '0'] as $key => $value) {
             Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         }
+        Vault::used($login, $url);
     }
 
     public static function forget(?Zone $zone = null): void

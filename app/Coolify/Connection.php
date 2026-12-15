@@ -2,13 +2,15 @@
 
 namespace App\Coolify;
 
+use App\Models\Credential;
 use App\Support\BaseUrl;
 use App\Support\Secrets;
+use App\Support\Vault;
 
-/** The saved Coolify address and token, and the GitHub token. Tokens are encrypted and never shown again. */
+/** The saved Coolify address, and the vault credentials holding its token and the GitHub token. */
 final class Connection
 {
-    private const KEYS = ['coolify.url', 'coolify.token', 'coolify.verify_tls', 'coolify.github_token', 'coolify.interval'];
+    private const KEYS = ['coolify.url', 'coolify.token_credential', 'coolify.verify_tls', 'coolify.github_credential', 'coolify.interval'];
 
     public static function url(): ?string
     {
@@ -17,12 +19,26 @@ final class Connection
 
     public static function token(): ?string
     {
-        return Secrets::get('coolify.token');
+        return Vault::find(self::tokenId())?->secret;
     }
 
     public static function githubToken(): ?string
     {
-        return Secrets::get('coolify.github_token');
+        return Vault::find(self::githubId())?->secret;
+    }
+
+    public static function tokenId(): ?int
+    {
+        $id = Secrets::plain('coolify.token_credential');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public static function githubId(): ?int
+    {
+        $id = Secrets::plain('coolify.github_credential');
+
+        return $id === null ? null : (int) $id;
     }
 
     public static function verifyTls(): bool
@@ -42,29 +58,39 @@ final class Connection
     }
 
     /**
-     * Save what was entered; a blank token keeps the saved one.
+     * Save what was chosen or entered; a blank token keeps the saved one.
      *
      * @throws CoolifyException
      */
-    public static function save(string $url, #[\SensitiveParameter] ?string $token, #[\SensitiveParameter] ?string $githubToken, bool $verifyTls, int $interval = 10): void
+    public static function save(string $url, #[\SensitiveParameter] ?string $token, #[\SensitiveParameter] ?string $githubToken, bool $verifyTls, int $interval = 10, ?Credential $tokenCredential = null, ?Credential $githubCredential = null): void
     {
         try {
             $url = BaseUrl::origin($url, 'https://coolify.example.com');
         } catch (\InvalidArgumentException $e) {
             throw new CoolifyException($e->getMessage());
         }
-        if (blank($token) && (self::token() === null || $url !== self::url())) {
+        if ($tokenCredential === null && blank($token) && (self::token() === null || $url !== self::url())) {
             throw new CoolifyException('Enter the Coolify API token (a saved token is only reused for the same address).');
         }
 
         Secrets::putPlain('coolify.url', $url);
         Secrets::putPlain('coolify.verify_tls', $verifyTls ? '1' : '0');
         Secrets::putPlain('coolify.interval', (string) max(5, min(3600, $interval)));
-        if (filled($token)) {
-            Secrets::put('coolify.token', trim($token));
+        if ($tokenCredential === null && filled($token)) {
+            $tokenCredential = Vault::keep(self::tokenId(), 'Coolify API token', null, trim($token));
         }
-        if (filled($githubToken)) {
-            Secrets::put('coolify.github_token', trim($githubToken));
+        if ($githubCredential === null && filled($githubToken)) {
+            $githubCredential = Vault::keep(self::githubId(), 'GitHub token', null, trim($githubToken));
+        }
+        if ($tokenCredential !== null) {
+            Secrets::putPlain('coolify.token_credential', (string) $tokenCredential->id);
+        }
+        if ($githubCredential !== null) {
+            Secrets::putPlain('coolify.github_credential', (string) $githubCredential->id);
+            Vault::used($githubCredential, 'https://api.github.com');
+        }
+        if ($inUse = Vault::find(self::tokenId())) {
+            Vault::used($inUse, $url);
         }
     }
 

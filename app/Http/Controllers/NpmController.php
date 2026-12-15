@@ -75,10 +75,20 @@ class NpmController extends Controller
         $zone = $this->zone($request);
         $data = $request->validate([
             'url' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'max:255'],
+            'credential_id' => ['nullable', 'integer'],
+            'email' => ['required_without:credential_id', 'nullable', 'string', 'max:255'],
+            'password' => ['required_without:credential_id', 'nullable', 'string', 'max:255'],
             'verify_tls' => ['sometimes', 'boolean'],
         ]);
+
+        $login = null;
+        if (filled($data['credential_id'] ?? null)) {
+            $login = \App\Support\Vault::find($data['credential_id']);
+            if ($login === null || blank($login->username)) {
+                throw ValidationException::withMessages(['credential_id' => 'Choose a credential that has a user name and password.']);
+            }
+            [$data['email'], $data['password']] = [$login->username, $login->secret];
+        }
 
         try {
             $url = Connection::cleanUrl($data['url']);
@@ -89,7 +99,9 @@ class NpmController extends Controller
         }
 
         $first = Connection::summary($zone) === null;
-        Connection::save($url, $data['email'], $data['password'], $verify, $zone);
+        $login !== null
+            ? Connection::saveWith($url, $login, $verify, $zone)
+            : Connection::save($url, $data['email'], $data['password'], $verify, $zone);
         ZoneStatus::forget($zone);
 
         if ($request->input('return') === 'wizard') {

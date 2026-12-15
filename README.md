@@ -167,6 +167,10 @@ Two kinds of token:
 - An admin token is only as strong as its owner: if the admin who created it is disabled or demoted it stops working. The "cannot demote or disable yourself / the last admin" guards apply to the token's owner.
 - Rate limited (120 calls a minute per user). Browsers' `Origin` header is checked against `APP_URL`, localhost and `LABMAN_MCP_ALLOWED_ORIGINS` (DNS-rebinding protection). A signed-in browser session is **not** a credential for either address.
 
+## Vault
+
+**Settings > Vault** holds the logins and tokens LabMan uses, each with a name: Nginx Proxy Manager, AdGuard Home, Coolify, GitHub and the scripts repository. Each connection page has a list to pick one, and **+ New** adds one without leaving the page. Changing a credential changes it everywhere it is used, and one in use cannot be deleted. Secrets are encrypted with the application key and never shown again, exported or returned over MCP (`credential_list`, `credential_save`, `credential_delete`; the connection tools take a credential name). Over MCP, using a saved credential with an address it has not been used with needs `confirm`. Node tokens stay on the node form.
+
 ## Nginx Proxy Manager
 
 **LabMan is the source of truth.** With "Update NPM automatically" on (the default once NPM is connected), a change to a service, to the address of the server it runs on, or to the certificate chosen for a kind of domain is sent to NPM straight away, after the page has been saved: the matching proxy host is updated (domain, forward target, websockets, certificate), or created when it does not exist yet. Only what LabMan owns is written, an automatic update never deletes anything in NPM, and a failure is shown on the NPM page and as a notice (the change in LabMan is kept). Switch it off and the guided sync and the push preview still work by hand. Your domains and their certificates live on this page too, under Domains and certificates; picking a different certificate for local or public domains moves every proxy host of that kind to it.

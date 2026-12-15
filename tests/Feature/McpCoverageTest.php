@@ -79,6 +79,7 @@ class McpCoverageTest extends TestCase
         'deployments' => ['deploy_app_check', 'deploy_apps_list', 'deploy_history', 'deploy_app_track', 'deploy_app_untrack', 'deploy_app_update', 'deploy_app_deploy'],
         'API tokens and connected apps' => ['api_tokens_list', 'api_token_create', 'api_token_revoke', 'connected_apps_list', 'connected_app_revoke'],
         'notices and icons' => ['notices_list', 'notice_dismiss', 'search_icons'],
+        'vault' => ['credential_list', 'credential_save', 'credential_delete'],
         'machine users' => ['machine_users_list', 'machine_user_create', 'machine_user_update', 'machine_user_delete', 'machine_users_preview', 'machine_users_apply', 'machine_users_scan', 'machine_user_adopt', 'machine_user_forget', 'machine_users_remove_access'],
     ];
 

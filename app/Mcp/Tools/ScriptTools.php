@@ -53,9 +53,10 @@ final class ScriptTools
                 [], [], 'admin', true, false, fn () => ['repository' => ScriptRepo::summary(), 'status' => ScriptRepo::status(), 'scripts' => count(ScriptRepo::catalog()['scripts'])]),
 
             new Tool('scripts_set_repository', 'Connect the scripts repository', 'Save the git repository LabMan pulls its scripts from (its scripts/ folder) and pull it now. LabMan checks it for new scripts whenever scripts are used. A token is only needed for a private repository; it passes through this conversation, so entering it in the LabMan UI avoids that. Anyone who can push to the branch can run code on the machines through LabMan.',
-                ['url' => Tool::str('Repository address, e.g. https://github.com/your-org/labman-scripts'), 'branch' => Tool::str('Branch (default main).'), 'username' => Tool::str('Git user name for the token (default git).'), 'token' => Tool::str('Access token for a private repository (read access is enough). Omit to keep the saved one.')],
+                ['url' => Tool::str('Repository address, e.g. https://github.com/your-org/labman-scripts'), 'branch' => Tool::str('Branch (default main).'), 'username' => Tool::str('Git user name for the token (default git).'), 'token' => Tool::str('Access token for a private repository (read access is enough). Omit to keep the saved one.'), 'credential' => Tool::str('Name of a vault credential to use instead of token.'), 'confirm' => Tool::bool('The user agreed to send a saved credential to a new address.')],
                 ['url'], 'admin', false, false, fn (array $a) => self::guard(function () use ($a) {
-                    ScriptRepo::save((string) $a['url'], (string) ($a['branch'] ?? 'main'), $a['username'] ?? null, $a['token'] ?? null);
+                    ScriptRepo::save((string) $a['url'], (string) ($a['branch'] ?? 'main'), $a['username'] ?? null, $a['token'] ?? null,
+                        filled($a['credential'] ?? null) ? VaultTools::pick((string) $a['credential'], (string) $a['url'], ($a['confirm'] ?? false) === true) : null);
                     $commit = ScriptRepo::pull();
 
                     return ['repository' => ScriptRepo::summary(), 'commit' => $commit, 'scripts' => count(ScriptRepo::catalog()['scripts'])];

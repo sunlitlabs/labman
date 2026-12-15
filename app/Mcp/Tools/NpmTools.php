@@ -54,15 +54,23 @@ final class NpmTools
                     'url' => Tool::str('NPM admin address, e.g. http://192.0.2.5:81 (no path).'),
                     'email' => Tool::str('NPM account e-mail.'),
                     'password' => Tool::str('NPM account password.'),
+                    'credential' => Tool::str('Name of a vault credential to use instead of email and password (credential_list).'),
+                    'confirm' => Tool::bool('The user agreed to send a saved credential to a new address.'),
                     'verify_tls' => Tool::bool('Verify the TLS certificate when the address is https (default true).'),
-                ], ['url', 'email', 'password'], 'admin', false, false, function (array $a) {
+                ], ['url'], 'admin', false, false, function (array $a) {
                     $z = ZoneTools::zone($a);
 
                     return self::npm(function () use ($a, $z) {
                         $url = Connection::cleanUrl((string) $a['url']);
                         $verify = (bool) ($a['verify_tls'] ?? true);
-                        $version = (new NpmClient(['url' => $url, 'email' => (string) $a['email'], 'password' => (string) $a['password'], 'verify_tls' => $verify]))->test();
-                        Connection::save($url, (string) $a['email'], (string) $a['password'], $verify, $z);
+                        $login = filled($a['credential'] ?? null) ? VaultTools::pick((string) $a['credential'], $url, ($a['confirm'] ?? false) === true, needsUsername: true) : null;
+                        if ($login === null && (blank($a['email'] ?? null) || blank($a['password'] ?? null))) {
+                            throw new ToolException('Give a credential name, or email and password.');
+                        }
+                        $email = $login?->username ?? (string) $a['email'];
+                        $password = $login?->secret ?? (string) $a['password'];
+                        $version = (new NpmClient(['url' => $url, 'email' => $email, 'password' => $password, 'verify_tls' => $verify]))->test();
+                        $login !== null ? Connection::saveWith($url, $login, $verify, $z) : Connection::save($url, $email, $password, $verify, $z);
                         ZoneStatus::forget($z);
 
                         return ['zone' => $z->name, 'connected' => true, 'npm_version' => $version, 'connection' => Connection::summary($z), 'next' => 'npm_push_preview (or npm_import_preview) with this zone shows what would change.'] + ZoneTools::hint($a, $z);
