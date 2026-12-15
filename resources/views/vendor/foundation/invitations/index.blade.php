@@ -62,7 +62,7 @@
                 @endif
             </div>
         @empty
-            <p class="muted">No invitations yet.</p>
+            <div class="card empty">No invitations yet.</div>
         @endforelse
 
         @if ($invitations->hasPages())

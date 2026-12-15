@@ -5,8 +5,12 @@
 @section('body_attrs')data-status-url="{{ route('status') }}" data-interval="{{ \App\Support\Settings::interval() }}"@endsection
 
 @section('content')
-    <h1>Services</h1>
-    <p class="muted">Click a service to open it. Health refreshes automatically.</p>
+    <x-page-head title="Services">
+        Click a service to open it. Health refreshes automatically.
+        <x-slot:actions>
+            @can('admin')<a class="btn btn-primary" href="{{ route('services.create') }}">Add service</a>@endcan
+        </x-slot:actions>
+    </x-page-head>
 
     @include('partials.toolbar', ['kind' => 'services', 'summary' => $summary, 'label' => 'service'])
 

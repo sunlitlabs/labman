@@ -51,11 +51,11 @@
 </header>
 
 <main>
-    @if (session('status'))
-        <div class="flash" role="status">{{ session('status') }}</div>
-    @endif
-    @include('partials.errors')
-    @can('admin')@include('partials.notices')@endcan
+    {{-- Section pages place these themselves, under their tabs. --}}
+    @unless (View::hasSection('admin'))
+        @include('partials.messages')
+        @include('partials.crumbs', ['crumbs' => \App\Support\Nav::crumbs(auth()->user())])
+    @endunless
 
     @yield('content')
 </main>

@@ -2,6 +2,8 @@
 
 @section('title', $zone->exists ? 'Edit zone' : 'Add zone')
 
+@section('form', '1')
+
 @section('admin')
     @php($d = $zone->exists ? $zone->domains() : ['local' => [], 'public' => []])
     <div class="wide">

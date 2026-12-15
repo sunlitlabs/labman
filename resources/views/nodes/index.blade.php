@@ -3,17 +3,15 @@
 @section('title', 'Nodes')
 
 @section('admin')
-    <h1>Nodes</h1>
-    <p class="muted">
+    <x-page-head title="Other dashboards">
         A node is a small LabMan running in <strong>node mode</strong> inside a zone. This LabMan sends it the zone's services, servers and links with their current status
         (after every health-check round), and the node serves them as that zone's own dashboard, on its own domain if you give it one. A node has no sign-in or admin pages and runs no checks.
-    </p>
+        <x-slot:actions><a class="btn btn-primary" href="{{ route('nodes.create') }}">Add node</a></x-slot:actions>
+    </x-page-head>
 
     @if (session('node_error'))
         <p class="warn" role="alert">{{ session('node_error') }}</p>
     @endif
-
-    <div class="toolbar"><a class="btn primary" href="{{ route('nodes.create') }}">Add node</a></div>
 
     @if ($nodes->isEmpty())
         <div class="card empty">

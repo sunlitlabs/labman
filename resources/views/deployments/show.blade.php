@@ -1,9 +1,6 @@
 @extends('layouts.admin')
 
 @section('title', $app->name)
-@section('focus', '1')
-@section('crumb', 'Apps')
-@section('crumb_url', route('deployments.index'))
 
 @section('admin')
     @php($state = $app->state())
@@ -15,12 +12,9 @@
             <p class="muted"><span class="mono">{{ $app->repository }}</span>, branch <span class="mono">{{ $app->branch }}</span>.
                 @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif</p>
         </div>
-        <form method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
+        <form class="page-actions" method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
     </div>
 
-    @if ($errors->has('deploy') || $errors->has('confirm'))
-        <div class="errors" role="alert"><ul><li>{{ $errors->first('deploy') ?: $errors->first('confirm') }}</li></ul></div>
-    @endif
     @if ($app->error)
         <div class="notice">{{ $app->error }} LabMan waits longer between tries until it works again.</div>
     @endif

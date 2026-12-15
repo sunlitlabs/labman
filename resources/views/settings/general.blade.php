@@ -4,6 +4,8 @@
 
 @php($admin = auth()->user()?->isAdmin())
 
+@section('form', '1')
+
 @section('admin')
     <h1>General</h1>
     <p class="muted">

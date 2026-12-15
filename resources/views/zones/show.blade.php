@@ -5,9 +5,8 @@
 @section('admin')
     @php($z = $card['zone'])
     @php($st = $card['status'])
-    <h1>{{ $z->name }} <span class="muted">· level {{ $z->level }}@if ($z->is_default), default @endif</span></h1>
-    <div class="toolbar">
-        <a class="btn" href="{{ route('zones.index') }}">All zones</a>
+    <x-page-head :title="$z->name">
+        <x-slot:actions>
         <a class="btn" href="{{ route('zones.edit', $z) }}">Edit zone</a>
         @if ($card['connected'])
             <a class="btn" href="{{ route('npm.proxy', $z) }}">Its proxy</a>
@@ -21,7 +20,9 @@
                 <button class="btn" type="submit" data-busy="Asking the proxy…">Refresh status</button>
             </form>
         @endif
-    </div>
+        </x-slot:actions>
+        <x-slot:badge> <span class="muted">· level {{ $z->level }}@if ($z->is_default), default @endif</span></x-slot:badge>
+    </x-page-head>
 
     <section class="proxy-section" id="issues">
         <h2>Issues</h2>
@@ -50,6 +51,7 @@
         @if ($suggestions->isNotEmpty())
             <p class="muted">A network block of another zone matches these servers' addresses.</p>
         @endif
+        <div class="rows">
         @forelse ($servers as $s)
             <article class="row">
                 <div class="cell name"><span class="nm">{{ $s->name }}</span><small class="mono">{{ $s->address }}</small></div>
@@ -82,10 +84,12 @@
         @empty
             <div class="card empty">No servers in this zone yet. Move one here from <a href="{{ route('servers.index') }}">the server list</a> (the Zone field on its form), or use the <a href="{{ route('zones.wizard', ['step' => 'servers']) }}">wizard's server step</a>.</div>
         @endforelse
+        </div>
     </section>
 
     <section class="proxy-section" id="services">
         <h2>Services <span class="count">{{ $services->count() }}</span></h2>
+        <div class="rows">
         @forelse ($services as $svc)
             <article class="row">
                 <div class="cell name"><a class="nm" href="{{ route('services.edit', $svc) }}">{{ $svc->name }}</a><small>{{ $svc->domain ?: ($svc->public_domain ?: 'no name') }}{{ $svc->server ? ' · on '.$svc->server->name : '' }}</small></div>
@@ -94,6 +98,7 @@
         @empty
             <p class="muted">No services in this zone.</p>
         @endforelse
+        </div>
     </section>
 
     @if ($mirrorable->isNotEmpty())
@@ -114,6 +119,7 @@
 
     <section class="proxy-section" id="log">
         <h2>What changed</h2>
+        <div class="rows">
         @forelse ($log as $entry)
             <article class="row">
                 <div class="cell name">
@@ -134,5 +140,6 @@
         @empty
             <p class="muted">Nothing has been applied to this zone's proxy yet. When something is, it is listed here with the time and who applied it, so drift can be explained.</p>
         @endforelse
+        </div>
     </section>
 @endsection

@@ -2,13 +2,11 @@
 
 @section('title', 'Coolify connection')
 
+@section('form', '1')
+
 @section('admin')
     <h1>Coolify connection</h1>
     <p class="muted">The tokens come from the <a href="{{ route('vault.index') }}">vault</a>: encrypted, and never shown again, exported or readable over MCP.</p>
-
-    @if ($errors->any())
-        <div class="errors" role="alert"><ul>@foreach ($errors->all() as $e) <li>{{ $e }}</li> @endforeach</ul></div>
-    @endif
 
     <form method="POST" action="{{ route('coolify.connect') }}" class="card">
         @csrf

@@ -2,9 +2,6 @@
 
 @section('title', 'Match up with NPM')
 
-@section('focus', '1')
-@section('crumb', 'Nginx Proxy Manager')
-@section('crumb_url', route('npm.index', $zp ?? []))
 
 @php
     $sections = [

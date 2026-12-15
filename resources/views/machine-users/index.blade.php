@@ -3,15 +3,12 @@
 @section('title', 'Server users')
 
 @section('admin')
-    <h1>Server users</h1>
-    <p class="muted">
+    <x-page-head title="Server users">
         Who has an account where. <strong>1. Scan</strong> to see what is really on the servers. <strong>2. Tick</strong> who should be where and save.
         <strong>3. Preview</strong>, then apply. Nothing on a server changes before you apply, and LabMan never deletes an account.
-    </p>
+        <x-slot:actions><a class="btn btn-primary" href="{{ route('machine-users.create') }}">Add user</a></x-slot:actions>
+    </x-page-head>
 
-    @if ($errors->has('machine_users'))
-        <div class="errors" role="alert"><ul><li>{{ $errors->first('machine_users') }}</li></ul></div>
-    @endif
     @unless ($hasKey)
         <div class="notice">LabMan has no SSH key yet, so it cannot reach the servers. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
@@ -22,7 +19,6 @@
             <button class="btn" type="button" data-scan-start="all" @disabled(! $hasKey)>Scan all</button>
             <button class="btn btn-primary" type="submit" form="preview" @disabled(! $hasKey)>Preview changes on ticked</button>
             <button class="btn" type="submit" form="preview" name="everything" value="1" @disabled(! $hasKey)>Preview all</button>
-            <a class="btn" href="{{ route('machine-users.create') }}">Add a user</a>
             @if ($last) <a href="{{ route('runs.show', $last) }}" class="muted">Last run #{{ $last->id }}</a> @endif
         </div>
         <p data-scan-summary role="status" aria-live="polite"></p>

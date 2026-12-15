@@ -26,7 +26,7 @@ The menu (a side bar on a wide screen, a bar across the top on a phone) has one 
 | **Deployments** | **Apps**, **Coolify resources**, **Connection** | Deploying your Coolify apps when you push to GitHub, and seeing what Coolify runs |
 | **Settings** | **Overview**, **General**, **Access**, **Users**, **AI access**, **Import and export** | The site itself: title, icons and health-check timing; registration and who may see which page; accounts; API tokens; YAML |
 
-Servers, Network, Deployments and Settings show their pages as tabs, with a dot for each integration that is connected and a count for accounts waiting for approval. **Settings > Overview** lists the settings pages. Step-by-step workflows (reviewing a run, reviewing an NPM push) hide the tabs and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; the other sections, and the Servers tabs beyond the list, are admin-only.
+Servers, Network, Deployments and Settings show their pages as tabs, with a dot for each integration that is connected and a count for accounts waiting for approval; pages below them (add, edit, details, previews) show a breadcrumb instead. **Settings > Overview** lists the settings pages. Step-by-step workflows (reviewing a run, reviewing an NPM push) hide the tabs and show a breadcrumb so they get the full width. People who are allowed to *see* the Settings or Users pages (see [Roles and visibility](#roles-and-visibility)) get a read-only version of those pages; the other sections, and the Servers tabs beyond the list, are admin-only.
 
 ## Quick start
 
@@ -241,7 +241,7 @@ services:
     volumes: ["./data:/data"]
 ```
 
-In the main LabMan open Admin → Nodes → Add node: give the node's address (for example `http://192.0.2.60:8080`), the same token, and the zone it shows. LabMan sends the dashboard right away, then keeps it current. **Send now** pushes on demand; the list shows whether the last push worked and why not. In MCP: `node_list`, `node_save`, `node_push` and `node_remove`.
+In the main LabMan open **Network > Other dashboards > Add node**: give the node's address (for example `http://192.0.2.60:8080`), the same token, and the zone it shows. LabMan sends the dashboard right away, then keeps it current. **Send now** pushes on demand; the list shows whether the last push worked and why not. In MCP: `node_list`, `node_save`, `node_push` and `node_remove`.
 
 - A node accepts pushes only with the token, and every page other than the dashboard answers 404. What is pushed contains no connections, tokens or users (see `app/Node/NodeSnapshot.php` for the exact fields); it does include the zones' network blocks, so the node can show zone badges to the people who ask for them.
 - The status on a node is the status the main LabMan measured. If the main server stops pushing, the node's dots turn stale after a few minutes rather than showing old results as fresh.

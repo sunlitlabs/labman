@@ -4,9 +4,6 @@
 @php($byAction = collect($items)->countBy('action'))
 
 @section('title', 'Preview AdGuard Home')
-@section('focus', '1')
-@section('crumb', 'AdGuard Home')
-@section('crumb_url', route('dns.adguard'))
 
 @section('admin')
     <h1>Write to AdGuard Home: preview</h1>

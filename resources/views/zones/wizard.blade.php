@@ -2,9 +2,6 @@
 
 @section('title', 'Zones setup')
 
-@section('focus', '1')
-@section('crumb', 'Zones')
-@section('crumb_url', route('zones.index'))
 
 @section('admin')
     <h1>Zones setup</h1>

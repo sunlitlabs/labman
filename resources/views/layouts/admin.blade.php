@@ -1,18 +1,17 @@
 {{--
-    The frame of every page that belongs to a section (Servers, Network, Deployments, Settings): a tab strip with the section's
-    pages. Pages extend this and fill the "admin" section.
-    Optional: @section('focus', '1') hides the tabs for wide, step-by-step pages (compare, review, run)
-    and shows a breadcrumb instead: @section('crumb', 'Proxies'), @section('crumb_url', route(...)).
+    The frame of every page that belongs to a section (Servers, Network, Deployments, Settings). A section's own pages show its
+    tabs; anything below them (create, edit, detail, preview) shows a breadcrumb instead, worked out from App\Support\Nav.
+    Pages extend this and fill the "admin" section. @section('form', '1') keeps a page of forms to the reading width.
 --}}
 @extends('layouts.app')
 
 @section('content')
     @php
-        $focus = View::hasSection('focus');
         $section = \App\Support\Nav::current(auth()->user());
+        $crumbs = \App\Support\Nav::crumbs(auth()->user());
     @endphp
-    <div class="admin {{ $focus ? 'admin-focus' : '' }}">
-        @if ($section && ! $focus && count($section['items']) > 0)
+    <div class="admin">
+        @if ($section && ! $crumbs && count($section['items']) > 0)
             <nav class="subnav" aria-label="{{ $section['title'] }}">
                 @foreach ($section['items'] as $item)
                     @php($active = request()->routeIs($item['match']))
@@ -25,13 +24,9 @@
             </nav>
         @endif
 
-        <div class="admin-main">
-            @if ($focus && $section)
-                <nav class="crumbs" aria-label="Breadcrumb">
-                    <a href="{{ route($section['route']) }}">{{ $section['title'] }}</a>
-                    @hasSection('crumb') <span aria-hidden="true">/</span> <a href="@yield('crumb_url')">@yield('crumb')</a> @endif
-                </nav>
-            @endif
+        <div class="admin-main @hasSection('form') page-form @endif">
+            @include('partials.messages')
+            @include('partials.crumbs', ['crumbs' => $crumbs])
 
             @yield('admin')
         </div>

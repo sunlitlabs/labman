@@ -2,6 +2,8 @@
 
 @section('title', 'SSH access')
 
+@section('form', '1')
+
 @section('admin')
     <h1>SSH access</h1>
     <p class="muted">How LabMan logs in to your servers: its own key, the account it uses, and a check that every server can be reached. Scripts, server users and the SSH check all use this.</p>

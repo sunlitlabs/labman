@@ -3,7 +3,6 @@
 @section('title', 'Users on '.$server->name)
 
 @section('admin')
-    <p class="muted"><a href="{{ route('machine-users.index') }}">Server users</a> / {{ $server->name }}</p>
     <h1>Users on {{ $server->name }} <span class="muted mono">{{ $server->address }}</span></h1>
     <p class="muted">
         Every account people log in with on this server (uid 1000 and up), what LabMan wants here, and what is queued.

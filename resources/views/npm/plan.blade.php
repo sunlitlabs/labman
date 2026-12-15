@@ -8,9 +8,6 @@
 
 @section('title', $isImport ? 'Preview NPM import' : 'Preview NPM push')
 
-@section('focus', '1')
-@section('crumb', 'Nginx Proxy Manager')
-@section('crumb_url', route('npm.index', $zp))
 
 @section('admin')
     <h1>{{ $isImport ? 'Import from NPM' : 'Push to NPM' }}: preview <span class="muted">{{ $zp && isset($zone) ? '· '.$zone->name.' zone' : '' }}</span></h1>

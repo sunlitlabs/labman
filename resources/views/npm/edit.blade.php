@@ -2,11 +2,9 @@
 
 @section('title', $connection ? 'Edit NPM connection' : 'Connect NPM')
 
+@section('form', '1')
+
 @section('admin')
-    <p class="crumbs">
-        <a href="{{ route('npm.index') }}">Nginx Proxy Manager</a> <span aria-hidden="true">/</span>
-        <a href="{{ route('npm.proxy', $zone) }}">{{ $zones->count() > 1 ? $zone->name : 'Proxy' }}</a>
-    </p>
     <h1>{{ $connection ? 'Edit connection' : 'Connect' }}{{ $zones->count() > 1 ? ' · '.$zone->name : '' }}</h1>
 
     <form class="card" id="connect" method="POST" action="{{ route('npm.connect', ['zone' => $zone->id]) }}">

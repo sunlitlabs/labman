@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
 @section('title', $node->exists ? 'Edit node' : 'Add node')
-@section('crumb', 'Nodes')
-@section('crumb_url', route('nodes.index'))
+
+@section('form', '1')
 
 @section('admin')
     <h1>{{ $node->exists ? 'Edit '.$node->name : 'Add node' }}</h1>

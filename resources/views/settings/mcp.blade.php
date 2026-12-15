@@ -2,6 +2,8 @@
 
 @section('title', 'AI access (MCP)')
 
+@section('form', '1')
+
 @section('admin')
     <h1>AI access (MCP)</h1>
     <p class="muted">Let an AI assistant (Claude, Claude Code or any MCP client) use LabMan.</p>

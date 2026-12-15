@@ -2,9 +2,6 @@
 
 @section('title', 'Mirrors')
 
-@section('focus', '1')
-@section('crumb', 'Nginx Proxy Manager')
-@section('crumb_url', route('npm.index'))
 
 @section('admin')
     <h1>Mirrors</h1>

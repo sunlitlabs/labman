@@ -2,6 +2,8 @@
 
 @section('title', 'Import and export')
 
+@section('form', '1')
+
 @section('admin')
     <h1>Import and export</h1>
     <p class="muted">Your servers, services and settings as one YAML file. Importing adds or updates by name; nothing is deleted unless you ask for it.</p>

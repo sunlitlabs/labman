@@ -725,3 +725,39 @@ h1 + table.plain, h1 + .card, h1 + .formcard { margin-top: 14px; }
 .deploy-steps li.done::before { content: "\2713  "; }
 .deploy-steps li.active { color: var(--fg); font-weight: 600; }
 .deploy-steps li.active::before { content: "\25CF  "; color: var(--accent); }
+
+/* ---- page pattern: header, widths, lists, save buttons. Every page uses these. ---- */
+.page-head { align-items: flex-start; margin: 0 0 16px; }
+.page-head > div:first-child { flex: 1 1 340px; min-width: 0; }
+.page-head h1 .muted { font-weight: 500; font-size: 0.7em; }
+.page-head p { margin: 4px 0 0; max-width: 78ch; }
+.page-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin: 0; }
+.page-actions .inline-form { margin: 0; }
+.admin-main h1 + p.muted, .wide h1 + p.muted { margin-top: 4px; max-width: 78ch; }
+.page-form { max-width: 760px; }
+.has-nav .wide { max-width: 760px; margin: 0; }
+.admin-main .wide, .admin-main .narrow { max-width: 760px; margin: 0; }
+.card, .formcard { padding: 20px 22px; }
+.zone-swatch { width: calc(100% + 44px); margin: -20px -22px 6px; }
+form.card > label:not(.check) { margin-top: 14px; }
+form.card > label:first-of-type { margin-top: 0; }
+form.card > button[type=submit] { margin-top: 8px; }
+
+/* Save buttons: a plain row. On a long page of its own it stays in reach at the bottom. */
+.savebar { bottom: 0; margin: 8px 0 0; padding: 12px 0; background: var(--bg); border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+.card .savebar, .formcard .savebar, form.card > .savebar { position: static; padding: 8px 0 0; background: none; border: 0; }
+
+.rows > .card, .rows > .empty { margin: 0; border: 0; box-shadow: none; }
+.rows > p { margin: 0; padding: 14px; }
+.rows .inline-form { margin: 0; }
+.inline-form select { width: auto; }
+.proxies .rows { margin-bottom: 12px; }
+td.row-actions { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+td.row-actions form { margin: 0; }
+.toolbar input[type=search] { width: auto; flex: 1 1 130px; }
+.toolbar .filter input[type=search] { width: 100%; }
+.crumbs { margin-bottom: 12px; }
+.card > .toolbar h2 { margin: 0 0 4px; font-size: 1.05rem; text-transform: none; letter-spacing: -0.005em; color: var(--fg); }
+.page-head h1 .muted { margin-left: 10px; }
+.toolbar .inline-select { min-width: 140px; }
+.choice-cards { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }

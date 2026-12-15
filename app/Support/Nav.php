@@ -108,6 +108,30 @@ final class Nav
         return null;
     }
 
+    /**
+     * The trail to a page that is below a section or one of its tabs (create, edit, detail, preview). Empty on the tab pages
+     * themselves, which show the tabs instead.
+     *
+     * @return list<array{0: string, 1: string}> label and address
+     */
+    public static function crumbs(?User $user): array
+    {
+        $section = self::current($user);
+        if ($section === null) {
+            return [];
+        }
+        $tab = collect($section['items'])->first(fn (array $i) => request()->routeIs($i['match']));
+        if (request()->routeIs($tab['route'] ?? $section['route'])) {
+            return [];
+        }
+        $crumbs = [[$section['title'], route($section['route'])]];
+        if ($tab !== null && $tab['route'] !== $section['route']) {
+            $crumbs[] = [$tab['label'], route($tab['route'])];
+        }
+
+        return $crumbs;
+    }
+
     /** Is any settings page open to this viewer? */
     public static function canEnter(?User $user): bool
     {

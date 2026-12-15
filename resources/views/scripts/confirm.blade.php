@@ -2,9 +2,8 @@
 
 @section('title', 'Confirm run')
 
-@section('focus', '1')
-@section('crumb', 'Scripts')
-@section('crumb_url', route('scripts.index'))
+
+@section('form', '1')
 
 @section('admin')
     <div class="wide">

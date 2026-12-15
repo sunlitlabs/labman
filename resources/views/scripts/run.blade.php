@@ -2,15 +2,14 @@
 
 @section('title', 'Run '.$script->name)
 
-@section('focus', '1')
-@section('crumb', 'Scripts')
-@section('crumb_url', route('scripts.index'))
 
 @php
     $oldServers = array_map('strval', (array) ($old['servers'] ?? []));
     $oldGroups = (array) ($old['groups'] ?? []);
     $oldParam = (array) ($old['param'] ?? []);
 @endphp
+
+@section('form', '1')
 
 @section('admin')
     <div class="wide">

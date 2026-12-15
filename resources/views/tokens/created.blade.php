@@ -2,9 +2,8 @@
 
 @section('title', 'API token created')
 
-@section('focus', '1')
-@section('crumb', 'AI access')
-@section('crumb_url', route($back))
+
+@section('form', '1')
 
 @section('admin')
     <div class="wide">

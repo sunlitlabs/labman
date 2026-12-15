@@ -6,8 +6,12 @@
 
 @section('admin')
     @php($runOn = $canRun)
-    <h1>Servers</h1>
-    <p class="muted">Click a server to copy its SSH command.@can('admin') <a href="{{ route('machines.access') }}#copy-ssh">Change what is copied</a>.@endcan</p>
+    <x-page-head title="Servers">
+        Click a server to copy its SSH command.@can('admin') <a href="{{ route('machines.access') }}#copy-ssh">Change what is copied</a>.@endcan
+        <x-slot:actions>
+            @can('admin')<a class="btn btn-primary" href="{{ route('servers.create') }}">Add server</a>@endcan
+        </x-slot:actions>
+    </x-page-head>
 
     @include('partials.toolbar', ['kind' => 'servers', 'summary' => $summary, 'label' => 'server'])
 

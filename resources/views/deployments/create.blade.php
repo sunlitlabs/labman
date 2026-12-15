@@ -1,9 +1,6 @@
 @extends('layouts.admin')
 
 @section('title', 'Track apps')
-@section('focus', '1')
-@section('crumb', 'Apps')
-@section('crumb_url', route('deployments.index'))
 
 @section('admin')
     <h1>Track apps</h1>

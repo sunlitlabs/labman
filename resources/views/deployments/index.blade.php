@@ -3,17 +3,15 @@
 @section('title', 'Deployments')
 
 @section('admin')
-    <h1>Deployments</h1>
-    <p class="muted">Push to GitHub, and LabMan tells Coolify to deploy. <strong>Automatic</strong> apps deploy new commits by themselves; <strong>manual</strong> apps wait for you.</p>
-
-    @if ($errors->has('deploy'))
-        <div class="errors" role="alert"><ul><li>{{ $errors->first('deploy') }}</li></ul></div>
-    @endif
+    <x-page-head title="Deployments">
+        Push to GitHub, and LabMan tells Coolify to deploy. <strong>Automatic</strong> apps deploy new commits by themselves; <strong>manual</strong> apps wait for you.
+        <x-slot:actions>
+            @if ($connected)<a class="btn btn-primary" href="{{ route('deployments.create') }}">Track apps</a>@endif
+        </x-slot:actions>
+    </x-page-head>
 
     @unless ($connected)
         <div class="card empty">Coolify is not connected yet. <a href="{{ route('coolify.connection') }}">Connect it</a>.</div>
-    @else
-        <div class="toolbar"><a class="btn btn-primary" href="{{ route('deployments.create') }}">Track apps</a></div>
     @endunless
 
     @if ($apps->isNotEmpty())

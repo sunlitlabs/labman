@@ -1,4 +1,4 @@
-{{-- $kind: services|servers, $summary: state counts, $label, $addRoute --}}
+{{-- $kind: services|servers, $summary: state counts --}}
 <div class="toolbar">
     <div class="filter">
         <label class="sr-only" for="filter">Filter {{ $kind }}</label>
@@ -11,7 +11,4 @@
         @endforeach
     </div>
     <span id="conn" class="conn" hidden>Live updates paused: cannot reach the server.</span>
-    @can('admin')
-        <a class="btn btn-primary" href="{{ route($kind.'.create') }}">Add {{ $label }}</a>
-    @endcan
 </div>

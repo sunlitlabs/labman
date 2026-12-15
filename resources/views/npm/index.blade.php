@@ -21,7 +21,7 @@
         </div>
     @endif
 
-    <div class="card proxies">
+    <section class="proxies">
         <h2>Proxies <span class="hint">one per zone</span></h2>
         <div class="rows">
             @foreach ($proxies as $p)
@@ -73,7 +73,7 @@
         @else
             <p class="notice">Connect a proxy first. LabMan then walks you through matching your proxy hosts with your services, with sensible defaults already chosen.</p>
         @endif
-    </div>
+    </section>
 
     @if ($connected > 0)
         <form class="formcard" method="POST" action="{{ route('npm.auto') }}">

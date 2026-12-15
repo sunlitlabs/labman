@@ -3,12 +3,12 @@
 @section('title', 'Links')
 
 @section('content')
-    <h1>Links</h1>
-    <p class="muted">Bookmarks for things that are not services or servers, like a network controller or a cloud dashboard. They are never health-checked.</p>
-
-    @can('admin')
-        <div class="toolbar"><a class="btn primary" href="{{ route('links.create') }}">Add link</a></div>
-    @endcan
+    <x-page-head title="Links">
+        Bookmarks for things that are not services or servers, like a network controller or a cloud dashboard. They are never health-checked.
+        <x-slot:actions>
+            @can('admin')<a class="btn btn-primary" href="{{ route('links.create') }}">Add link</a>@endcan
+        </x-slot:actions>
+    </x-page-head>
 
     @if ($links->isEmpty())
         <div class="card empty">

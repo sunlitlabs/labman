@@ -3,15 +3,12 @@
 @section('title', 'Users')
 
 @section('admin')
-    <div class="toolbar">
-        <h1>Users</h1>
-        @can('admin')
-            <a class="btn btn-primary" href="{{ route('users.create') }}">Add user</a>
-        @endcan
-    </div>
-    @cannot('admin')
-        <p class="muted">You can view this list but only administrators can change it.</p>
-    @endcannot
+    <x-page-head title="Users">
+        @can('admin') Who can sign in to LabMan, and what they may do. @else You can view this list but only administrators can change it. @endcan
+        <x-slot:actions>
+            @can('admin')<a class="btn btn-primary" href="{{ route('users.create') }}">Add user</a>@endcan
+        </x-slot:actions>
+    </x-page-head>
 
     <table class="plain">
         <thead>

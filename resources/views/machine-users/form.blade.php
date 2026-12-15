@@ -2,15 +2,14 @@
 
 @section('title', $user->exists ? 'Edit '.$user->username : 'Add a server user')
 
-@section('focus', '1')
-@section('crumb', 'Server users')
-@section('crumb_url', route('machine-users.index'))
 
 @php
     $selAll = (bool) old('all', $selected['all']);
     $selGroups = (array) old('groups', $selected['groups']);
     $selServers = array_map('intval', (array) old('servers', $selected['servers']));
 @endphp
+
+@section('form', '1')
 
 @section('admin')
     <div class="wide">

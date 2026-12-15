@@ -19,6 +19,8 @@
     ];
 @endphp
 
+@section('form', '1')
+
 @section('admin')
     <h1>Access</h1>
     <p class="muted">

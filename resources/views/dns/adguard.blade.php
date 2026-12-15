@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
 @section('title', 'AdGuard Home')
-@section('crumb', 'DNS plan')
-@section('crumb_url', route('dns.index'))
+
+@section('form', '1')
 
 @section('admin')
     <h1>AdGuard Home</h1>

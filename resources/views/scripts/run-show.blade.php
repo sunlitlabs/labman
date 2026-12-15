@@ -4,9 +4,6 @@
 
 @section('body_attrs')data-task-url="{{ route('runs.status', $run) }}" data-task-total="{{ count($lines) }}" data-task-finished="{{ $run->isFinished() ? '1' : '0' }}" data-task-reload="1"@endsection
 
-@section('focus', '1')
-@section('crumb', $run->kind === 'users' ? 'Server users' : 'Scripts')
-@section('crumb_url', $run->kind === 'users' ? ($hosts->count() === 1 && $hosts->first()->server_id ? route('machine-users.machine', $hosts->first()->server_id) : route('machine-users.index')) : route('scripts.index'))
 
 @section('admin')
     <div class="toolbar">

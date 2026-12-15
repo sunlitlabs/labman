@@ -2,8 +2,9 @@
 
 @section('title', 'Nginx Proxy Manager')
 
+@section('form', '1')
+
 @section('admin')
-    <p class="crumbs"><a href="{{ route('npm.index') }}">&larr; All Nginx Proxy Managers</a></p>
     <h1>{{ $zones->count() > 1 ? $zone->name.' proxy' : 'Nginx Proxy Manager' }}</h1>
     <p class="muted">
         Import proxy hosts as services, or push LabMan's services back to NPM. Every change is previewed first and

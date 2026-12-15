@@ -1,10 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', $credential->exists ? 'Edit credential' : 'New credential')
+@section('title', $credential->exists ? 'Edit credential' : 'Add credential')
+
+@section('form', '1')
 
 @section('admin')
-    <p class="crumbs"><a href="{{ route('vault.index') }}">Vault</a></p>
-    <h1>{{ $credential->exists ? 'Edit '.$credential->name : 'New credential' }}</h1>
+    <h1>{{ $credential->exists ? 'Edit '.$credential->name : 'Add credential' }}</h1>
 
     <form class="card" method="POST" action="{{ $credential->exists ? route('vault.update', $credential) : route('vault.store') }}">
         @csrf

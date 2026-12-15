@@ -3,21 +3,24 @@
 @section('title', 'Zones')
 
 @section('admin')
-    <h1>Zones</h1>
-    <p class="muted">A zone is a trust level that servers belong to, such as management, internal, LAN or external. Higher levels are more trusted. LabMan uses the level only to warn, never to block. A lab with one zone sees no change anywhere else in LabMan.</p>
-
-    <div class="toolbar">
-        <a class="btn primary" href="{{ route('zones.wizard') }}">{{ $multiple ? 'Setup wizard' : 'Set up zones' }}</a>
+    <x-page-head title="Zones">
+        A zone is a trust level that servers belong to, such as management, internal, LAN or external. Higher levels are more trusted. LabMan uses the level only to warn, never to block. A lab with one zone sees no change anywhere else in LabMan.
+        <x-slot:actions>
+        <a class="btn btn-primary" href="{{ route('zones.wizard') }}">{{ $multiple ? 'Setup wizard' : 'Set up zones' }}</a>
         <a class="btn" href="{{ route('zones.create') }}">Add zone</a>
-        @if ($multiple)
-            <a class="btn" href="{{ route('dns.index') }}">DNS plan</a>
-            <a class="btn" href="{{ route('npm.mirrors') }}">Mirrors</a>
-            <form method="POST" action="{{ route('zones.refresh') }}" class="inline-form">
-                @csrf
-                <button class="btn" type="submit" data-busy="Asking every proxy…">Refresh proxy status</button>
-            </form>
-        @endif
-    </div>
+        </x-slot:actions>
+    </x-page-head>
+
+    @if ($multiple)
+        <div class="toolbar">
+        <a class="btn" href="{{ route('dns.index') }}">DNS plan</a>
+        <a class="btn" href="{{ route('npm.mirrors') }}">Mirrors</a>
+        <form method="POST" action="{{ route('zones.refresh') }}" class="inline-form">
+            @csrf
+            <button class="btn" type="submit" data-busy="Asking every proxy…">Refresh proxy status</button>
+        </form>
+        </div>
+    @endif
 
     @unless ($multiple)
         <div class="card">
