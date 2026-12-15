@@ -26,7 +26,7 @@ class HomeController extends Controller
         $canServers = Gate::allows('view-screen', 'servers');
 
         if ($canServices || $canServers) {
-            $services = $canServices ? Service::query()->with('server')->where('on_dashboard', true)->orderBy('group')->orderBy('name')->get() : collect();
+            $services = $canServices ? Service::query()->with(Gate::allows('admin') ? ['server', 'trackedApps'] : ['server'])->where('on_dashboard', true)->orderBy('group')->orderBy('name')->get() : collect();
             $servers = $canServers ? Server::query()->where('on_dashboard', true)->orderBy('group')->orderBy('name')->get() : collect();
             $links = Link::query()->where('on_dashboard', true)->orderBy('group')->orderBy('name')->get();
 

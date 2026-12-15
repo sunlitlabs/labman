@@ -33,9 +33,7 @@ final class Discovery
                 $link = $links[$item['uuid']] ?? null;
                 $item['state'] = $link?->ignored ? 'ignored' : ($link?->service ? 'linked' : 'unlinked');
                 $item['service'] = $link?->service;
-                $match = $servers->first(fn (Server $s) => $item['server_ip'] !== null && $s->address === $item['server_ip'])
-                    ?? $servers->first(fn (Server $s) => $item['server'] !== null && mb_strtolower($s->name) === mb_strtolower($item['server']));
-                $item['server_id'] = $match?->id;
+                $item['server_id'] = self::serverFor($item, $servers)?->id;
                 $item['suggestion'] = $item['state'] === 'unlinked' ? self::suggest($item, $services, $links->pluck('service_id')->filter()->all()) : null;
                 $out[] = $item;
             }
@@ -48,6 +46,52 @@ final class Discovery
     public static function find(string $uuid): array
     {
         return collect(self::resources())->firstWhere('uuid', $uuid) ?? throw new CoolifyException('Coolify no longer lists that resource.');
+    }
+
+    /**
+     * The service each application probably is: the one already linked, else an unlinked one with the same domain,
+     * or the same server and port.
+     *
+     * @param  list<array<string, mixed>>  $applications  as Coolify lists them
+     * @return array<string, int> Coolify id => service id
+     */
+    public static function serviceMatches(array $applications): array
+    {
+        $links = CoolifyLink::query()->whereNotNull('service_id')->pluck('service_id', 'uuid')->all();
+        $services = Service::query()->with('server')->get();
+        $servers = Server::query()->get();
+        $out = [];
+
+        foreach ($applications as $application) {
+            $item = self::describe('application', $application);
+            if ($item === null) {
+                continue;
+            }
+            $item['server_id'] = self::serverFor($item, $servers)?->id;
+            $id = $links[$item['uuid']] ?? self::suggest($item, $services, array_values(array_merge($links, $out)))?->id;
+            if ($id !== null) {
+                $out[$item['uuid']] = (int) $id;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Which service an application deploys; null unties it. Only LabMan's own record changes. */
+    public static function assign(string $uuid, ?Service $service): void
+    {
+        if ($service !== null) {
+            self::link($uuid, 'application', $service);
+        } else {
+            CoolifyLink::query()->where('uuid', $uuid)->delete();
+        }
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function serverFor(array $item, $servers): ?Server
+    {
+        return $servers->first(fn (Server $s) => $item['server_ip'] !== null && $s->address === $item['server_ip'])
+            ?? $servers->first(fn (Server $s) => $item['server'] !== null && mb_strtolower($s->name) === mb_strtolower($item['server']));
     }
 
     /** Link a resource to an existing service (the service itself is not touched). */

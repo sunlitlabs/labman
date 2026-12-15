@@ -9,7 +9,7 @@ use App\Scripts\SshKey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Validation and saving of a machine user, shared by the web form and the MCP tools. Omitted fields keep their value. */
+/** Validation and saving of a server user, shared by the web form and the MCP tools. Omitted fields keep their value. */
 final class MachineUserInput
 {
     public const USERNAME = '/^[a-z_][a-z0-9_-]{0,31}$/';
@@ -35,9 +35,9 @@ final class MachineUserInput
             } elseif (in_array($username, self::RESERVED, true)) {
                 $errors['username'] = "'{$username}' is a system account and cannot be managed here.";
             } elseif (MachineUser::query()->where('username', $username)->when($user, fn ($q) => $q->whereKeyNot($user->id))->exists()) {
-                $errors['username'] = 'There is already a machine user with this login name.';
+                $errors['username'] = 'There is already a server user with this login name.';
             } elseif ($user !== null && $username !== $user->username && $user->hosts()->exists()) {
-                $errors['username'] = 'This account is already on machines, so its login name cannot change. Disable it and make a new one.';
+                $errors['username'] = 'This account is already on servers, so its login name cannot change. Disable it and make a new one.';
             }
             $data['username'] = $username;
         }
@@ -147,7 +147,7 @@ final class MachineUserInput
             $out[] = ['server', (string) $server->id];
         }
 
-        // Machines left out of "every machine" or a group stay left out unless they are now named.
+        // Servers left out of "every machine" or a group stay left out unless they are now named.
         foreach ($current->where('kind', 'except') as $t) {
             if (! in_array(['server', $t->value], $out, true)) {
                 $out[] = ['except', $t->value];
@@ -158,7 +158,7 @@ final class MachineUserInput
         return array_values(array_map('unserialize', array_unique(array_map('serialize', $out))));
     }
 
-    /** Put an account on one machine, or take it off, without disturbing where else it lives. */
+    /** Put an account on one server, or take it off, without disturbing where else it lives. */
     public static function setOnServer(MachineUser $user, Server $server, bool $on): void
     {
         $user->targets()->whereIn('kind', ['server', 'except'])->where('value', (string) $server->id)->delete();
@@ -174,15 +174,15 @@ final class MachineUserInput
     }
 
     /**
-     * Take an account found on a machine into LabMan, with the sudo right and public keys it has there, assigned to
-     * that machine only (so no key or right spreads anywhere by itself).
+     * Take an account found on a server into LabMan, with the sudo right and public keys it has there, assigned to
+     * that server only (so no key or right spreads anywhere by itself).
      *
      * @throws \InvalidArgumentException
      */
     public static function adopt(Server $server, string $username): MachineUser
     {
         $found = collect(UserSync::lastScan($server)['accounts'] ?? [])->firstWhere('name', $username)
-            ?? throw new \InvalidArgumentException("'{$username}' was not found on {$server->name}. Scan the machine first.");
+            ?? throw new \InvalidArgumentException("'{$username}' was not found on {$server->name}. Scan the server first.");
         if ($username === SshKey::runUser($server)) {
             throw new \InvalidArgumentException("LabMan logs in as '{$username}', so it is not managed from here.");
         }
@@ -206,7 +206,7 @@ final class MachineUserInput
         ]);
     }
 
-    /** Can this account be deleted? Only when LabMan has nothing left on any machine to take back. */
+    /** Can this account be deleted? Only when LabMan has nothing left on any server to take back. */
     public static function canDelete(MachineUser $user): bool
     {
         return ! $user->hosts()->where('state', 'active')->exists();

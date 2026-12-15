@@ -98,7 +98,7 @@ class ScriptRunController extends Controller
     {
         Runner::requestStop($run);
 
-        return redirect()->route('runs.show', $run)->with('status', 'Stop requested: the run ends after the machine it is on.');
+        return redirect()->route('runs.show', $run)->with('status', 'Stop requested: the run ends after the server it is on.');
     }
 
     /** The audit trail. */

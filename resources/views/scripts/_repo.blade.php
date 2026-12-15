@@ -43,7 +43,7 @@
                     @include('partials.credential-select', ['id' => 'credential_id', 'field' => 'credential_id', 'kind' => 'any', 'current' => \App\Scripts\ScriptRepo::credentialId(), 'none' => 'No token'])
                 </div>
             </div>
-            <p class="hint">The token only needs to read the repository. Anyone who can push to this branch can run code on your machines through LabMan, so keep the repository private or protect the branch.</p>
+            <p class="hint">The token only needs to read the repository. Anyone who can push to this branch can run code on your servers through LabMan, so keep the repository private or protect the branch.</p>
             <div class="savebar"><button class="primary" type="submit">Save and pull</button></div>
         </form>
     </details>

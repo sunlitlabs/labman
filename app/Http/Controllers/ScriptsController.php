@@ -102,11 +102,11 @@ class ScriptsController extends Controller
         return redirect()->route('scripts.index')->with('status', 'Pulled: now at '.substr($commit, 0, 8).'.');
     }
 
-    /** Make LabMan's SSH key. Replacing an existing one locks LabMan out of every machine until they have the new key. */
+    /** Make LabMan's SSH key. Replacing an existing one locks LabMan out of every server until they have the new key. */
     public function generateKey(Request $request): RedirectResponse
     {
         if (SshKey::exists() && ! $request->boolean('replace')) {
-            return redirect()->route('machines.access')->withErrors(['scripts' => 'LabMan already has a key. Tick "replace" to make a new one (every machine then needs the new public key).']);
+            return redirect()->route('machines.access')->withErrors(['scripts' => 'LabMan already has a key. Tick "replace" to make a new one (every server then needs the new public key).']);
         }
 
         try {
@@ -115,6 +115,6 @@ class ScriptsController extends Controller
             return redirect()->route('machines.access')->withErrors(['scripts' => $e->getMessage()]);
         }
 
-        return redirect()->route('machines.access')->with('status', 'Made a new SSH key for LabMan. Add its public key to the machines.');
+        return redirect()->route('machines.access')->with('status', 'Made a new SSH key for LabMan. Add its public key to the servers.');
     }
 }

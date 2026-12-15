@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', $user->exists ? 'Edit '.$user->username : 'Add a machine user')
+@section('title', $user->exists ? 'Edit '.$user->username : 'Add a server user')
 
 @section('focus', '1')
-@section('crumb', 'Machine users')
+@section('crumb', 'Server users')
 @section('crumb_url', route('machine-users.index'))
 
 @php
@@ -14,7 +14,7 @@
 
 @section('admin')
     <div class="wide">
-        <h1>{{ $user->exists ? 'Edit '.$user->username : 'Add a machine user' }}</h1>
+        <h1>{{ $user->exists ? 'Edit '.$user->username : 'Add a server user' }}</h1>
 
         @if ($errors->any())
             <div class="errors" role="alert"><ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
@@ -42,7 +42,7 @@
                     </div>
                 </div>
                 <label class="check"><input type="checkbox" name="sudo" value="1" @checked(old('sudo', $user->sudo))> May use sudo without a password <span class="hint">written to /etc/sudoers.d/labman-&lt;name&gt;</span></label>
-                <label class="check"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $user->enabled))> Enabled <span class="hint">untick to take the account back from the machines at the next apply</span></label>
+                <label class="check"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $user->enabled))> Enabled <span class="hint">untick to take the account back from the servers at the next apply</span></label>
             </div>
 
             <div class="card">
@@ -56,7 +56,7 @@
 
             <div class="card">
                 <h2>Where the account lives</h2>
-                <label class="check"><input type="checkbox" name="all" value="1" @checked($selAll)> Every machine <span class="hint">including ones added later</span></label>
+                <label class="check"><input type="checkbox" name="all" value="1" @checked($selAll)> Every server <span class="hint">including ones added later</span></label>
                 @if ($targets['groups'])
                     <div class="field">
                         <label>Groups</label>

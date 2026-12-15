@@ -8,12 +8,13 @@ use App\Models\User;
 /**
  * The whole app's navigation, from one list. The top bar has one entry per thing you do:
  *
- *   Dashboard, Services, Servers, Links   what you look at day to day
+ *   Dashboard, Services, Links            what you look at day to day
+ *   Servers                               the servers, their users, scripts, runs, how LabMan logs in
  *   Network                               zones, proxies, DNS, other dashboards
- *   Machines                              scripts, runs, machine users, how LabMan logs in
+ *   Deployments                           Coolify apps, what Coolify runs, the connection
  *   Settings                              the site itself: general, who may see what, users, AI access, data
  *
- * Network, Machines and Settings are sections with their own tab strip. Every setting lives in the section
+ * Servers, Network, Deployments and Settings are sections with their own tab strip. Every setting lives in the section
  * of the feature it controls, and the same list feeds the top bar, the tab strip and the overview page.
  */
 final class Nav
@@ -34,7 +35,18 @@ final class Nav
         if (Access::allows($user, 'services')) {
             $sections[] = self::plain('services', 'Services', 'services.index', ['services.*']);
         }
-        if (Access::allows($user, 'servers')) {
+        if ($admin) {
+            // One section for everything about servers: the list, what is run on them and who can log in to them.
+            $scripts = \App\Scripts\ScriptRepo::configured();
+            $sections[] = self::section('servers', 'Servers', [
+                self::item('All servers', 'servers.index', ['servers.*'], 'Your machines: health, addresses and SSH commands'),
+                self::item('Users', 'machine-users.index', ['machine-users.*'], 'The accounts, SSH keys and sudo rights LabMan keeps on your servers, previewed first'),
+                self::item('Scripts', 'scripts.index', ['scripts.index', 'scripts.connect', 'scripts.disconnect', 'scripts.pull', 'scripts.run*'], 'Run scripts from a git repository on your servers over SSH',
+                    status: $scripts, detail: $scripts ? self::short((string) (\App\Scripts\ScriptRepo::config()['url'] ?? '')) : null),
+                self::item('Run history', 'runs.index', ['runs.*'], 'Everything that was run: who, what, where and what it printed'),
+                self::item('SSH access', 'machines.access', ['machines.access', 'scripts.key', 'scripts.check.*'], 'LabMan\'s SSH key, the account it runs scripts as, a check that it can reach every server, and the Copy SSH button'),
+            ]);
+        } elseif (Access::allows($user, 'servers')) {
             $sections[] = self::plain('servers', 'Servers', 'servers.index', ['servers.*']);
         }
         if (Access::allows($user, 'services') || Access::allows($user, 'servers')) {
@@ -59,15 +71,6 @@ final class Nav
                 self::item('Coolify resources', 'coolify.resources', ['coolify.resources', 'coolify.resource'], 'What Coolify runs: link it to your services or add it'),
                 self::item('Connection', 'coolify.connection', ['coolify.connection', 'coolify.connect', 'coolify.test', 'coolify.disconnect'], 'Coolify\'s address and the tokens LabMan uses',
                     status: $coolify !== null, detail: $coolify),
-            ]);
-
-            $scripts = \App\Scripts\ScriptRepo::configured();
-            $sections[] = self::section('machines', 'Machines', [
-                self::item('Scripts', 'scripts.index', ['scripts.index', 'scripts.connect', 'scripts.disconnect', 'scripts.pull', 'scripts.run*'], 'Run scripts from a git repository on your machines over SSH',
-                    status: $scripts, detail: $scripts ? self::short((string) (\App\Scripts\ScriptRepo::config()['url'] ?? '')) : null),
-                self::item('Run history', 'runs.index', ['runs.*'], 'Everything that was run: who, what, where and what it printed'),
-                self::item('Machine users', 'machine-users.index', ['machine-users.*'], 'The accounts, SSH keys and sudo rights LabMan keeps on your machines, previewed first'),
-                self::item('SSH access', 'machines.access', ['machines.access', 'scripts.key', 'scripts.check.*'], 'LabMan\'s SSH key, the account it runs scripts as, a check that it can reach every server, and the Copy SSH button'),
             ]);
         }
 

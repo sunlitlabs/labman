@@ -127,11 +127,21 @@ final class DeployTools
                 })),
 
             new Tool('deploy_app_track', 'Track a Coolify app', 'Start watching a Coolify application (manual mode). Records what Coolify last deployed and deploys nothing.',
-                $resource + ['name' => Tool::str('Name to show.'), 'repository' => Tool::str('GitHub repository, org/name. Default: what Coolify says.'), 'branch' => Tool::str('Branch. Default: what Coolify says.')], ['uuid'], 'admin', false, false,
+                $resource + ['name' => Tool::str('Name to show.'), 'repository' => Tool::str('GitHub repository, org/name. Default: what Coolify says.'), 'branch' => Tool::str('Branch. Default: what Coolify says.'), 'service' => Tool::str('Name of the LabMan service this app deploys. Default: the one that matches by domain or server and port.')], ['uuid'], 'admin', false, false,
                 fn (array $a) => self::guard(function () use ($a) {
                     $found = collect(app(CoolifyClient::class)->list('applications'))->firstWhere('uuid', $a['uuid']) ?? throw new ToolException('Coolify has no application with that id.');
 
-                    return ['app' => self::present(Deployer::track((string) $a['uuid'], (string) ($a['name'] ?? $found['name'] ?? ''), (string) ($a['repository'] ?? $found['git_repository'] ?? ''), (string) ($a['branch'] ?? $found['git_branch'] ?? '')))];
+                    $service = null;
+                    if (filled($a['service'] ?? null)) {
+                        $service = Service::query()->where('name', (string) $a['service'])->first() ?? throw new ToolException("There is no service '{$a['service']}'.");
+                    }
+                    $tracked = Deployer::track((string) $a['uuid'], (string) ($a['name'] ?? $found['name'] ?? ''), (string) ($a['repository'] ?? $found['git_repository'] ?? ''), (string) ($a['branch'] ?? $found['git_branch'] ?? ''));
+                    $service ??= Service::find(Discovery::serviceMatches([$found])[$tracked->uuid] ?? null);
+                    if ($service !== null) {
+                        Discovery::assign($tracked->uuid, $service);
+                    }
+
+                    return ['app' => self::present($tracked)];
                 })),
 
             new Tool('deploy_app_untrack', 'Stop tracking an app', 'LabMan forgets the app and its recorded history. Coolify is not changed.',
@@ -183,7 +193,7 @@ final class DeployTools
     private static function present(TrackedApp $a): array
     {
         return [
-            'name' => $a->name, 'uuid' => $a->uuid, 'repository' => $a->repository, 'branch' => $a->branch, 'mode' => $a->mode, 'state' => $a->state(),
+            'name' => $a->name, 'services' => $a->services()->pluck('name')->all(), 'uuid' => $a->uuid, 'repository' => $a->repository, 'branch' => $a->branch, 'mode' => $a->mode, 'state' => $a->state(),
             'deployed_commit' => $a->deployed_commit, 'newest_commit' => $a->latest_commit, 'waiting' => $a->waiting, 'waiting_commits' => $a->waiting_commits ?? [],
             'problem' => $a->error, 'checked_at' => $a->checked_at?->toIso8601String(),
         ];

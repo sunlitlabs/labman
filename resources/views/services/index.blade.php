@@ -37,6 +37,7 @@
                                 @else
                                     <span class="nm">{{ $service->name }}</span>
                                 @endif
+                                @include('partials.deploy-chips')
                                 @if ($service->notes)<small>{{ $service->notes }}</small>@endif
                             </div>
                             @php($names = \App\Support\Domains::namesOf($service))
@@ -55,6 +56,7 @@
                             @include('partials.detail', ['item' => $service])
                             <div class="cell actions">
                                 @can('admin')<a href="{{ route('services.edit', $service) }}">Edit</a>@endcan
+                                @can('admin')@foreach ($service->trackedApps->filter->behind() as $app)<a href="{{ route('deployments.show', $app) }}" title="Review and deploy {{ $app->name }}">Deploy</a>@endforeach @endcan
                                 @if ($service->hasUpdate())@can('admin')<a href="{{ route('services.run-update', $service) }}" title="Run this service's update workbook">Update</a>@endcan @endif
                             </div>
                         </article>

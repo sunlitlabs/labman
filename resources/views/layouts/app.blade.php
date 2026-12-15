@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="manifest" href="{{ route('manifest') }}">
     <link rel="apple-touch-icon" href="{{ asset('app-icons/apple-touch-icon.png') }}">
-    <meta name="theme-color" content="#2557d6">
+    <meta name="theme-color" content="#141b2d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="{{ \App\Support\Settings::title() }}">
@@ -16,14 +16,15 @@
     <script src="{{ asset('js/labman.js') }}" defer></script>
     @stack('scripts')
 </head>
-<body @yield('body_attrs')>
+@php($sections = request()->is('setup') || \App\Node\Mode::isNode() ? [] : \App\Support\Nav::sections(auth()->user()))
+<body class="{{ $sections ? 'has-nav' : '' }}" @yield('body_attrs')>
 <header class="top">
     <div class="top-inner">
         <a class="brand" href="{{ url('/') }}"><img class="brand-mark" src="{{ asset('favicon.svg') }}" alt="" width="26" height="26">{{ \App\Support\Settings::title() }}</a>
         @unless (request()->is('setup') || \App\Node\Mode::isNode())
         <nav class="nav" aria-label="Main">
-            @foreach (\App\Support\Nav::sections(auth()->user()) as $section)
-                <a href="{{ route($section['route']) }}" @if(request()->routeIs($section['match'])) aria-current="page" @endif>{{ $section['title'] }}</a>
+            @foreach ($sections as $section)
+                <a href="{{ route($section['route']) }}" @if(request()->routeIs($section['match'])) aria-current="page" @endif class="nav-{{ $section['key'] }}">{{ $section['title'] }}</a>
             @endforeach
         </nav>
         <div class="who">

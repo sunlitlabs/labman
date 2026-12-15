@@ -20,17 +20,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-/** Admin: the accounts and SSH keys LabMan keeps on your machines, and the preview/apply that puts them there. */
+/** Admin: the accounts and SSH keys LabMan keeps on your servers, and the preview/apply that puts them there. */
 class MachineUserController extends Controller
 {
-    /** Who is where: every account LabMan knows or has seen, against every machine. */
+    /** Who is where: every account LabMan knows or has seen, against every server. */
     public function index()
     {
         $users = MachineUser::query()->with(['keys', 'targets', 'hosts'])->orderBy('username')->get();
         $servers = Server::query()->orderBy('name')->get();
         $scans = $servers->mapWithKeys(fn (Server $s) => [$s->id => UserSync::lastScan($s)]);
 
-        // machine id => account name => what the scan saw
+        // server id => account name => what the scan saw
         $found = $scans->map(fn ($scan) => collect($scan['accounts'] ?? [])->keyBy('name'));
         $managed = $users->pluck('username')->all();
 
@@ -45,7 +45,7 @@ class MachineUserController extends Controller
         ]);
     }
 
-    /** Save the ticks of the who-is-where table (nothing changes on a machine until preview and apply). */
+    /** Save the ticks of the who-is-where table (nothing changes on a server until preview and apply). */
     public function assign(Request $request): RedirectResponse
     {
         $users = MachineUser::query()->with('targets')->whereKey(array_map('intval', (array) $request->input('users', [])))->get();
@@ -63,10 +63,10 @@ class MachineUserController extends Controller
             }
         }
 
-        return redirect()->route('machine-users.index')->with('status', $changed ? "Saved {$changed} change(s). Preview them to put them on the machines." : 'Nothing was changed.');
+        return redirect()->route('machine-users.index')->with('status', $changed ? "Saved {$changed} change(s). Preview them to put them on the servers." : 'Nothing was changed.');
     }
 
-    /** Take an account found on a machine into LabMan. */
+    /** Take an account found on a server into LabMan. */
     public function adopt(Request $request, Server $server): RedirectResponse
     {
         try {
@@ -79,12 +79,12 @@ class MachineUserController extends Controller
         return back()->with('status', "LabMan now manages {$user->username} on {$server->name}. It has ".$user->keys()->count().' key(s); check them and sudo under Edit.');
     }
 
-    /** Stop managing an account: LabMan forgets it, and every machine stays exactly as it is. */
+    /** Stop managing an account: LabMan forgets it, and every server stays exactly as it is. */
     public function forget(MachineUser $machineUser): RedirectResponse
     {
         $machineUser->delete();
 
-        return redirect()->route('machine-users.index')->with('status', "LabMan no longer manages {$machineUser->username}. Nothing on any machine was changed.");
+        return redirect()->route('machine-users.index')->with('status', "LabMan no longer manages {$machineUser->username}. Nothing on any server was changed.");
     }
 
     public function create()
@@ -96,7 +96,7 @@ class MachineUserController extends Controller
     {
         $user = MachineUserInput::save($this->input($request));
 
-        return redirect()->route('machine-users.index')->with('status', "Saved {$user->username}. Preview the changes to put it on the machines.");
+        return redirect()->route('machine-users.index')->with('status', "Saved {$user->username}. Preview the changes to put it on the servers.");
     }
 
     public function edit(MachineUser $machineUser)
@@ -118,20 +118,20 @@ class MachineUserController extends Controller
     {
         MachineUserInput::save($this->input($request), $machineUser);
 
-        return redirect()->route('machine-users.index')->with('status', "Saved {$machineUser->username}. Preview the changes to update the machines.");
+        return redirect()->route('machine-users.index')->with('status', "Saved {$machineUser->username}. Preview the changes to update the servers.");
     }
 
     public function destroy(MachineUser $machineUser): RedirectResponse
     {
         if (! MachineUserInput::canDelete($machineUser)) {
-            return redirect()->route('machine-users.index')->withErrors(['machine_users' => "{$machineUser->username} is still on machines. Disable it (or remove its machines), preview and apply so LabMan takes it back, then delete it."]);
+            return redirect()->route('machine-users.index')->withErrors(['machine_users' => "{$machineUser->username} is still on servers. Disable it (or remove its servers), preview and apply so LabMan takes it back, then delete it."]);
         }
         $machineUser->delete();
 
-        return redirect()->route('machine-users.index')->with('status', 'Deleted. Nothing on any machine was changed.');
+        return redirect()->route('machine-users.index')->with('status', 'Deleted. Nothing on any server was changed.');
     }
 
-    /** One machine: the accounts it really has, what LabMan wants on it, and what is queued. */
+    /** One server: the accounts it really has, what LabMan wants on it, and what is queued. */
     public function machine(Server $server)
     {
         $scan = UserSync::lastScan($server);
@@ -168,7 +168,7 @@ class MachineUserController extends Controller
         ]);
     }
 
-    /** Look at the accounts on one machine (changes nothing). The page script asks for JSON to show progress. */
+    /** Look at the accounts on one server (changes nothing). The page script asks for JSON to show progress. */
     public function scan(Request $request, Server $server): RedirectResponse|JsonResponse
     {
         try {
@@ -184,7 +184,7 @@ class MachineUserController extends Controller
             : redirect()->route('machine-users.machine', $server)->with('status', 'Looked at the accounts on '.$server->name.'.');
     }
 
-    /** Queue accounts LabMan did not make to lose their keys, sudo rights and login on this machine. */
+    /** Queue accounts LabMan did not make to lose their keys, sudo rights and login on this server. */
     public function queueRemovals(Request $request, Server $server): RedirectResponse
     {
         $request->validate(['accounts' => ['required', 'array'], 'accounts.*' => ['string', 'max:32']], ['accounts.required' => 'Tick the accounts to take access from.']);
@@ -195,7 +195,7 @@ class MachineUserController extends Controller
         }
 
         if ($queued === 0) {
-            return back()->withErrors(['machine_users' => 'Nothing was queued. Scan the machine first; LabMan will not touch system accounts, the account it logs in as, or users it manages (edit those instead).']);
+            return back()->withErrors(['machine_users' => 'Nothing was queued. Scan the server first; LabMan will not touch system accounts, the account it logs in as, or users it manages (edit those instead).']);
         }
 
         return back()->with('status', "Queued {$queued} account(s). Preview the changes, then apply them.");
@@ -211,14 +211,14 @@ class MachineUserController extends Controller
         return back()->with('status', 'Left that account alone.');
     }
 
-    /** Make a preview run: what would change on the machines (nothing is changed). */
+    /** Make a preview run: what would change on the servers (nothing is changed). */
     public function preview(Request $request): RedirectResponse
     {
         try {
             $servers = $request->boolean('everything') || ! $request->hasAny(['servers', 'groups'])
                 ? Server::query()->orderBy('name')->get()
                 : Targets::resolve((array) $request->input('servers', []), (array) $request->input('groups', []));
-            $run = Runner::forUsers($servers, true, (string) $request->user()->name, 'ui', null, 'Preview of machine users');
+            $run = Runner::forUsers($servers, true, (string) $request->user()->name, 'ui', null, 'Preview of server users');
         } catch (ScriptException $e) {
             return redirect()->route('machine-users.index')->withErrors(['machine_users' => $e->getMessage()]);
         }

@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Nav;
 
-/** The overview page under Settings: what needs attention, then every page of Network, Machines and Settings. */
+/** The overview page under Settings: what needs attention, then every page of Servers, Network, Deployments and Settings. */
 class AdminController extends Controller
 {
     public function index()

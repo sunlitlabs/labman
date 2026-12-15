@@ -6,6 +6,9 @@ use App\Domain\ServiceInput;
 use App\Http\Requests\ServiceRequest;
 use App\Models\Server;
 use App\Models\Service;
+use App\Models\TrackedApp;
+use App\Coolify\Discovery;
+use App\Support\Access;
 use App\Monitoring\Diagnoser;
 use App\Monitoring\StatusView;
 use App\Support\Settings;
@@ -16,7 +19,7 @@ class ServiceController extends Controller
 {
     public function index()
     {
-        $services = Service::query()->with('server')->orderBy('group')->orderBy('name')->get();
+        $services = Service::query()->with(Access::isAdmin(auth()->user()) ? ['server', 'trackedApps'] : ['server'])->orderBy('group')->orderBy('name')->get();
 
         return view('services.index', [
             'services' => $services,
@@ -71,6 +74,7 @@ class ServiceController extends Controller
     {
         return view('services.form', [
             'service' => $service,
+            'apps' => TrackedApp::query()->with('services')->orderBy('name')->get(),
             'servers' => Server::orderBy('name')->get(['id', 'name', 'address', 'zone_id']),
             'scripts' => $this->updateScripts(),
         ]);
@@ -81,6 +85,25 @@ class ServiceController extends Controller
         $service->update($request->payload());
 
         return redirect()->route('services.index')->with('status', 'Service updated.');
+    }
+
+    /** Say which tracked Coolify app deploys this service. */
+    public function deployment(Request $request, Service $service): RedirectResponse
+    {
+        $data = $request->validate(['app_id' => ['nullable', 'integer', 'exists:tracked_apps,id']]);
+        $chosen = TrackedApp::find($data['app_id'] ?? null);
+
+        // One choice on this page: untie the other tracked apps, leave links to other Coolify resources alone.
+        foreach ($service->trackedApps()->get() as $app) {
+            if ($app->id !== $chosen?->id) {
+                Discovery::assign($app->uuid, null);
+            }
+        }
+        if ($chosen !== null) {
+            Discovery::assign($chosen->uuid, $service);
+        }
+
+        return redirect()->route('services.edit', $service)->with('status', $chosen ? "{$chosen->name} now deploys {$service->name}." : "{$service->name} is not tied to a deployment.");
     }
 
     /** Probe the service several ways and show what would make its health check pass. */

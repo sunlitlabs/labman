@@ -16,11 +16,11 @@
             </p>
             <ul class="changes">
                 <li><span class="field">Script</span> <span class="mono">{{ $script->key }}</span> at repository commit <span class="mono">{{ $commit ? substr($commit, 0, 8) : 'unknown' }}</span> (sha256 <span class="mono">{{ substr($script->sha(), 0, 12) }}</span>)</li>
-                <li><span class="field">Machines</span> {{ $servers->pluck('name')->implode(', ') }}</li>
+                <li><span class="field">Servers</span> {{ $servers->pluck('name')->implode(', ') }}</li>
                 <li><span class="field">Runs as</span>
                     @if ($runAs) <span class="mono">{{ $runAs }}</span> (through sudo from the SSH user)
                     @elseif ($script->sudo) root (through sudo from the SSH user)
-                    @else the SSH user of each machine @endif
+                    @else the SSH user of each server @endif
                 </li>
                 <li><span class="field">Mode</span> {{ $in['dry_run'] ? 'Dry run: nothing is changed' : ($script->changes ? 'For real: changes will be made' : 'Read-only: it only looks') }}</li>
                 @foreach ($values as $name => $v)
@@ -41,7 +41,7 @@
             @foreach ($in['groups'] as $g)<input type="hidden" name="groups[]" value="{{ $g }}">@endforeach
             @foreach ($servers as $s)<input type="hidden" name="servers[]" value="{{ $s->id }}">@endforeach
             @foreach ($in['param'] as $name => $v)<input type="hidden" name="param[{{ $name }}]" value="{{ $v }}">@endforeach
-            <label class="check"><input type="checkbox" name="confirm" value="1" required> I have checked the machines and mode above</label>
+            <label class="check"><input type="checkbox" name="confirm" value="1" required> I have checked the servers and mode above</label>
             <button class="primary" type="submit">{{ $in['dry_run'] ? 'Dry run now' : 'Run now' }}</button>
             <a class="btn" href="{{ route('scripts.run', $script->key) }}">Back</a>
         </form>

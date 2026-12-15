@@ -17,7 +17,7 @@
         <form method="POST" action="{{ route('deployments.store') }}">
             @csrf
             <table class="plain">
-                <thead><tr><th>Application</th><th>Repository</th><th>Branch</th></tr></thead>
+                <thead><tr><th>Application</th><th>Repository</th><th>Branch</th><th>Service it deploys</th></tr></thead>
                 <tbody>
                     @foreach ($choices as $c)
                         <tr>
@@ -25,6 +25,12 @@
                                 <input type="hidden" name="name[{{ $c['uuid'] }}]" value="{{ $c['name'] }}"></td>
                             <td><input type="text" name="repository[{{ $c['uuid'] }}]" value="{{ $c['repository'] }}" aria-label="Repository of {{ $c['name'] }}"></td>
                             <td><input type="text" name="branch[{{ $c['uuid'] }}]" value="{{ $c['branch'] }}" aria-label="Branch of {{ $c['name'] }}"></td>
+                            <td><select name="service[{{ $c['uuid'] }}]" aria-label="Service deployed by {{ $c['name'] }}">
+                                <option value="">none</option>
+                                @foreach ($services as $service)
+                                    <option value="{{ $service->id }}" @selected(($matches[$c['uuid']] ?? null) === $service->id)>{{ $service->name }}</option>
+                                @endforeach
+                            </select></td>
                         </tr>
                     @endforeach
                 </tbody>

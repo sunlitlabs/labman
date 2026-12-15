@@ -4,7 +4,7 @@
 
 @section('admin')
     <h1>Overview</h1>
-    <p class="muted">{{ $admin ? 'Every page that sets LabMan up, grouped as in the menu: Network, Machines and Settings.' : 'You can view these settings; only administrators can change them.' }}</p>
+    <p class="muted">{{ $admin ? 'Every page that sets LabMan up, grouped as in the menu: Servers, Network, Deployments and Settings.' : 'You can view these settings; only administrators can change them.' }}</p>
 
     @if ($pending > 0)
         <a class="alertcard" href="{{ route('users.index') }}">

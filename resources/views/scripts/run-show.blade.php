@@ -5,7 +5,7 @@
 @section('body_attrs')data-task-url="{{ route('runs.status', $run) }}" data-task-total="{{ count($lines) }}" data-task-finished="{{ $run->isFinished() ? '1' : '0' }}" data-task-reload="1"@endsection
 
 @section('focus', '1')
-@section('crumb', $run->kind === 'users' ? 'Machine users' : 'Scripts')
+@section('crumb', $run->kind === 'users' ? 'Server users' : 'Scripts')
 @section('crumb_url', $run->kind === 'users' ? ($hosts->count() === 1 && $hosts->first()->server_id ? route('machine-users.machine', $hosts->first()->server_id) : route('machine-users.index')) : route('scripts.index'))
 
 @section('admin')
@@ -27,7 +27,7 @@
         <ul class="changes">
             <li><span class="field">Who</span> {{ $run->actor }} <span class="muted">({{ $run->source }})</span></li>
             <li><span class="field">When</span> {{ $run->created_at->format('Y-m-d H:i:s') }}@if ($run->duration() !== null) · {{ $run->duration() }}s @endif</li>
-            <li><span class="field">Machines</span> {{ $run->target_label }}</li>
+            <li><span class="field">Servers</span> {{ $run->target_label }}</li>
             @if ($run->script_key)
                 <li><span class="field">Script</span> <span class="mono">{{ $run->script_key }}</span> @if ($run->script_commit) at commit <span class="mono">{{ substr($run->script_commit, 0, 8) }}</span> @endif <span class="muted">(sha256 {{ substr((string) $run->script_sha, 0, 12) }})</span></li>
             @endif
@@ -56,7 +56,7 @@
     @endif
 
     <table class="plain">
-        <thead><tr><th>Machine</th><th>Result</th><th>Exit</th><th>Took</th></tr></thead>
+        <thead><tr><th>Server</th><th>Result</th><th>Exit</th><th>Took</th></tr></thead>
         <tbody>
             @foreach ($hosts as $h)
                 <tr>

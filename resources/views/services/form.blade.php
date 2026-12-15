@@ -177,7 +177,7 @@
                         <textarea id="update_params_text" name="update_params_text" rows="3" spellcheck="false">{{ old('update_params_text', collect((array) $service->update_params)->map(fn ($v, $k) => $k.'='.$v)->implode("\n")) }}</textarea>
                     </div>
                 @else
-                    <p class="hint">Connect the scripts repository (Machines > Scripts) to pick a script here.</p>
+                    <p class="hint">Connect the scripts repository (Servers > Scripts) to pick a script here.</p>
                 @endif
             </section>
 
@@ -270,6 +270,38 @@
                     {{ $service->npm_host_id ? 'Linked to NPM proxy host #'.$service->npm_host_id.'.' : 'Not linked to a proxy host yet.' }}
                 </p>
                 <a class="btn" href="{{ route('npm.wizard', ['service' => $service->id]) }}">Compare with NPM…</a>
+            </div>
+        @endif
+
+        @if ($service->exists && ($apps->isNotEmpty() || \App\Coolify\Connection::exists()))
+            @php($mine = $apps->first(fn ($a) => $a->services->contains('id', $service->id)))
+            <div class="formcard" id="deployment">
+                <h2>Deployment</h2>
+                @if ($apps->isEmpty())
+                    <p class="sub">No Coolify apps are tracked yet. <a href="{{ route('deployments.create') }}">Track apps</a> to deploy this service from here.</p>
+                @else
+                    <p class="sub">The Coolify app that deploys this service. Its state then shows next to the service, and you can deploy from there.</p>
+                    <form method="POST" action="{{ route('services.deployment', $service) }}">
+                        @csrf @method('PUT')
+                        <div class="field">
+                            <label for="app_id">Deployed by</label>
+                            <select id="app_id" name="app_id">
+                                <option value="">nothing</option>
+                                @foreach ($apps as $a)
+                                    <option value="{{ $a->id }}" @selected($mine?->id === $a->id)>{{ $a->name }} ({{ $a->repository }}){{ $a->services->isNotEmpty() && ! $a->services->contains('id', $service->id) ? ' - now on '.$a->services->first()->name : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="actions">
+                            <button class="btn" type="submit">Save link</button>
+                            @if ($mine)
+                                @php($badge = $mine->badge())
+                                <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span>
+                                <a href="{{ route('deployments.show', $mine) }}">Open deployment</a>
+                            @endif
+                        </div>
+                    </form>
+                @endif
             </div>
         @endif
 

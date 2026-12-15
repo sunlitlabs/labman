@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A Coolify application LabMan watches: its repository branch, and whether new commits deploy by themselves. */
@@ -18,6 +19,25 @@ class TrackedApp extends Model
     protected function casts(): array
     {
         return ['waiting_commits' => 'array', 'next_check_at' => 'datetime', 'checked_at' => 'datetime'];
+    }
+
+    /** The LabMan services this app deploys. */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'coolify_links', 'uuid', 'service_id', 'uuid', 'id')->orderBy('name');
+    }
+
+    /** The state as a colour and a few words, the same everywhere it is shown. @return array{tone: string, text: string} */
+    public function badge(): array
+    {
+        return match ($this->state()) {
+            'deploying' => ['tone' => 'busy', 'text' => 'deploying'],
+            'up to date' => ['tone' => 'up', 'text' => 'up to date'],
+            'waiting' => ['tone' => 'degraded', 'text' => $this->waiting ? "{$this->waiting} to deploy" : 'waiting'],
+            'failed' => ['tone' => 'down', 'text' => 'deploy failed'],
+            'error' => ['tone' => 'down', 'text' => 'check failed'],
+            default => ['tone' => 'unknown', 'text' => 'not checked'],
+        };
     }
 
     public function deployments(): HasMany

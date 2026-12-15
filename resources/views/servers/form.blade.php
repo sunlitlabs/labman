@@ -62,7 +62,7 @@
 
             <section class="formcard">
                 <h2>Run scripts as</h2>
-                <p class="sub">The account LabMan logs in as to run scripts and machine-user changes. It is not the Copy SSH user above.</p>
+                <p class="sub">The account LabMan logs in as to run scripts and server-user changes. It is not the Copy SSH user above.</p>
                 <div class="field">
                     <label for="run_user">User <span class="hint">blank = the default run user on the SSH access page</span></label>
                     <input id="run_user" name="run_user" type="text" maxlength="32" autocomplete="off" value="{{ old('run_user', $server->run_user) }}">
@@ -71,7 +71,7 @@
 
             <section class="formcard">
                 <h2>More addresses</h2>
-                <p class="sub">For a machine reachable another way, such as a Wi-Fi address next to the LAN one. Each can have its own domain. The main address above is the preferred one; these show on the dashboard with their own status dot and never turn it yellow when they are down.</p>
+                <p class="sub">For a server reachable another way, such as a Wi-Fi address next to the LAN one. Each can have its own domain. The main address above is the preferred one; these show on the dashboard with their own status dot and never turn it yellow when they are down.</p>
                 @include('partials.alternates', ['model' => $server])
             </section>
 

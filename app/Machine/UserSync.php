@@ -16,8 +16,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Machine users: the accounts, SSH keys and sudo rights LabMan keeps on your machines. Not a script: LabMan builds
- * the desired state for each machine itself, sends it with a fixed, reviewed shell script (resources/remote/users.sh)
+ * Server users: the accounts, SSH keys and sudo rights LabMan keeps on your servers. Not a script: LabMan builds
+ * the desired state for each server itself, sends it with a fixed, reviewed shell script (resources/remote/users.sh)
  * and records what it did, so it can take back exactly what it gave and nothing else.
  *
  * Accounts are never deleted. Taking one back removes its keys and sudo rights, and disables the account if LabMan
@@ -25,17 +25,17 @@ use Illuminate\Support\Facades\Cache;
  */
 final class UserSync
 {
-    /** Login shells a machine user may be given. */
+    /** Login shells a server user may be given. */
     public const SHELLS = ['/bin/bash', '/bin/sh', '/bin/zsh', '/usr/bin/zsh', '/usr/bin/fish', '/bin/dash'];
 
-    /** The users that belong on a machine. @return Collection<int, MachineUser> */
+    /** The users that belong on a server. @return Collection<int, MachineUser> */
     public static function desiredFor(Server $server): Collection
     {
         return MachineUser::query()->with(['keys', 'targets'])->where('enabled', true)->orderBy('username')->get()
             ->filter(fn (MachineUser $u) => self::isAssigned($u, $server))->values();
     }
 
-    /** Is this account meant to be on this machine (whether or not it is switched on)? A machine exception wins. */
+    /** Is this account meant to be on this server (whether or not it is switched on)? A server exception wins. */
     public static function isAssigned(MachineUser $user, Server $server): bool
     {
         if ($user->targets->contains(fn ($t) => $t->kind === 'except' && (int) $t->value === $server->id)) {
@@ -52,9 +52,9 @@ final class UserSync
     }
 
     /**
-     * What a machine should look like, as the lines the remote script reads, plus a hash that changes when any of it does.
+     * What a server should look like, as the lines the remote script reads, plus a hash that changes when any of it does.
      *
-     * @return array{lines: string, hash: string, add: list<string>, retire: list<string>}|null null when there is nothing for this machine
+     * @return array{lines: string, hash: string, add: list<string>, retire: list<string>}|null null when there is nothing for this server
      */
     public static function specFor(Server $server): ?array
     {
@@ -99,9 +99,9 @@ final class UserSync
     }
 
     /**
-     * Is this machine up to date with what LabMan wants on it?
+     * Is this server up to date with what LabMan wants on it?
      *
-     * @return array{state: 'none'|'current'|'pending'|'failed', at: ?\Illuminate\Support\Carbon}  failed = the last attempt could not finish (for example the machine is off)
+     * @return array{state: 'none'|'current'|'pending'|'failed', at: ?\Illuminate\Support\Carbon}  failed = the last attempt could not finish (for example the server is off)
      */
     public static function state(Server $server): array
     {
@@ -138,7 +138,7 @@ final class UserSync
     }
 
     /**
-     * Look at the accounts on a machine (changes nothing) and remember what was found. A failure is remembered too, so
+     * Look at the accounts on a server (changes nothing) and remember what was found. A failure is remembered too, so
      * the pages can say why, next to whatever an earlier look found.
      *
      * @return array{at: int, accounts: list<array<string, mixed>>, error: ?string}
@@ -207,7 +207,7 @@ final class UserSync
     }
 
     /**
-     * The script text for one machine (the fixed script with this machine's desired state in front of it).
+     * The script text for one server (the fixed script with this machine's desired state in front of it).
      *
      * @throws ScriptException
      */
@@ -215,7 +215,7 @@ final class UserSync
     {
         $script = (string) file_get_contents(resource_path('remote/users.sh'));
         if ($script === '') {
-            throw new ScriptException('The machine users script is missing from this installation.');
+            throw new ScriptException('The server users script is missing from this installation.');
         }
         do {
             $token = 'LABMAN_SPEC_'.bin2hex(random_bytes(6));
@@ -234,8 +234,8 @@ final class UserSync
     }
 
     /**
-     * Remember what a real run did on a machine: which accounts LabMan made, which it now has, which it took back.
-     * Accounts are recorded only from what the machine reported, never from what was merely asked.
+     * Remember what a real run did on a server: which accounts LabMan made, which it now has, which it took back.
+     * Accounts are recorded only from what the server reported, never from what was merely asked.
      */
     public static function recordApplied(Server $server, string $spec, string $hash, string $output, bool $success): void
     {
@@ -250,7 +250,7 @@ final class UserSync
             $name = $f[1] ?? '';
 
             if (($f[0] ?? '') === 'X') {
-                // An account that was not LabMan's: done only when the machine said it disabled it.
+                // An account that was not LabMan's: done only when the server said it disabled it.
                 if (str_contains($output, "+ disable account {$name} ") || str_contains($output, "note: {$name} is already gone")) {
                     MachineUserRemoval::query()->where('server_id', $server->id)->where('username', $name)->update(['state' => 'done', 'done_at' => now()]);
                 }

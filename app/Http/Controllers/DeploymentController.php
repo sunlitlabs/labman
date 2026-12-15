@@ -19,7 +19,7 @@ class DeploymentController extends Controller
     public function index()
     {
         return view('deployments.index', [
-            'connected' => Connection::exists(), 'apps' => TrackedApp::query()->orderBy('name')->get(),
+            'connected' => Connection::exists(), 'apps' => TrackedApp::query()->with('services')->orderBy('name')->get(),
         ]);
     }
 
@@ -27,9 +27,12 @@ class DeploymentController extends Controller
     {
         $choices = [];
         $error = null;
+        $matches = [];
         try {
             $tracked = TrackedApp::query()->pluck('uuid')->all();
-            foreach (app(CoolifyClient::class)->list('applications') as $a) {
+            $applications = app(CoolifyClient::class)->list('applications');
+            $matches = Discovery::serviceMatches($applications);
+            foreach ($applications as $a) {
                 $repo = Deployer::repository((string) ($a['git_repository'] ?? ''));
                 if ($repo !== null && ! in_array($a['uuid'] ?? '', $tracked, true)) {
                     $choices[] = ['uuid' => (string) $a['uuid'], 'name' => (string) ($a['name'] ?? $repo), 'repository' => $repo, 'branch' => (string) ($a['git_branch'] ?? 'main')];
@@ -39,7 +42,8 @@ class DeploymentController extends Controller
             $error = $e->getMessage();
         }
 
-        return view('deployments.create', ['choices' => $choices, 'problem' => $error]);
+        return view('deployments.create', ['choices' => $choices, 'problem' => $error, 'matches' => $matches,
+            'services' => Service::query()->orderBy('name')->get(['id', 'name'])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -51,22 +55,41 @@ class DeploymentController extends Controller
         $names = (array) $request->input('name', []);
         $repos = (array) $request->input('repository', []);
         $branches = (array) $request->input('branch', []);
+        $links = (array) $request->input('service', []);
         $done = 0;
+        $tied = 0;
         try {
             foreach ($picked as $uuid) {
                 Deployer::track((string) $uuid, (string) ($names[$uuid] ?? ''), (string) ($repos[$uuid] ?? ''), (string) ($branches[$uuid] ?? ''));
                 $done++;
+                if ($service = Service::find((int) ($links[$uuid] ?? 0))) {
+                    Discovery::assign((string) $uuid, $service);
+                    $tied++;
+                }
             }
         } catch (CoolifyException $e) {
             return redirect()->route('deployments.index')->withErrors(['deploy' => $e->getMessage()]);
         }
 
-        return redirect()->route('deployments.index')->with('status', "Tracking {$done} app(s) in manual mode. Nothing was deployed.");
+        return redirect()->route('deployments.index')->with('status', "Tracking {$done} app(s) in manual mode, {$tied} linked to a service. Nothing was deployed.");
     }
 
     public function show(TrackedApp $app)
     {
-        return view('deployments.show', ['app' => $app, 'history' => $app->deployments()->limit(50)->get()]);
+        return view('deployments.show', [
+            'app' => $app->load('services.server'), 'history' => $app->deployments()->limit(50)->get(),
+            'services' => Service::query()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /** Say which service this app deploys. */
+    public function service(Request $request, TrackedApp $app): RedirectResponse
+    {
+        $data = $request->validate(['service_id' => ['nullable', 'integer', 'exists:services,id']]);
+        $service = Service::find($data['service_id'] ?? null);
+        Discovery::assign($app->uuid, $service);
+
+        return redirect()->route('deployments.show', $app)->with('status', $service ? "{$app->name} now deploys {$service->name}." : "{$app->name} is not linked to a service.");
     }
 
     public function check(TrackedApp $app): RedirectResponse

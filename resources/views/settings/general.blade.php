@@ -7,7 +7,7 @@
 @section('admin')
     <h1>General</h1>
     <p class="muted">
-        @if ($admin) The basics: how LabMan is named, whether it shows icons, and how often it checks health. The settings for logging in to machines are under <a href="{{ route('machines.access') }}">Machines &gt; SSH access</a>.
+        @if ($admin) The basics: how LabMan is named, whether it shows icons, and how often it checks health. The settings for logging in to servers are under <a href="{{ route('machines.access') }}">Servers &gt; SSH access</a>.
         @else You can view these settings but only administrators can change them. @endif
     </p>
 

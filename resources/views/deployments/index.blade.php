@@ -18,20 +18,26 @@
 
     @if ($apps->isNotEmpty())
         <table class="plain">
-            <thead><tr><th>App</th><th>State</th><th>Deployed</th><th>Newest</th><th>Mode</th></tr></thead>
+            <thead><tr><th>App</th><th>Service</th><th>State</th><th>Deployed</th><th>Newest</th><th>Mode</th></tr></thead>
             <tbody>
                 @foreach ($apps as $a)
-                    @php($state = $a->state())
+                    @php($badge = $a->badge())
                     <tr>
                         <td><a href="{{ route('deployments.show', $a) }}"><strong>{{ $a->name }}</strong></a><br><span class="muted mono">{{ $a->repository }}@ {{ $a->branch }}</span></td>
-                        <td>
-                            <span class="pill pill-{{ ['up to date' => 'up', 'deploying' => 'unknown', 'waiting' => 'degraded', 'failed' => 'down', 'error' => 'down'][$state] ?? 'unknown' }}">{{ $state }}</span>
-                            @if ($state === 'waiting' && $a->waiting) <span class="muted">{{ $a->waiting }} commit(s)</span> @endif
+                        <td data-label="Service">
+                            @forelse ($a->services as $service)
+                                <a href="{{ route('services.edit', $service) }}">{{ $service->name }}</a>
+                            @empty
+                                <a class="muted" href="{{ route('deployments.show', $a) }}#service">not linked</a>
+                            @endforelse
+                        </td>
+                        <td data-label="State">
+                            <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span>
                             @if ($a->error) <br><span class="muted">{{ $a->error }}</span> @endif
                         </td>
-                        <td class="mono">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : '—' }}</td>
-                        <td class="mono">{{ $a->latest_commit ? substr($a->latest_commit, 0, 7) : '—' }}<br><span class="muted">{{ $a->latest_message }}</span></td>
-                        <td>{{ $a->mode === 'auto' ? 'automatic' : 'manual' }}</td>
+                        <td class="mono" data-label="Deployed">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : '—' }}</td>
+                        <td class="mono" data-label="Newest">{{ $a->latest_commit ? substr($a->latest_commit, 0, 7) : '—' }}<br><span class="muted">{{ $a->latest_message }}</span></td>
+                        <td data-label="Mode">{{ $a->mode === 'auto' ? 'automatic' : 'manual' }}</td>
                     </tr>
                 @endforeach
             </tbody>

@@ -117,8 +117,12 @@ final class CatalogTools
             // ------------------------------------------------------------------ read
             new Tool('list_services', 'List services', 'List all services with their stored health (state, per-check details, URLs). Optional filters.',
                 ['group' => Tool::str('Only this group.'), 'state' => Tool::str('Only this state.', ['up', 'degraded', 'down', 'unknown', 'off'])],
-                [], 'read', true, false, function (array $a) {
-                    $rows = Service::query()->with('server')->orderBy('group')->orderBy('name')->get()->map(fn ($s) => Present::service($s));
+                [], 'read', true, false, function (array $a, McpContext $ctx) {
+                    // Deployments are an administrator's business, here as in the web pages.
+                    $admin = $ctx->user->isAdmin();
+                    $rows = Service::query()->with($admin ? ['server', 'trackedApps'] : ['server'])->orderBy('group')->orderBy('name')->get()->map(fn ($s) => Present::service($s) + ($admin
+                        ? ['deployments' => $s->trackedApps->map(fn ($app) => ['app' => $app->name, 'state' => $app->state(), 'mode' => $app->mode, 'waiting' => $app->waiting])->values()->all()]
+                        : []));
                     $rows = $rows->when($a['group'] ?? null, fn ($c, $g) => $c->where('group', $g))
                         ->when($a['state'] ?? null, fn ($c, $s) => $c->where('state', $s));
 

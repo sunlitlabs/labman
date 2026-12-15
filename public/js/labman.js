@@ -675,3 +675,10 @@
   form.addEventListener('change', refresh);
   refresh();
 })();
+// On a phone the menu and the tab strip scroll sideways: bring the page you are on into view.
+document.querySelectorAll('.nav, .subnav').forEach(function (bar) {
+  var here = bar.querySelector('[aria-current="page"]');
+  if (here && bar.scrollWidth > bar.clientWidth) {
+    bar.scrollLeft = here.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - here.offsetWidth) / 2;
+  }
+});

@@ -7,10 +7,16 @@
 
 @section('admin')
     @php($state = $app->state())
-    <h1>{{ $app->name }} <span class="pill pill-{{ ['up to date' => 'up', 'waiting' => 'degraded', 'failed' => 'down', 'error' => 'down'][$state] ?? 'unknown' }}">{{ $state }}</span></h1>
-    <p class="muted"><span class="mono">{{ $app->repository }}</span>, branch <span class="mono">{{ $app->branch }}</span>.
-        @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif
-        @if ($state === 'deploying') Refresh to follow the deployment. @endif</p>
+    @php($badge = $app->badge())
+    <div class="page-head">
+        <div>
+            <h1>{{ $app->name }} <span class="depchip depchip-{{ $badge['tone'] }}">{{ $badge['text'] }}</span></h1>
+            <p class="muted"><span class="mono">{{ $app->repository }}</span>, branch <span class="mono">{{ $app->branch }}</span>.
+                @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif
+                @if ($state === 'deploying') Refresh to follow the deployment. @endif</p>
+        </div>
+        <form method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
+    </div>
 
     @if ($errors->has('deploy') || $errors->has('confirm'))
         <div class="errors" role="alert"><ul><li>{{ $errors->first('deploy') ?: $errors->first('confirm') }}</li></ul></div>
@@ -19,44 +25,74 @@
         <div class="notice">{{ $app->error }} LabMan waits longer between tries until it works again.</div>
     @endif
 
-    <div class="card">
-        <ul class="changes">
-            <li><span class="field">Deployed</span> <span class="mono">{{ $app->deployed_commit ? substr($app->deployed_commit, 0, 8) : 'unknown' }}</span></li>
-            <li><span class="field">Newest</span> <span class="mono">{{ $app->latest_commit ? substr($app->latest_commit, 0, 8) : 'unknown' }}</span> {{ $app->latest_message }}</li>
+    <section class="formcard">
+        <dl class="facts">
+            <div><dt>Deployed</dt><dd class="mono">{{ $app->deployed_commit ? substr($app->deployed_commit, 0, 8) : 'unknown' }}</dd></div>
+            <div><dt>Newest</dt><dd><span class="mono">{{ $app->latest_commit ? substr($app->latest_commit, 0, 8) : 'unknown' }}</span> {{ $app->latest_message }}</dd></div>
             @if ($app->behind() && $app->waiting_commits)
-                <li><span class="field">Waiting ({{ $app->waiting }})</span>
-                    <ul>@foreach ($app->waiting_commits as $c) <li><span class="mono">{{ substr($c['sha'], 0, 8) }}</span> {{ $c['message'] }}</li> @endforeach</ul></li>
+                <div><dt>Waiting ({{ $app->waiting }})</dt>
+                    <dd><ul class="commits">@foreach ($app->waiting_commits as $c) <li><span class="mono">{{ substr($c['sha'], 0, 8) }}</span> {{ $c['message'] }}</li> @endforeach</ul></dd></div>
             @endif
-        </ul>
-    </div>
-
-    @if ($state !== 'deploying')
-        <form method="POST" action="{{ route('deployments.deploy', $app) }}" class="card actions">
-            @csrf
-            <label class="check"><input type="checkbox" name="confirm" value="1" required> Deploy {{ $app->behind() ? 'the newest commit' : 'again' }} to Coolify now</label>
-            <button class="primary" type="submit">Deploy</button>
-        </form>
-    @endif
-
-    <div class="toolbar">
-        <form method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
-    </div>
-
-    <form method="POST" action="{{ route('deployments.update', $app) }}" class="card">
-        @csrf @method('PUT')
-        <label for="mode">Mode</label>
-        <select id="mode" name="mode">
-            <option value="manual" @selected($app->mode === 'manual')>Manual: wait for me</option>
-            <option value="auto" @selected($app->mode === 'auto')>Automatic: deploy new commits</option>
-        </select>
-        <label for="branch">Branch</label>
-        <input id="branch" type="text" name="branch" value="{{ $app->branch }}">
-        @if ($app->mode !== 'auto' && $app->behind())
-            <label class="check"><input type="checkbox" name="confirm" value="1"> If I turn automatic on, deploy the newest commit now</label>
+        </dl>
+        @if ($state !== 'deploying')
+            <form method="POST" action="{{ route('deployments.deploy', $app) }}" class="actions facts-actions">
+                @csrf
+                <label class="check"><input type="checkbox" name="confirm" value="1" required> Deploy {{ $app->behind() ? 'the newest commit' : 'again' }} to Coolify now</label>
+                <button class="primary" type="submit">Deploy</button>
+            </form>
         @endif
-        <button class="btn" type="submit">Save</button>
-        <p class="muted">Changing the branch puts the app back into manual mode. An app that deploys LabMan itself is best left manual.</p>
-    </form>
+    </section>
+
+    <div class="two-up">
+        <section class="formcard" id="service">
+            <h2>Service</h2>
+            <p class="sub">The LabMan service this app deploys.</p>
+            @foreach ($app->services as $service)
+                @php($health = \App\Monitoring\StatusView::of($service)['state'])
+                <p class="linked">
+                    @include('partials.icon', ['model' => $service])
+                    <a href="{{ route('services.edit', $service) }}"><strong>{{ $service->name }}</strong></a>
+                    <span class="pill pill-{{ $health }}">{{ \App\Monitoring\StatusView::label($health) }}</span>
+                </p>
+            @endforeach
+            <form method="POST" action="{{ route('deployments.service', $app) }}">
+                @csrf @method('PUT')
+                <div class="field">
+                    <label for="service_id">Linked service</label>
+                    <select id="service_id" name="service_id">
+                        <option value="">none</option>
+                        @foreach ($services as $option)
+                            <option value="{{ $option->id }}" @selected($app->services->contains('id', $option->id))>{{ $option->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button class="btn" type="submit">Save link</button>
+            </form>
+        </section>
+
+        <section class="formcard">
+            <h2>How it deploys</h2>
+            <p class="sub">Changing the branch puts the app back into manual mode. An app that deploys LabMan itself is best left manual.</p>
+            <form method="POST" action="{{ route('deployments.update', $app) }}">
+                @csrf @method('PUT')
+                <div class="field">
+                    <label for="mode">Mode</label>
+                    <select id="mode" name="mode">
+                        <option value="manual" @selected($app->mode === 'manual')>Manual: wait for me</option>
+                        <option value="auto" @selected($app->mode === 'auto')>Automatic: deploy new commits</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="branch">Branch</label>
+                    <input id="branch" type="text" name="branch" value="{{ $app->branch }}">
+                </div>
+                @if ($app->mode !== 'auto' && $app->behind())
+                    <label class="check"><input type="checkbox" name="confirm" value="1"> If I turn automatic on, deploy the newest commit now</label>
+                @endif
+                <button class="btn" type="submit">Save</button>
+            </form>
+        </section>
+    </div>
 
     <h2>History</h2>
     @if ($history->isEmpty())
@@ -78,7 +114,7 @@
         </table>
     @endif
 
-    <form method="POST" action="{{ route('deployments.destroy', $app) }}">@csrf @method('DELETE')
+    <form class="danger-zone" method="POST" action="{{ route('deployments.destroy', $app) }}">@csrf @method('DELETE')
         <button class="btn-danger" type="submit" data-confirm="Stop tracking {{ $app->name }}? Its history in LabMan is removed. Coolify is not changed.">Stop tracking</button>
     </form>
 @endsection

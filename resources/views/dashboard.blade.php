@@ -109,6 +109,7 @@
                                     <span class="tile-name">{{ $service->name }}@if ($zoneName)<span class="zone-chip zone-c{{ ($zoneOf['services'][$service->id] ?? 0) % 8 }}">{{ $zoneName }}</span>@endif</span>
                                     <small class="tile-sub">@if ($service->domain || $service->public_domain)<span class="dot" data-dot="name" data-dot-state="{{ $dots['name']['state'] }}" title="{{ $dots['name']['title'] }}"></span>@else<span class="dot" data-dot="backend" data-dot-state="{{ $dots['backend']['state'] }}" title="{{ $dots['backend']['title'] }}"></span>@endif{{ $service->domain ?: $service->public_domain ?: ($service->backendAddress() ? \App\Support\Hosts::forUrl($service->backendAddress()).':'.$service->effectivePort() : 'no address') }}</small>
                                     <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>
+                                    @include('partials.deploy-chips', ['quiet' => true])
                                     @if ($service->backendUrl() && ($service->domain || $service->public_domain))
                                         <a class="tile-ip mono" href="{{ $service->backendUrl() }}" target="_blank" rel="noopener noreferrer" title="Open the backend directly, bypassing the domain name"><span class="dot" data-dot="backend" data-dot-state="{{ $dots['backend']['state'] }}" title="{{ $dots['backend']['title'] }}"></span>{{ \App\Support\Hosts::forUrl($service->backendAddress()) }}:{{ $service->effectivePort() }}</a>
                                     @endif
@@ -166,7 +167,7 @@
                                     @if ($server->domain)
                                         <a class="tile-sub" href="http://{{ $server->domain }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->domain }}"><span class="dot" data-dot="name" data-dot-state="{{ $nameDot['state'] }}" title="{{ $nameDot['title'] }}"></span>{{ $server->domain }}</a>
                                         <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>
-                                        <a class="tile-ip mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open the machine directly, bypassing the domain name"><span class="dot" data-dot="backend" data-dot-state="{{ $addrDot['state'] }}" title="{{ $addrDot['title'] }}"></span>{{ $server->address }}</a>
+                                        <a class="tile-ip mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open the server directly, bypassing the domain name"><span class="dot" data-dot="backend" data-dot-state="{{ $addrDot['state'] }}" title="{{ $addrDot['title'] }}"></span>{{ $server->address }}</a>
                                     @else
                                         <a class="tile-sub mono" href="{{ $server->addressUrl() }}" target="_blank" rel="noopener noreferrer" title="Open http://{{ $server->address }}"><span class="dot" data-dot="backend" data-dot-state="{{ $addrDot['state'] }}" title="{{ $addrDot['title'] }}"></span>{{ $server->address }}</a>
                                         <small class="tile-detail" data-detail>@if ($bad){{ $bad['label'] }} · {{ $bad['detail'] }}@endif</small>

@@ -79,6 +79,7 @@ Route::middleware('admin')->group(function () {
     Route::put('/deployments/{app}', [DeploymentController::class, 'update'])->whereNumber('app')->name('deployments.update');
     Route::delete('/deployments/{app}', [DeploymentController::class, 'destroy'])->whereNumber('app')->name('deployments.destroy');
     Route::post('/deployments/{app}/check', [DeploymentController::class, 'check'])->whereNumber('app')->name('deployments.check');
+    Route::put('/deployments/{app}/service', [DeploymentController::class, 'service'])->whereNumber('app')->name('deployments.service');
     Route::post('/deployments/{app}/deploy', [DeploymentController::class, 'deploy'])->whereNumber('app')->name('deployments.deploy');
     Route::get('/coolify/resources', [DeploymentController::class, 'resources'])->name('coolify.resources');
     Route::post('/coolify/resources/{uuid}', [DeploymentController::class, 'resource'])->where('uuid', '[A-Za-z0-9_-]+')->name('coolify.resource');
@@ -87,6 +88,7 @@ Route::middleware('admin')->group(function () {
     Route::post('/coolify/connection/test', [DeploymentController::class, 'test'])->name('coolify.test');
     Route::delete('/coolify/connection', [DeploymentController::class, 'disconnect'])->name('coolify.disconnect');
     Route::get('/icon-search', [IconController::class, 'search'])->name('icons.search');
+    Route::put('/services/{service}/deployment', [ServiceController::class, 'deployment'])->name('services.deployment');
     Route::get('/services/{service}/diagnose', [ServiceController::class, 'diagnose'])->name('services.diagnose');
     Route::get('/services/{service}/update', [ServiceController::class, 'runUpdate'])->name('services.run-update');
     Route::post('/services/{service}/diagnose', [ServiceController::class, 'applyDiagnosis'])->name('services.diagnose.apply');

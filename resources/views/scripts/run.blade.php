@@ -21,7 +21,7 @@
             <div class="errors" role="alert"><ul><li>{{ $errors->first('scripts') }}</li></ul></div>
         @endif
         @unless ($hasKey)
-            <div class="notice">LabMan has no SSH key yet, so nothing can run. <a href="{{ route('scripts.index') }}">Make one</a> and add its public key to your machines.</div>
+            <div class="notice">LabMan has no SSH key yet, so nothing can run. <a href="{{ route('scripts.index') }}">Make one</a> and add its public key to your servers.</div>
         @endunless
 
         <form method="POST" action="{{ route('scripts.run.confirm', $script->key) }}">
@@ -29,7 +29,7 @@
 
             <div class="card">
                 <h2>Where to run it</h2>
-                <p class="muted">Tick the servers and groups. A group means every machine in it, including ones added later. Nothing runs without a choice.</p>
+                <p class="muted">Tick the servers and groups. A group means every server in it, including ones added later. Nothing runs without a choice.</p>
 
                 @if (count($targets['servers']) > 8)
                     <div class="field">

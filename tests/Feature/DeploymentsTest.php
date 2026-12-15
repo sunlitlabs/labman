@@ -193,6 +193,28 @@ class DeploymentsTest extends TestCase
         $this->assertSame('Wiki', Discovery::resources()[0]['suggestion']?->name);
     }
 
+    public function test_tracking_offers_the_matching_service_and_links_what_was_chosen(): void
+    {
+        $wiki = Service::create(['name' => 'Wiki', 'address' => '192.0.2.10', 'domain' => 'wiki.example.com', 'scheme' => 'http', 'path' => '/']);
+
+        $this->get('/deployments/track')->assertOk()->assertSee('<option value="'.$wiki->id.'" selected', false);
+        $this->post('/deployments', ['apps' => ['app1'], 'name' => ['app1' => 'Wiki'], 'repository' => ['app1' => 'example-org/wiki'], 'branch' => ['app1' => 'main'], 'service' => ['app1' => $wiki->id]])
+            ->assertRedirect(route('deployments.index'));
+
+        $this->assertSame(['Wiki'], TrackedApp::sole()->services()->pluck('name')->all());
+    }
+
+    public function test_tracking_over_mcp_links_the_matching_service_and_listing_says_so(): void
+    {
+        Service::create(['name' => 'Wiki', 'address' => '192.0.2.10', 'domain' => 'wiki.example.com', 'scheme' => 'http', 'path' => '/']);
+        [, $token] = ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+
+        $tracked = $this->mcp($token, 'deploy_app_track', ['uuid' => 'app1']);
+
+        $this->assertSame(['Wiki'], $tracked['structuredContent']['app']['services']);
+        $this->assertSame('Wiki', $this->mcp($token, 'list_services')['structuredContent']['services'][0]['deployments'][0]['app']);
+    }
+
     public function test_the_whole_setup_works_over_mcp_without_returning_tokens(): void
     {
         Connection::forget();

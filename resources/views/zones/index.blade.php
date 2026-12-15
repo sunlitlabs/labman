@@ -31,7 +31,8 @@
         @foreach ($cards as $c)
             @php($z = $c['zone'])
             @php($st = $c['status'])
-            <article class="card zone-card" @if ($z->color) style="border-top: 4px solid {{ $z->color }}" @endif>
+            <article class="card zone-card">
+                @if ($z->color)<svg class="zone-swatch" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="1" fill="{{ $z->color }}"/></svg>@endif
                 <header class="zone-card-head">
                     <h2><a href="{{ route('zones.show', $z) }}">{{ $z->name }}</a></h2>
                     @if ($z->is_default)<span class="pill pill-up" title="Servers and services without a zone choice land here">default</span>@endif

@@ -1,4 +1,4 @@
-/* Scans machines for their accounts one request at a time each, showing what is happening. CSP-safe, no dependencies. */
+/* Scans servers for their accounts one request at a time each, showing what is happening. CSP-safe, no dependencies. */
 (function () {
   'use strict';
 
@@ -9,7 +9,7 @@
   var buttons = root.querySelectorAll('[data-scan-start]');
   var PARALLEL = 4;
 
-  // The "select all" box for the machine checkboxes.
+  // The "select all" box for the server checkboxes.
   var all = root.querySelector('[data-pick-all]');
   if (all) {
     all.addEventListener('change', function () {
@@ -35,7 +35,7 @@
   function start(button) {
     var queue = targets(button);
     var total = queue.length, done = 0, failed = 0;
-    if (total === 0) { summary.textContent = 'Tick at least one machine first.'; return; }
+    if (total === 0) { summary.textContent = 'Tick at least one server first.'; return; }
 
     buttons.forEach(function (b) { b.disabled = true; });
     queue.forEach(function (t) { note(t.id, 'Waiting…'); });
@@ -73,7 +73,7 @@
     for (var i = 0; i < Math.min(PARALLEL, total); i++) workers.push(next());
     Promise.all(workers).then(function () {
       clearInterval(clock);
-      summary.textContent = 'Done: ' + (total - failed) + ' scanned' + (failed ? ', ' + failed + ' failed (the reason is shown under the machine)' : '') + '. Refreshing…';
+      summary.textContent = 'Done: ' + (total - failed) + ' scanned' + (failed ? ', ' + failed + ' failed (the reason is shown under the server)' : '') + '. Refreshing…';
       // The results (and any failure reasons) are kept by LabMan, so a reload shows them in the tables.
       setTimeout(function () { window.location.reload(); }, 1200);
     });

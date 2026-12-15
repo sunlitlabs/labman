@@ -28,7 +28,7 @@ class AdminPanelTest extends TestCase
     {
         $this->get('/admin')->assertRedirect(route('login'));
         $this->actingAs($this->user())->get('/admin')->assertForbidden();
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Machines')->assertSee('Settings')->assertSee('Proxies')->assertSee('SSH access');
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Network')->assertSee('Servers')->assertSee('Settings')->assertSee('Proxies')->assertSee('SSH access');
     }
 
     public function test_viewers_allowed_to_see_settings_get_a_read_only_panel_without_integrations(): void
@@ -37,7 +37,7 @@ class AdminPanelTest extends TestCase
 
         $page = $this->actingAs($this->user())->get('/admin')->assertOk()
             ->assertSee('only administrators can change them')->assertSee('General')->assertSee('Access')
-            ->assertDontSee('Machine users')->assertDontSee('href="'.route('settings.mcp').'"', false)->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
+            ->assertDontSee('href="'.route('machine-users.index').'"', false)->assertDontSee('href="'.route('settings.mcp').'"', false)->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
 
         $this->assertStringNotContainsString(route('users.index'), $page->getContent());
         // Everything else in the panel stays admin-only.
@@ -48,9 +48,9 @@ class AdminPanelTest extends TestCase
 
     public function test_the_main_navigation_only_shows_an_admin_link_to_those_who_can_enter(): void
     {
-        $this->actingAs($this->user())->get('/services')->assertOk()->assertDontSee('>Settings<', false)->assertDontSee('>Network<', false)->assertDontSee('>Machines<', false);
+        $this->actingAs($this->user())->get('/services')->assertOk()->assertDontSee('>Settings<', false)->assertDontSee('>Network<', false)->assertDontSee('>Deployments<', false);
 
-        $nav = $this->actingAs($this->admin)->get('/services')->assertOk()->assertSee('>Network<', false)->assertSee('>Machines<', false)->assertSee('>Settings<', false)->getContent();
+        $nav = $this->actingAs($this->admin)->get('/services')->assertOk()->assertSee('>Network<', false)->assertSee('>Servers<', false)->assertSee('>Settings<', false)->assertDontSee('>Machines<', false)->getContent();
         // The top bar has one entry per section; the pages inside a section are its tabs.
         foreach (['npm', 'users', 'runs'] as $name) {
             $this->assertStringNotContainsString('href="'.route($name.'.index').'"', $nav, $name);
@@ -62,7 +62,8 @@ class AdminPanelTest extends TestCase
         $sections = [
             '/settings/access' => ['Settings', ['Overview', 'General', 'Access', 'Users', 'AI access', 'Import and export'], 'Access'],
             '/npm' => ['Network', ['Zones', 'Proxies', 'DNS plan', 'AdGuard Home', 'Other dashboards'], 'Proxies'],
-            '/runs' => ['Machines', ['Scripts', 'Run history', 'Machine users', 'SSH access'], 'Run history'],
+            '/runs' => ['Servers', ['All servers', 'Users', 'Scripts', 'Run history', 'SSH access'], 'Run history'],
+            '/servers' => ['Servers', ['All servers', 'Users'], 'All servers'],
         ];
 
         foreach ($sections as $uri => [$section, $labels, $current]) {
@@ -73,7 +74,7 @@ class AdminPanelTest extends TestCase
                 $this->assertStringContainsString("<span>{$label}</span>", $html, "{$uri}: {$label}");
             }
             $this->assertMatchesRegularExpression('#class="subnav-item\s+is-active\s*"\s+aria-current="page"[^>]*>\s*<span>'.preg_quote($current, '#').'</span>#', $html, $uri);
-            $this->assertMatchesRegularExpression('#<a href="[^"]+"\s+aria-current="page"\s*>'.$section.'</a>#', $html, "{$uri}: the top bar marks {$section}");
+            $this->assertMatchesRegularExpression('#<a href="[^"]+"\s+aria-current="page"[^>]*>'.$section.'</a>#', $html, "{$uri}: the top bar marks {$section}");
         }
     }
 
@@ -81,7 +82,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // Logging in to machines (run user, Copy SSH) is under Machines, not in the site's general settings.
+        // Logging in to servers (run user, Copy SSH) is under Servers, not in the site's general settings.
         $this->get('/machines/access')->assertOk()->assertSee('name="run_user"', false)->assertSee('name="ssh_user"', false)->assertSee('name="ssh_target"', false)->assertSee('Copy SSH button');
         $this->get('/settings')->assertOk()->assertDontSee('name="run_user"', false)->assertDontSee('name="ssh_user"', false)->assertSee('name="check_interval"', false);
         $this->get('/servers')->assertOk()->assertSee(route('machines.access'), false);
@@ -101,8 +102,8 @@ class AdminPanelTest extends TestCase
         User::factory()->pending()->count(2)->create();
         Secrets::putPlain('scripts.url', 'https://git.example.com/org/labman-scripts.git');
 
-        $machines = $this->actingAs($this->admin)->get('/runs')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $machines);
+        $runs = $this->actingAs($this->admin)->get('/runs')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span>Scripts</span>\s*<span class="dot dot-on"#', $runs);
 
         $settings = $this->get('/settings')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span>Users</span>\s*<span class="adminnav-badge"[^>]*>2</span>#', $settings);

@@ -3,10 +3,10 @@
 @section('title', 'Users on '.$server->name)
 
 @section('admin')
-    <p class="muted"><a href="{{ route('machine-users.index') }}">Machine users</a> / {{ $server->name }}</p>
+    <p class="muted"><a href="{{ route('machine-users.index') }}">Server users</a> / {{ $server->name }}</p>
     <h1>Users on {{ $server->name }} <span class="muted mono">{{ $server->address }}</span></h1>
     <p class="muted">
-        Every account people log in with on this machine (uid 1000 and up), what LabMan wants here, and what is queued.
+        Every account people log in with on this server (uid 1000 and up), what LabMan wants here, and what is queued.
         Nothing changes until you preview the changes and apply them. LabMan never deletes an account: taking access away removes its
         SSH keys (a copy is kept beside the file), its sudo rights and its login shell, and keeps the home directory.
     </p>
@@ -15,12 +15,12 @@
         <div class="errors" role="alert"><ul><li>{{ $errors->first('machine_users') }}</li></ul></div>
     @endif
     @unless ($hasKey)
-        <div class="notice">LabMan has no SSH key yet, so it cannot reach the machine. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
+        <div class="notice">LabMan has no SSH key yet, so it cannot reach the server. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
 
     @php($st = \App\Machine\UserSync::state($server))
     @if ($st['state'] === 'failed')
-        <div class="notice">Not up to date: the last attempt on this machine failed {{ $st['at']?->diffForHumans() }}. If the machine is switched off or not in use, that is fine; nothing else is held up by it.</div>
+        <div class="notice">Not up to date: the last attempt on this server failed {{ $st['at']?->diffForHumans() }}. If the server is switched off or not in use, that is fine; nothing else is held up by it.</div>
     @elseif ($st['state'] === 'pending')
         <div class="notice">Not up to date: there are changes waiting to be previewed and applied.</div>
     @elseif ($st['state'] === 'current')
@@ -42,7 +42,7 @@
     @endif
 
     @if ($scan === null)
-        <div class="card empty">Scan the machine to see the accounts it really has, including ones LabMan did not make.</div>
+        <div class="card empty">Scan the server to see the accounts it really has, including ones LabMan did not make.</div>
     @endif
 
     @if ($rows !== [])
@@ -100,7 +100,7 @@
 
     <h2>Changes</h2>
     @if ($spec === null)
-        <p class="muted">Nothing to do on this machine: no users are assigned to it and nothing is queued.</p>
+        <p class="muted">Nothing to do on this server: no users are assigned to it and nothing is queued.</p>
     @else
         <ul class="changes">
             @if ($spec['add']) <li><span class="field">Keep in step</span> {{ implode(', ', $spec['add']) }}</li> @endif

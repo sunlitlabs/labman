@@ -4,7 +4,7 @@
 
 @section('admin')
     <h1>Run history</h1>
-    <p class="muted">Everything LabMan has run on your machines: scripts and machine-user changes, by whom, with which values, and what each machine printed. Runs are kept.</p>
+    <p class="muted">Everything LabMan has run on your servers: scripts and server-user changes, by whom, with which values, and what each server printed. Runs are kept.</p>
 
     <form method="GET" action="{{ route('runs.index') }}" class="toolbar">
         <select name="script" class="inline-select" aria-label="Script">
@@ -14,7 +14,7 @@
         <select name="kind" class="inline-select" aria-label="Kind">
             <option value="">Scripts and users</option>
             <option value="script" @selected(($filters['kind'] ?? '') === 'script')>Scripts</option>
-            <option value="users" @selected(($filters['kind'] ?? '') === 'users')>Machine users</option>
+            <option value="users" @selected(($filters['kind'] ?? '') === 'users')>Server users</option>
         </select>
         <select name="status" class="inline-select" aria-label="Status">
             <option value="">Any result</option>

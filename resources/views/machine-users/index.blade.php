@@ -1,24 +1,24 @@
 @extends('layouts.admin')
 
-@section('title', 'Machine users')
+@section('title', 'Server users')
 
 @section('admin')
-    <h1>Machine users</h1>
+    <h1>Server users</h1>
     <p class="muted">
-        Who has an account where. <strong>1. Scan</strong> to see what is really on the machines. <strong>2. Tick</strong> who should be where and save.
-        <strong>3. Preview</strong>, then apply. Nothing on a machine changes before you apply, and LabMan never deletes an account.
+        Who has an account where. <strong>1. Scan</strong> to see what is really on the servers. <strong>2. Tick</strong> who should be where and save.
+        <strong>3. Preview</strong>, then apply. Nothing on a server changes before you apply, and LabMan never deletes an account.
     </p>
 
     @if ($errors->has('machine_users'))
         <div class="errors" role="alert"><ul><li>{{ $errors->first('machine_users') }}</li></ul></div>
     @endif
     @unless ($hasKey)
-        <div class="notice">LabMan has no SSH key yet, so it cannot reach the machines. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
+        <div class="notice">LabMan has no SSH key yet, so it cannot reach the servers. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
 
     <div data-scan-root data-token="{{ csrf_token() }}">
         <div class="toolbar">
-            <button class="btn" type="button" data-scan-start="picked" @disabled(! $hasKey)>Scan ticked machines</button>
+            <button class="btn" type="button" data-scan-start="picked" @disabled(! $hasKey)>Scan ticked servers</button>
             <button class="btn" type="button" data-scan-start="all" @disabled(! $hasKey)>Scan all</button>
             <button class="btn btn-primary" type="submit" form="preview" @disabled(! $hasKey)>Preview changes on ticked</button>
             <button class="btn" type="submit" form="preview" name="everything" value="1" @disabled(! $hasKey)>Preview all</button>
@@ -35,7 +35,7 @@
                 <table class="matrix">
                     <thead>
                         <tr>
-                            <th><label class="check"><input type="checkbox" data-pick-all checked> All machines</label></th>
+                            <th><label class="check"><input type="checkbox" data-pick-all checked> All servers</label></th>
                             @foreach ($servers as $s)
                                 @php($st = $states[$s->id])
                                 @php($scan = $scans[$s->id])
@@ -62,7 +62,7 @@
                                     <span class="cell-note muted">{{ $u->keys->count() }} key(s)</span>
                                     <div class="cell-actions">
                                         <a class="btn" href="{{ route('machine-users.edit', $u) }}">Edit</a>
-                                        <button type="submit" form="forget-{{ $u->id }}" data-confirm="Stop managing {{ $u->username }}? Its accounts stay on the machines exactly as they are.">Stop managing</button>
+                                        <button type="submit" form="forget-{{ $u->id }}" data-confirm="Stop managing {{ $u->username }}? Its accounts stay on the servers exactly as they are.">Stop managing</button>
                                     </div>
                                 </td>
                                 @foreach ($servers as $s)
@@ -73,7 +73,7 @@
                                         <label class="check"><input type="checkbox" form="assign" name="cells[{{ $u->id }}][{{ $s->id }}]" value="1" @checked($on) aria-label="{{ $u->username }} on {{ $s->name }}"> here</label>
                                         <span class="cell-note muted">
                                             @if ($a) on the machine{{ $a['locked'] ? ', disabled' : '' }} · {{ $a['keys'] }} key(s)
-                                            @elseif ($scans[$s->id] && (! $scans[$s->id]['error'] || $scans[$s->id]['accounts'] !== [])) not on the machine
+                                            @elseif ($scans[$s->id] && (! $scans[$s->id]['error'] || $scans[$s->id]['accounts'] !== [])) not on the server
                                             @elseif ($deployed) put there by LabMan
                                             @endif
                                         </span>
@@ -114,7 +114,7 @@
             </div>
 
             @if ($users->isEmpty() && $others->isEmpty())
-                <p class="muted">No users yet. Scan the machines to find the accounts they have, or add one.</p>
+                <p class="muted">No users yet. Scan the servers to find the accounts they have, or add one.</p>
             @endif
 
             <form id="assign" method="POST" action="{{ route('machine-users.assign') }}">

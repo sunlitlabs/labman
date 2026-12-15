@@ -1,10 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Servers')
 {{-- Block form on purpose: an inline @section('x', '...') HTML-escapes its content. --}}
 @section('body_attrs')data-status-url="{{ route('status') }}" data-interval="{{ \App\Support\Settings::interval() }}"@endsection
 
-@section('content')
+@section('admin')
     @php($runOn = $canRun)
     <h1>Servers</h1>
     <p class="muted">Click a server to copy its SSH command.@can('admin') <a href="{{ route('machines.access') }}#copy-ssh">Change what is copied</a>.@endcan</p>

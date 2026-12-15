@@ -6,6 +6,7 @@ use App\Support\ExpectRange;
 use App\Support\Hosts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use InvalidArgumentException;
 
 class Service extends Model
@@ -41,6 +42,12 @@ class Service extends Model
             'checks' => 'array',
             'checked_at' => 'datetime',
         ];
+    }
+
+    /** The tracked Coolify apps that deploy this service (linked through CoolifyLink, matched by Coolify's id). */
+    public function trackedApps(): BelongsToMany
+    {
+        return $this->belongsToMany(TrackedApp::class, 'coolify_links', 'service_id', 'uuid', 'id', 'uuid')->orderBy('name');
     }
 
     public function server(): BelongsTo

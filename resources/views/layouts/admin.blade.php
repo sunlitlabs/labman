@@ -1,5 +1,5 @@
 {{--
-    The frame of every page that belongs to a section (Network, Machines, Settings): a tab strip with the section's
+    The frame of every page that belongs to a section (Servers, Network, Deployments, Settings): a tab strip with the section's
     pages. Pages extend this and fill the "admin" section.
     Optional: @section('focus', '1') hides the tabs for wide, step-by-step pages (compare, review, run)
     and shows a breadcrumb instead: @section('crumb', 'Proxies'), @section('crumb_url', route(...)).
