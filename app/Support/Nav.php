@@ -26,20 +26,6 @@ final class Nav
      */
     public static function sections(?User $user): array
     {
-        // Built once per request: the layout, the tab strip and the breadcrumbs all ask, and each build runs a dozen queries.
-        $attributes = request()->attributes;
-        $key = 'nav.sections.'.($user?->getKey() ?? 'guest');
-        if ($attributes->has($key)) {
-            return $attributes->get($key);
-        }
-        $attributes->set($key, $built = self::build($user));
-
-        return $built;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private static function build(?User $user): array
-    {
         $admin = Access::isAdmin($user);
         $sections = [];
 
@@ -110,10 +96,25 @@ final class Nav
         return $sections;
     }
 
+    /**
+     * The sections as pages draw them: built once per request, because the top bar, the tabs and the breadcrumbs all need
+     * them and every build runs a dozen queries.
+     */
+    public static function menu(?User $user): array
+    {
+        $attributes = request()->attributes;
+        $key = 'nav.menu.'.($user?->getKey() ?? 'guest');
+        if (! $attributes->has($key)) {
+            $attributes->set($key, self::sections($user));
+        }
+
+        return $attributes->get($key);
+    }
+
     /** The section the current request belongs to, or null (sign-in, setup, ...). */
     public static function current(?User $user): ?array
     {
-        foreach (self::sections($user) as $section) {
+        foreach (self::menu($user) as $section) {
             if (request()->routeIs($section['match'])) {
                 return $section;
             }

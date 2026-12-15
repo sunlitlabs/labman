@@ -16,7 +16,7 @@
     <script src="{{ asset('js/labman.js') }}" defer></script>
     @stack('scripts')
 </head>
-@php($sections = request()->is('setup') || \App\Node\Mode::isNode() ? [] : \App\Support\Nav::sections(auth()->user()))
+@php($sections = request()->is('setup') || \App\Node\Mode::isNode() ? [] : \App\Support\Nav::menu(auth()->user()))
 <body class="{{ $sections ? 'has-nav' : '' }}" @yield('body_attrs')>
 <header class="top">
     <div class="top-inner">
