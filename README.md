@@ -376,6 +376,8 @@ Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runne
 
 **Deleting proxy hosts.** LabMan deletes in NPM only a host it created and recorded, and only when you tick it. When you delete a service, its page (and the MCP `delete_service` tool, with `delete_proxy_hosts`) offers to delete that service's hosts too. Hosts left unused for any other reason are listed, unticked, in the push preview, and the guided match-up links to it. A host renamed in NPM, or one LabMan did not create, is never offered.
 
+**Removing one name from a proxy host.** When LabMan adds a service's name to a proxy host that already existed, it records the name. If nothing uses the name any more, the push preview offers to take just that name off (the host, its other names and its certificate stay), unticked like every delete. A name nobody recorded is removed only when you ask for it by host and name: over MCP, pass `remove_names: [{host_id, domain}]` to `npm_push_preview`, then the same list with the approved item to `npm_push_apply`. A name a service or mirror still uses, or the only name of a host, is refused.
+
 ## Deployments through Coolify
 
 LabMan can deploy your [Coolify](https://coolify.io) applications when you push to GitHub. Whoever pushes needs no access to LabMan, Coolify or your network: LabMan looks at the branch itself (every 10 seconds by default, with conditional requests that cost nothing when nothing changed).

@@ -210,6 +210,108 @@ class NpmDeleteTest extends TestCase
 
         $this->assertStringNotContainsString('Add it to LabMan', $html);
     }
+
+    // ------------------------------------------------------------------ one name off a host
+
+    /** A host someone else made, with a LabMan service linked to it that adds its own name. @return array{0: Service, 1: int} */
+    private function sharedHost(): array
+    {
+        $hostId = $this->npm->addHost(['domain_names' => ['theirs.home.example.com'], 'forward_host' => '192.0.2.9', 'forward_port' => 80, 'certificate_id' => 0]);
+        $service = Service::create(['name' => 'Wiki', 'address' => '192.0.2.50', 'domain' => 'wiki.home.example.com', 'scheme' => 'http', 'path' => '/', 'npm_host_id' => $hostId]);
+        $this->sync()->applyPush($this->ticked($this->sync()->pushPlan()));
+
+        return [$service->fresh(), $hostId];
+    }
+
+    public function test_a_name_labman_added_to_a_host_is_remembered_and_offered_when_unused(): void
+    {
+        [$service, $hostId] = $this->sharedHost();
+
+        $this->assertSame(1, \App\Models\ManagedName::count());
+        $this->assertContains('wiki.home.example.com', $this->npm->hosts[$hostId]['domain_names']);
+        $this->assertNull(collect($this->sync()->pushPlan())->firstWhere('action', 'delete'), 'in use: not offered');
+
+        $service->update(['domain' => null]);
+        $item = collect($this->sync()->pushPlan())->firstWhere('action', 'delete');
+
+        $this->assertNotNull($item);
+        $this->assertSame('name', $item['data']['kind']);
+        $this->assertSame(['theirs.home.example.com'], $item['data']['payload']['domain_names']);
+        $this->assertContains('wiki.home.example.com', $this->npm->hosts[$hostId]['domain_names'], 'the preview removed nothing');
+
+        $result = $this->sync()->applyPush([$item['key'] => $item['fingerprint']]);
+
+        $this->assertSame(1, $result['applied']);
+        $this->assertSame(['theirs.home.example.com'], array_values($this->npm->hosts[$hostId]['domain_names']), 'the host stays, only the name goes');
+        $this->assertSame(0, \App\Models\ManagedName::count());
+    }
+
+    public function test_a_name_nobody_recorded_is_only_removed_when_asked_for_by_host_and_name(): void
+    {
+        $hostId = $this->npm->addHost(['domain_names' => ['theirs.home.example.com', 'dispatch.home.example.com'], 'forward_host' => '192.0.2.9', 'forward_port' => 80, 'certificate_id' => 0]);
+
+        $this->assertNull(collect($this->sync()->pushPlan())->firstWhere('action', 'delete'), 'never offered unprompted');
+
+        $ask = [['host_id' => $hostId, 'domain' => 'Dispatch.home.example.com']];
+        $item = collect($this->sync()->pushPlan(null, false, $ask))->firstWhere('action', 'delete');
+        $this->assertNotNull($item);
+        $this->assertStringContainsString('no record', $item['warnings'][0]);
+
+        $this->expectException(NpmException::class); // without the same request the item is not in the plan, so it is refused
+        $this->sync()->applyPush([$item['key'] => $item['fingerprint']]);
+    }
+
+    public function test_asking_for_a_name_removal_applies_it_and_keeps_the_rest_of_the_host(): void
+    {
+        $hostId = $this->npm->addHost(['domain_names' => ['theirs.home.example.com', 'dispatch.home.example.com'], 'forward_host' => '192.0.2.9', 'forward_port' => 80, 'certificate_id' => 0]);
+        $ask = [['host_id' => $hostId, 'domain' => 'dispatch.home.example.com']];
+        $item = collect($this->sync()->pushPlan(null, false, $ask))->firstWhere('action', 'delete');
+
+        $result = $this->sync()->applyPush([$item['key'] => $item['fingerprint']], $ask);
+
+        $this->assertSame(1, $result['applied']);
+        $this->assertSame(['theirs.home.example.com'], array_values($this->npm->hosts[$hostId]['domain_names']));
+        $this->assertSame('theirs.home.example.com', $this->npm->hosts[$hostId]['domain_names'][0]);
+        $this->assertSame('192.0.2.9', $this->npm->hosts[$hostId]['forward_host']);
+    }
+
+    public function test_a_name_in_use_or_the_only_name_of_a_host_is_refused(): void
+    {
+        [$service, $hostId] = $this->sharedHost();
+        $solo = $this->npm->addHost(['domain_names' => ['solo.home.example.com'], 'forward_host' => '192.0.2.9', 'forward_port' => 80, 'certificate_id' => 0]);
+
+        $plan = collect($this->sync()->pushPlan(null, false, [
+            ['host_id' => $hostId, 'domain' => 'wiki.home.example.com'],
+            ['host_id' => $solo, 'domain' => 'solo.home.example.com'],
+            ['host_id' => $solo, 'domain' => 'absent.home.example.com'],
+        ]))->filter(fn ($i) => str_starts_with($i['key'], 'name:'))->values();
+
+        $this->assertCount(3, $plan);
+        $this->assertSame(['skip', 'skip', 'skip'], $plan->pluck('action')->all());
+        $this->assertStringContainsString('still uses', $plan[0]['warnings'][0]);
+        $this->assertStringContainsString('only name', $plan[1]['warnings'][0]);
+        $this->assertStringContainsString('not one of', $plan[2]['warnings'][0]);
+        $this->assertContains('wiki.home.example.com', $this->npm->hosts[$hostId]['domain_names']);
+    }
+
+    public function test_the_mcp_push_tools_take_remove_names(): void
+    {
+        $hostId = $this->npm->addHost(['domain_names' => ['theirs.home.example.com', 'dispatch.home.example.com'], 'forward_host' => '192.0.2.9', 'forward_port' => 80, 'certificate_id' => 0]);
+        [, $token] = \App\Models\ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+        $ask = ['remove_names' => [['host_id' => $hostId, 'domain' => 'dispatch.home.example.com']]];
+
+        $preview = $this->mcp($token, 'npm_push_preview', $ask);
+        $item = collect($preview['structuredContent']['items'])->firstWhere('action', 'delete');
+        $this->assertNotNull($item, json_encode($preview));
+        $this->assertStringContainsString('dispatch.home.example.com', $item['summary']);
+        $this->assertContains('dispatch.home.example.com', $this->npm->hosts[$hostId]['domain_names']);
+
+        $done = $this->mcp($token, 'npm_push_apply', $ask + ['items' => [['key' => $item['key'], 'fingerprint' => $item['fingerprint']]]]);
+
+        $this->assertSame(1, $done['structuredContent']['applied'], json_encode($done));
+        $this->assertSame(['theirs.home.example.com'], array_values($this->npm->hosts[$hostId]['domain_names']));
+    }
+
     private function mcp(string $token, string $tool, array $args): array
     {
         $this->app['auth']->forgetGuards();

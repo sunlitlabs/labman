@@ -5,6 +5,7 @@ namespace App\Npm;
 use App\Domain\ServiceInput;
 use App\Models\Server;
 use App\Models\ManagedHost;
+use App\Models\ManagedName;
 use App\Models\Mirror;
 use App\Models\Service;
 use App\Models\Zone;
@@ -219,7 +220,7 @@ final class NpmSync
      * @param  bool  $auto  for automatic updates: never request a certificate, and leave a host's own working certificate alone
      * @return list<array<string, mixed>> plan items (LabMan -> NPM)
      */
-    public function pushPlan(?array $only = null, bool $auto = false): array
+    public function pushPlan(?array $only = null, bool $auto = false, array $removeNames = []): array
     {
         $hosts = collect($this->client->proxyHosts());
         $items = [];
@@ -235,7 +236,76 @@ final class NpmSync
             }
         }
 
-        return [...$items, ...$this->mirrorItems($hosts, $only, $auto), ...($only === null && ! $auto ? $this->managedOrphanItems($hosts) : [])];
+        $full = $only === null && ! $auto;
+
+        return [...$items, ...$this->mirrorItems($hosts, $only, $auto), ...($full ? $this->managedOrphanItems($hosts) : []), ...(! $auto ? $this->nameItems($hosts, $removeNames, $full) : [])];
+    }
+
+    /**
+     * Names to take off a proxy host, offered as delete items. Two sources: a name LabMan recorded adding to an existing host
+     * that nothing asks for any more (a full preview lists these), and any name the person asked to remove by host and name.
+     * Either way the host stays with its other names; a name a service or mirror still uses, or a host's only name, is refused.
+     *
+     * @param  Collection<int, array<string, mixed>>  $hosts
+     * @param  list<array{host_id: int, domain: string}>  $requested
+     * @return list<array<string, mixed>>
+     */
+    private function nameItems(Collection $hosts, array $requested, bool $listRecorded): array
+    {
+        $candidates = []; // key => [host id, name, asked for]
+        $recorded = ManagedName::query()->where('zone_id', $this->zone->id)->get();
+        foreach ($listRecorded ? $recorded : [] as $m) {
+            $candidates["name:{$m->host_id}:".mb_strtolower($m->domain)] = [$m->host_id, mb_strtolower($m->domain), false];
+        }
+        foreach ($requested as $r) {
+            $hostId = (int) ($r['host_id'] ?? 0);
+            $name = mb_strtolower(trim((string) ($r['domain'] ?? '')));
+            if ($hostId > 0 && $name !== '') {
+                $candidates["name:{$hostId}:{$name}"] = [$hostId, $name, true];
+            }
+        }
+        if ($candidates === []) {
+            return [];
+        }
+
+        $wanted = array_keys(Mirrors::wanted($this->zone));
+        foreach (Zones::servicesIn($this->zone)->get(['domain', 'public_domain']) as $s) {
+            array_push($wanted, ...array_filter([mb_strtolower((string) $s->domain), mb_strtolower((string) $s->public_domain)]));
+        }
+        $wanted = array_map('mb_strtolower', $wanted);
+
+        $items = [];
+        foreach ($candidates as $key => [$hostId, $name, $asked]) {
+            $host = $hosts->first(fn ($h) => (int) $h['id'] === $hostId);
+            $names = $host ? array_values((array) ($host['domain_names'] ?? [])) : [];
+            $rest = array_values(array_filter($names, fn ($n) => mb_strtolower((string) $n) !== $name));
+            $title = "Remove {$name} from proxy host #{$hostId}";
+
+            $refusal = match (true) {
+                $host === null => "Proxy host #{$hostId} is not in this zone's NPM.",
+                count($rest) === count($names) => "{$name} is not one of proxy host #{$hostId}'s names (".implode(', ', $names).').',
+                in_array($name, $wanted, true) => "A service or mirror in this zone still uses {$name}. Change or delete that first, otherwise the next push puts the name back.",
+                $rest === [] => "{$name} is the only name of proxy host #{$hostId}, so removing it would leave the host with none. To remove the whole host, delete it in NPM.",
+                default => null,
+            };
+            if ($refusal !== null) {
+                if ($asked) {
+                    $items[] = $this->finish(['key' => $key, 'title' => $title, 'action' => 'skip', 'host_id' => $hostId], [$refusal]);
+                }
+
+                continue;
+            }
+
+            $ours = $recorded->contains(fn ($m) => $m->host_id === $hostId && mb_strtolower($m->domain) === $name);
+            $items[] = $this->finish([
+                'key' => $key, 'title' => $title, 'action' => 'delete', 'host_id' => $hostId,
+                'changes' => [['field' => 'domain_names', 'from' => implode(', ', $names), 'to' => implode(', ', $rest)]],
+                'data' => ['kind' => 'name', 'record_id' => 0, 'host_id' => $hostId, 'domain' => $name, 'payload' => ['domain_names' => $rest], 'modified_on' => $host['modified_on'] ?? null],
+            ], [$ours ? 'LabMan added this name to the host and nothing asks for it any more.' : 'LabMan has no record of adding this name; it is offered because you asked for it.',
+                'The host stays with its other names and its certificate. Removing the name cannot be undone from LabMan.']);
+        }
+
+        return $items;
     }
 
     /**
@@ -288,7 +358,7 @@ final class NpmSync
      * @param  array<string, string>  $selected  item key => fingerprint shown in the preview
      * @return array{applied: int, results: list<array<string, string>>}
      */
-    public function applyPush(array $selected): array
+    public function applyPush(array $selected, array $removeNames = []): array
     {
         $results = [];
         $applied = 0;
@@ -296,7 +366,7 @@ final class NpmSync
         $requested = [];
 
         $already = [];
-        $chosen = $this->selectedItems($this->pushPlan(), $selected, ['create', 'update', 'delete'], $already);
+        $chosen = $this->selectedItems($this->pushPlan(null, false, $removeNames), $selected, ['create', 'update', 'delete'], $already);
         foreach ($already as $item) {
             $results[] = ['title' => $item['title'], 'outcome' => 'applied', 'message' => 'Already up to date: it was applied since the preview (for example by automatic updates), so nothing more was needed.'];
         }
@@ -305,6 +375,15 @@ final class NpmSync
             try {
                 $data = $item['data'];
                 $note = '';
+
+                if ($item['action'] === 'delete' && $data['kind'] === 'name') {
+                    $this->client->updateProxyHost($data['host_id'], $data['payload']);
+                    ManagedName::query()->where('zone_id', $this->zone->id)->where('host_id', $data['host_id'])->whereRaw('lower(domain) = ?', [$data['domain']])->delete();
+                    $applied++;
+                    $results[] = ['title' => $item['title'], 'outcome' => 'applied', 'message' => $data['domain'].' removed from proxy host #'.$data['host_id'].'; the host keeps '.implode(', ', $data['payload']['domain_names']).'.'];
+
+                    continue;
+                }
 
                 if ($item['action'] === 'delete') {
                     $this->client->deleteProxyHost($data['host_id']);
@@ -335,6 +414,10 @@ final class NpmSync
                 } else {
                     $this->client->updateProxyHost($data['host_id'], $data['payload']);
                     $hostId = $data['host_id'];
+                    if (! empty($data['added_name'])) {
+                        // LabMan put this name on a host it did not create: remembered, so it can be offered for removal later.
+                        ManagedName::updateOrCreate(['zone_id' => $this->zone->id, 'host_id' => $hostId, 'domain' => $data['added_name']]);
+                    }
                 }
 
                 if (! empty($data['mirror'])) {
@@ -483,7 +566,8 @@ final class NpmSync
         return $this->finish($base + [
             'action' => $changes ? 'update' : 'unchanged',
             'changes' => $changes,
-            'data' => ['service_id' => $service->id, 'host_id' => $hostId, 'link_field' => $linkField, 'scope' => $scope, 'payload' => $payload, 'modified_on' => $host['modified_on'] ?? null, 'cert_request' => $certRequest],
+            'data' => ['service_id' => $service->id, 'host_id' => $hostId, 'link_field' => $linkField, 'scope' => $scope, 'payload' => $payload, 'modified_on' => $host['modified_on'] ?? null, 'cert_request' => $certRequest]
+                + (isset($payload['domain_names']) ? ['added_name' => $domain] : []),
         ], $warnings);
     }
 

@@ -34,9 +34,9 @@ final class NpmWizard
         $coveredPush = [];
 
         // Hosts LabMan made that nothing uses any more are for the push preview to delete, not to match up again.
-        $unused = $push->where('action', 'delete');
+        $unused = $push->where('action', 'delete')->reject(fn (array $i) => ($i['data']['kind'] ?? '') === 'name');
         $unusedHosts = $unused->pluck('data.host_id')->all();
-        $push = $push->reject(fn (array $i) => $i['action'] === 'delete');
+        $push = $push->reject(fn (array $i) => $i['action'] === 'delete' || $i['action'] === 'skip' && str_starts_with($i['key'], 'name:'));
         $import = $import->reject(fn (array $i) => in_array($i['data']['host_id'] ?? null, $unusedHosts, true));
 
         foreach ($import as $item) {
