@@ -7,7 +7,7 @@ description: Use when touching admin access, first-run setup, install-wide setti
 
 # sunlitlabs/foundation
 
-The package lives at https://github.com/sunlitlabs/foundation (public). Locally it is at `C:\Users\xtrao\Development\Laravel\foundation`. Apps require it as `sunlitlabs/foundation: ^1.1` through a `vcs` repository entry in `composer.json`.
+The package lives at https://github.com/sunlitlabs/foundation (public). Locally it is the `foundation` folder beside the apps. Apps require it as `sunlitlabs/foundation: ^1.1` through a `vcs` repository entry in `composer.json`.
 
 ## What it provides
 
@@ -15,7 +15,7 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 |---|---|
 | Is this user a site admin? | `app(Admins::class)->check($user)`, `Gate::allows('admin')`, `$user->isAdmin()` (`HasAdminFlag`) |
 | Admin-only routes | `->middleware('admin')`: returns 404 to non-admins (`foundation.admin.deny_status`) |
-| Feedback: bug reports, feature requests, support, ideas board | `'feedback' => ['enabled' => true]` and `'admin' => ['roles' => ['enabled' => true]]`, then `php artisan migrate`. `<x-foundation::feedback />` once in the layout, `<x-foundation::feedback-link>` (opens the window; `type="bug"`) in the account area, `Foundation::mcpTools()` in the MCP server's `$tools`. Pages: `/feedback` (mine), `/feedback/ideas`, `/admin/feedback` (queue). Name accounts with `app(Feedback::class)->resolveAccountUsing(fn ($user) => $user->household)` and `->accountModel('household', Household::class, 'Household')`. Types, statuses, priorities, categories are config. Change tickets only through `Tickets` (never write the tables). Badge the Admin entry with `attentionCount()`. |
+| Feedback: bug reports, feature requests, support, ideas board | `'feedback' => ['enabled' => true]` and `'admin' => ['roles' => ['enabled' => true]]`, then `php artisan migrate`. `<x-foundation::feedback />` once in the layout, `<x-foundation::feedback-link>` (opens the window; `type="bug"`) in the account area. The ticket MCP tools are already on `/mcp/system`. Pages: `/feedback` (mine), `/feedback/ideas`, `/admin/feedback` (queue). Name accounts with `app(Feedback::class)->resolveAccountUsing(fn ($user) => $user->household)` and `->accountModel('household', Household::class, 'Household')`. Types, statuses, priorities, categories are config. Change tickets only through `Tickets` (never write the tables). Badge the Admin entry with `attentionCount()`. |
 | Admin area / who may do what | `'admin' => ['routes' => true]` gives `/admin/system` and `/admin/system/users`. With `'admin' => ['roles' => ['enabled' => true]]` there are levels: System Admin, Admin, Support (a tree: a role holds what the roles beneath it hold and manages them). Add roles with `app(AdminRoles::class)->define('support_l3', 'Level 3', ['tickets.reply'], reportsTo: 'support')` and name abilities with `->ability('tickets.reply', 'Reply to tickets', 'Tickets')`; admins can also add roles on Admin → Roles. Gate on abilities, never on `is_admin` or role names: `@can('admin:tickets.reply')`, `Gate::allows('admin:…')`, `ability:tickets.reply` middleware. List app admin screens with `app(Admins::class)->link('Site settings', 'admin.settings', ability: 'admin')`. CLI: `php artisan foundation:admin you@example.test [--revoke\|--list]`. Don't build an app-level users/admins page. Link "Admin" (`@can('admin:panel')`, any admin role) from the account area at the bottom of the sidebar (above Profile and Log out), the same place in every app. Keys and connections (Switchboard, Twilio, push) live on Admin → Setup (`SystemSetup::group()` to add more), not in `.env` instructions. |
 | Which build is running | `<x-foundation::version name="App" />` in the sidebar or footer. Set `APP_VERSION` in Docker builds. |
 | Different admin rule | `app(Admins::class)->resolveUsing(fn ($user) => $user->role === 'admin')` in a provider |
@@ -54,9 +54,9 @@ Never hand-roll: admin checks and middleware, a users/admins/approvals screen, a
 
 When a change belongs to more than one app:
 
-1. Edit the package checkout (`Laravel\foundation`) on a `feature/…` branch. Add tests under `tests/` and run `vendor/bin/phpunit` there.
+1. Edit the package checkout (`Laravel\foundation`) on a `feature/…` branch off `dev`. Add tests under `tests/` and run `vendor/bin/phpunit` there.
 2. Keep changes backwards compatible within the major version. Every new behaviour is opt-in or defaulted to what apps already do.
-3. Update `README.md` and `CHANGELOG.md`, merge to `main`, then tag the next semver (`git tag v1.x.y && git push --tags`).
+3. Update `README.md` and `CHANGELOG.md`, merge the branch to `dev`, then `dev` into `main`, then tag the next semver (`git tag v1.x.y && git push --tags`).
 4. In each app, run `composer update sunlitlabs/foundation`. Dependabot also opens a PR daily. Then run the app's tests.
 
 To try an unreleased package change in an app, add a `path` repository pointing at `../foundation` above the `vcs` entry, run `composer update sunlitlabs/foundation`, and remove the entry before committing.

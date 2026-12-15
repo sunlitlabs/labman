@@ -1,6 +1,6 @@
 ---
 name: shared-services
-description: Use while building any feature in a Sunlit Labs app (Haven, Tabletop Hub, LabMan, Playmark, or one made from laravel-starter) to notice code that should live in sunlitlabs/foundation instead of the app - invitations, roles and permissions, per-tenant modules, notifications and web push, API/MCP tokens, audit logs, uploads, UI components, Docker or health checks, or anything you are about to copy from another app. Covers how to decide, how to extract into the package, and how to record a candidate for later.
+description: Use while building any feature in a Sunlit Labs app (Haven, Tabletop Hub, Delve, Switchboard, Printshop, LabMan, Playmark, or one made from laravel-starter) to notice code that should live in sunlitlabs/foundation instead of the app - invitations, roles and permissions, per-tenant modules, notifications and web push, API/MCP tokens, audit logs, uploads, UI components, Docker or health checks, or anything you are about to copy from another app. Covers how to decide, how to extract into the package, and how to record a candidate for later.
 ---
 
 <!-- Managed by sunlitlabs/foundation (php artisan foundation:sync). Do not edit in the app. -->
@@ -15,10 +15,12 @@ The developer runs several Laravel apps on one baseline. Code that solves the sa
 |---|---|---|---|
 | Haven | `Laravel\haven` | `main` (work on `dev`) | multi-tenant homesteads, modules, laravel/mcp server |
 | Tabletop Hub | `Laravel\tabletop-hub` | `main` (work on `dev`) | multi-tenant campaigns, plugins, web push |
-| LabMan | `Laravel\labman` | `main` | single-site home-lab manager, own MCP server; Docker-only tests; public repo, so placeholders only |
+| LabMan | `Laravel\labman` | `main` (work on `dev`) | single-site home-lab manager, own MCP server; Docker-only tests; public repo, so placeholders only |
 | Playmark | `Laravel\youtube-manager` | `main` (work on `dev`) | Filament admin, Laravel Cloud |
 | Printshop | `Laravel\printshop` | `main` (work on `dev`) | single-site label/receipt/document printing hub; site extensions, printer drivers, media inventory |
-| laravel-starter | `Laravel\laravel-starter` | `main` | the template new apps start from |
+| Delve | `Laravel\delve` | `main` (work on `dev`) | roguelike game; live play over Reverb |
+| Switchboard | `Laravel\switchboard` | `main` (work on `dev`) | central messaging hub (texts) other apps send through |
+| laravel-starter | `Laravel\laravel-starter` | `main` (work on `dev`) | the template new apps start from |
 
 Read a sibling's code freely to compare. Don't edit a sibling app unless the user asked, and never while another session is working in it. Extract to the package, then let each app adopt it on its own branch.
 
