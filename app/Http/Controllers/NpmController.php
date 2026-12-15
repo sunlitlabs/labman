@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ManagedName;
 use App\Models\ProxyLog;
 use App\Models\Zone;
 use App\Npm\Connection;
@@ -205,7 +206,7 @@ class NpmController extends Controller
 
     public function pushPreview(Request $request)
     {
-        return $this->preview($request, 'push', fn (NpmSync $sync) => $sync->pushPlan());
+        return $this->preview($request, 'push', fn (NpmSync $sync) => $sync->pushPlan(null, false, $this->nameChanges($request)));
     }
 
     public function importApply(Request $request): RedirectResponse
@@ -215,7 +216,61 @@ class NpmController extends Controller
 
     public function pushApply(Request $request): RedirectResponse
     {
-        return $this->apply($request, 'push', fn (NpmSync $s, array $sel) => $s->applyPush($sel));
+        return $this->apply($request, 'push', fn (NpmSync $s, array $sel) => $s->applyPush($sel, $this->nameChanges($request)));
+    }
+
+    /** The proxy hosts of one zone with their names: tick a name to take it off, type a name to add it, then review the change. */
+    public function names(Request $request)
+    {
+        $zone = $this->zone($request);
+
+        try {
+            $hosts = collect(NpmClient::fromStored($zone)->proxyHosts())->sortBy('id')->values();
+        } catch (NpmException $e) {
+            return redirect()->route('npm.index', $this->zp($zone))->withErrors(['npm' => $e->getMessage()]);
+        }
+        $recorded = ManagedName::query()->where('zone_id', $zone->id)->get()->map(fn ($m) => $m->host_id.'|'.mb_strtolower($m->domain))->all();
+
+        return view('npm.names', ['zone' => $zone, 'zp' => $this->zp($zone), 'hosts' => $hosts, 'recorded' => $recorded]);
+    }
+
+    /** Turn the ticked and typed names into a push preview, which shows the exact change and applies only what is ticked there. */
+    public function namesReview(Request $request): RedirectResponse
+    {
+        $zone = $this->zone($request);
+        $data = $request->validate([
+            'remove' => ['array'], 'remove.*' => ['string', 'max:300'],
+            'add' => ['array'], 'add.*' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $names = [];
+        foreach ($data['remove'] ?? [] as $value) {
+            $names[] = 'remove|'.$value;
+        }
+        foreach ($data['add'] ?? [] as $hostId => $typed) {
+            foreach (preg_split('/[\s,]+/', trim((string) $typed), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $name) {
+                $names[] = 'add|'.(int) $hostId.'|'.$name;
+            }
+        }
+        if ($names === []) {
+            return back()->withErrors(['names' => 'Tick a name to remove, or type a name to add to a host.']);
+        }
+
+        return redirect()->route('npm.push', $this->zp($zone) + ['names' => $names]);
+    }
+
+    /** @return list<array{op: string, host_id: int, domain: string}> the name changes asked for as 'add|host|name' / 'remove|host|name' */
+    private function nameChanges(Request $request): array
+    {
+        $out = [];
+        foreach ((array) $request->input('names', []) as $value) {
+            $p = is_string($value) ? explode('|', $value, 3) : [];
+            if (count($p) === 3 && in_array($p[0], ['add', 'remove'], true) && ctype_digit($p[1])) {
+                $out[] = ['op' => $p[0], 'host_id' => (int) $p[1], 'domain' => $p[2]];
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -299,7 +354,7 @@ class NpmController extends Controller
             return redirect()->route('npm.index', $this->zp($zone))->withErrors(['npm' => $e->getMessage()]);
         }
 
-        return view('npm.plan', ['mode' => $mode, 'items' => $items, 'zone' => $zone, 'zp' => $this->zp($zone)]);
+        return view('npm.plan', ['mode' => $mode, 'items' => $items, 'zone' => $zone, 'zp' => $this->zp($zone), 'names' => array_values(array_filter((array) $request->input('names', []), 'is_string'))]);
     }
 
     private function apply(Request $request, string $mode, \Closure $run): RedirectResponse

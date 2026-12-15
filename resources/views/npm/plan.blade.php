@@ -31,6 +31,7 @@
     @else
         <form method="POST" action="{{ route($isImport ? 'npm.import.apply' : 'npm.push.apply', $zp) }}">
             @csrf
+            @foreach ($names ?? [] as $n)<input type="hidden" name="names[]" value="{{ $n }}">@endforeach
             @include('npm._items', ['items' => $items, 'isImport' => $isImport, 'applyName' => 'apply[]', 'fpPrefix' => 'fp', 'zoneName' => isset($zone) ? $zone->name : null])
 
             <div class="savebar plan-actions">

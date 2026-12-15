@@ -152,6 +152,8 @@ Route::middleware('admin')->group(function () {
     Route::post('/npm/import', [NpmController::class, 'importApply'])->name('npm.import.apply');
     Route::get('/npm/push', [NpmController::class, 'pushPreview'])->name('npm.push');
     Route::post('/npm/push', [NpmController::class, 'pushApply'])->name('npm.push.apply');
+    Route::get('/npm/names', [NpmController::class, 'names'])->name('npm.names');
+    Route::post('/npm/names', [NpmController::class, 'namesReview'])->name('npm.names.review');
     Route::get('/dns', [DnsController::class, 'index'])->name('dns.index');
     Route::get('/dns/export', [DnsController::class, 'export'])->name('dns.export');
     Route::get('/nodes', [NodeController::class, 'index'])->name('nodes.index');

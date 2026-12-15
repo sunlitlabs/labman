@@ -47,10 +47,28 @@ final class NpmTools
         ],
     ];
 
-    /** @return list<array{host_id: int, domain: string}> */
+    private const ADD_NAMES = [
+        'type' => 'array',
+        'description' => 'Names to add to an existing proxy host (it then serves them the same way, with its own forward target and certificate): {host_id, domain}. Use with npm_push_preview to see the change, then pass the same list to npm_push_apply together with the approved item. Refused for a name that is already on a host of the zone.',
+        'items' => [
+            'type' => 'object',
+            'properties' => ['host_id' => ['type' => 'integer'], 'domain' => ['type' => 'string']],
+            'required' => ['host_id', 'domain'],
+            'additionalProperties' => false,
+        ],
+    ];
+
+    /** @return list<array{host_id: int, domain: string, op: string}> */
     private static function names(array $a): array
     {
-        return array_values(array_map(fn ($n) => ['host_id' => (int) $n['host_id'], 'domain' => (string) $n['domain']], array_filter((array) ($a['remove_names'] ?? []), 'is_array')));
+        $out = [];
+        foreach (['remove' => 'remove_names', 'add' => 'add_names'] as $op => $key) {
+            foreach (array_filter((array) ($a[$key] ?? []), 'is_array') as $n) {
+                $out[] = ['host_id' => (int) ($n['host_id'] ?? 0), 'domain' => (string) ($n['domain'] ?? ''), 'op' => $op];
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<Tool> */
@@ -140,15 +158,15 @@ final class NpmTools
                     });
                 }),
 
-            new Tool('npm_push_preview', 'Preview pushing to NPM', 'Read-only. Compare the zone\'s LabMan services that have a domain with its NPM proxy hosts and list every proxy host that would be updated or created, including mirrors of other zones\' hosts and orphaned mirrors and unused hosts LabMan created, and names LabMan added to a host that nothing uses any more (offered as action delete). To take one name off a proxy host, pass remove_names [{host_id, domain}]: the host stays with its other names. Each item has a plain-language summary, warnings and, if it cannot be applied, errors. Show the user the exact diff, then call npm_push_apply with what they approve.',
-                $zone + ['remove_names' => self::REMOVE_NAMES], [], 'admin', true, false, function (array $a) {
+            new Tool('npm_push_preview', 'Preview pushing to NPM', 'Read-only. Compare the zone\'s LabMan services that have a domain with its NPM proxy hosts and list every proxy host that would be updated or created, including mirrors of other zones\' hosts and orphaned mirrors and unused hosts LabMan created, and names LabMan added to a host that nothing uses any more (offered as action delete). To take one name off a proxy host pass remove_names, and to add one to a host pass add_names, each [{host_id, domain}]: the host keeps its other names. Each item has a plain-language summary, warnings and, if it cannot be applied, errors. Show the user the exact diff, then call npm_push_apply with what they approve.',
+                $zone + ['remove_names' => self::REMOVE_NAMES, 'add_names' => self::ADD_NAMES], [], 'admin', true, false, function (array $a) {
                     $z = ZoneTools::zone($a);
 
                     return self::npm(fn () => ['zone' => $z->name, 'items' => self::present((new NpmSync(NpmClient::fromStored($z), $z))->pushPlan(null, false, self::names($a)), $z->name, false), 'next' => 'Show the user these items, then npm_push_apply (same zone) with the ones they approve (key + fingerprint). Nothing is written until then.'] + ZoneTools::hint($a, $z));
                 }),
 
-            new Tool('npm_push_apply', 'Apply a push to NPM', 'WRITES to the live Nginx Proxy Manager of a zone: updates or creates proxy hosts for the previewed items the user approved (and requests a certificate only where the previewed item says so). An item with action delete DELETES a proxy host from NPM, only one LabMan created, or takes a single name off a host (the item says which; pass the same remove_names as the preview), and only if the user approved that item. Refused if anything changed since the preview, and for an item with an error.',
-                $zone + ['items' => self::SELECTION, 'remove_names' => self::REMOVE_NAMES], ['items'], 'admin', false, true, function (array $a, McpContext $ctx) {
+            new Tool('npm_push_apply', 'Apply a push to NPM', 'WRITES to the live Nginx Proxy Manager of a zone: updates or creates proxy hosts for the previewed items the user approved (and requests a certificate only where the previewed item says so). An item with action delete DELETES a proxy host from NPM, only one LabMan created, or takes a single name off a host, and an update item can add a single name to one (pass the same remove_names / add_names as the preview), and only if the user approved that item. Refused if anything changed since the preview, and for an item with an error.',
+                $zone + ['items' => self::SELECTION, 'remove_names' => self::REMOVE_NAMES, 'add_names' => self::ADD_NAMES], ['items'], 'admin', false, true, function (array $a, McpContext $ctx) {
                     $z = ZoneTools::zone($a);
 
                     return self::npm(function () use ($a, $z, $ctx) {

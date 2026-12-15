@@ -761,3 +761,11 @@ td.row-actions form { margin: 0; }
 .page-head h1 .muted { margin-left: 10px; }
 .toolbar .inline-select { min-width: 140px; }
 .choice-cards { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+
+/* Names on proxy hosts */
+.name-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.name-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.name-list li:first-child { border-top: 0; }
+.name-list .check { margin: 0; }
+.name-hosts .card { margin-bottom: 14px; }
+.name-hosts .field { margin-bottom: 0; }

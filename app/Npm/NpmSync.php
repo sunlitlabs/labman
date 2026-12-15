@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Zone;
 use App\Support\Domains;
 use App\Support\Hosts;
+use App\Support\Secrets;
 use App\Support\Settings;
 use App\Support\Zones;
 use Illuminate\Support\Collection;
@@ -220,7 +221,7 @@ final class NpmSync
      * @param  bool  $auto  for automatic updates: never request a certificate, and leave a host's own working certificate alone
      * @return list<array<string, mixed>> plan items (LabMan -> NPM)
      */
-    public function pushPlan(?array $only = null, bool $auto = false, array $removeNames = []): array
+    public function pushPlan(?array $only = null, bool $auto = false, array $names = []): array
     {
         $hosts = collect($this->client->proxyHosts());
         $items = [];
@@ -238,30 +239,37 @@ final class NpmSync
 
         $full = $only === null && ! $auto;
 
-        return [...$items, ...$this->mirrorItems($hosts, $only, $auto), ...($full ? $this->managedOrphanItems($hosts) : []), ...(! $auto ? $this->nameItems($hosts, $removeNames, $full) : [])];
+        return [...$items, ...$this->mirrorItems($hosts, $only, $auto), ...($full ? $this->managedOrphanItems($hosts) : []), ...(! $auto ? $this->nameItems($hosts, $names, $full) : [])];
     }
 
     /**
-     * Names to take off a proxy host, offered as delete items. Two sources: a name LabMan recorded adding to an existing host
-     * that nothing asks for any more (a full preview lists these), and any name the person asked to remove by host and name.
-     * Either way the host stays with its other names; a name a service or mirror still uses, or a host's only name, is refused.
+     * Name changes on proxy hosts, as plan items. A full preview lists a name LabMan has on record for a host that nothing asks
+     * for any more (to take off); a person can also ask for any name to be added to or removed from any host of the zone. Either
+     * way only that one name changes: the host keeps its other names and its certificate, a name a service or mirror uses (or a
+     * host's only name) is not removed, and a name another proxy host already serves is not added.
      *
      * @param  Collection<int, array<string, mixed>>  $hosts
-     * @param  list<array{host_id: int, domain: string}>  $requested
+     * @param  list<array{host_id: int, domain: string, op?: string}>  $requested  op is 'remove' (the default) or 'add'
      * @return list<array<string, mixed>>
      */
     private function nameItems(Collection $hosts, array $requested, bool $listRecorded): array
     {
-        $candidates = []; // key => [host id, name, asked for]
         $recorded = ManagedName::query()->where('zone_id', $this->zone->id)->get();
+        if ($listRecorded) {
+            $this->adoptNames($hosts);
+            $recorded = ManagedName::query()->where('zone_id', $this->zone->id)->get();
+        }
+
+        $candidates = []; // key => [op, host id, name, asked for]
         foreach ($listRecorded ? $recorded : [] as $m) {
-            $candidates["name:{$m->host_id}:".mb_strtolower($m->domain)] = [$m->host_id, mb_strtolower($m->domain), false];
+            $candidates["name:{$m->host_id}:".mb_strtolower($m->domain)] = ['remove', $m->host_id, mb_strtolower($m->domain), false];
         }
         foreach ($requested as $r) {
+            $op = ($r['op'] ?? 'remove') === 'add' ? 'add' : 'remove';
             $hostId = (int) ($r['host_id'] ?? 0);
             $name = mb_strtolower(trim((string) ($r['domain'] ?? '')));
             if ($hostId > 0 && $name !== '') {
-                $candidates["name:{$hostId}:{$name}"] = [$hostId, $name, true];
+                $candidates[($op === 'add' ? 'addname' : 'name').":{$hostId}:{$name}"] = [$op, $hostId, $name, true];
             }
         }
         if ($candidates === []) {
@@ -275,17 +283,21 @@ final class NpmSync
         $wanted = array_map('mb_strtolower', $wanted);
 
         $items = [];
-        foreach ($candidates as $key => [$hostId, $name, $asked]) {
+        foreach ($candidates as $key => [$op, $hostId, $name, $asked]) {
             $host = $hosts->first(fn ($h) => (int) $h['id'] === $hostId);
             $names = $host ? array_values((array) ($host['domain_names'] ?? [])) : [];
             $rest = array_values(array_filter($names, fn ($n) => mb_strtolower((string) $n) !== $name));
-            $title = "Remove {$name} from proxy host #{$hostId}";
+            $title = ($op === 'add' ? "Add {$name} to" : "Remove {$name} from")." proxy host #{$hostId}";
+            $elsewhere = $hosts->first(fn ($h) => (int) $h['id'] !== $hostId && in_array($name, array_map('mb_strtolower', (array) ($h['domain_names'] ?? [])), true));
 
             $refusal = match (true) {
                 $host === null => "Proxy host #{$hostId} is not in this zone's NPM.",
-                count($rest) === count($names) => "{$name} is not one of proxy host #{$hostId}'s names (".implode(', ', $names).').',
-                in_array($name, $wanted, true) => "A service or mirror in this zone still uses {$name}. Change or delete that first, otherwise the next push puts the name back.",
-                $rest === [] => "{$name} is the only name of proxy host #{$hostId}, so removing it would leave the host with none. To remove the whole host, delete it in NPM.",
+                $op === 'add' && ! preg_match('/^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $name) => "'{$name}' is not a valid host name.",
+                $op === 'add' && count($rest) !== count($names) => "{$name} is already one of proxy host #{$hostId}'s names.",
+                $op === 'add' && $elsewhere !== null => "Proxy host #{$elsewhere['id']} already serves {$name}, and NPM serves a name from one host only.",
+                $op === 'remove' && count($rest) === count($names) => "{$name} is not one of proxy host #{$hostId}'s names (".implode(', ', $names).').',
+                $op === 'remove' && in_array($name, $wanted, true) => "A service or mirror in this zone still uses {$name}. Change or delete that first, otherwise the next push puts the name back.",
+                $op === 'remove' && $rest === [] => "{$name} is the only name of proxy host #{$hostId}, so removing it would leave the host with none. To remove the whole host, delete it in NPM.",
                 default => null,
             };
             if ($refusal !== null) {
@@ -296,16 +308,75 @@ final class NpmSync
                 continue;
             }
 
+            if ($op === 'add') {
+                $all = [...$names, $name];
+                $cert = (int) ($host['certificate_id'] ?? 0) > 0 ? collect($this->certificates() ?? [])->firstWhere('id', (int) $host['certificate_id']) : null;
+                $warnings = ['The host serves every name it has the same way, with the same forward target and certificate.'];
+                if ($cert !== null && ! Certificates::coversHost($cert, $name)) {
+                    $warnings[] = "The host's certificate does not cover {$name}: browsers will show a certificate warning for it until the host gets one that does.";
+                }
+                $items[] = $this->finish([
+                    'key' => $key, 'title' => $title, 'action' => 'update', 'host_id' => $hostId,
+                    'changes' => [['field' => 'domain_names', 'from' => implode(', ', $names), 'to' => implode(', ', $all)]],
+                    'data' => ['kind' => 'add-name', 'host_id' => $hostId, 'domain' => $name, 'payload' => ['domain_names' => $all], 'modified_on' => $host['modified_on'] ?? null],
+                ], $warnings);
+
+                continue;
+            }
+
             $ours = $recorded->contains(fn ($m) => $m->host_id === $hostId && mb_strtolower($m->domain) === $name);
             $items[] = $this->finish([
                 'key' => $key, 'title' => $title, 'action' => 'delete', 'host_id' => $hostId,
                 'changes' => [['field' => 'domain_names', 'from' => implode(', ', $names), 'to' => implode(', ', $rest)]],
                 'data' => ['kind' => 'name', 'record_id' => 0, 'host_id' => $hostId, 'domain' => $name, 'payload' => ['domain_names' => $rest], 'modified_on' => $host['modified_on'] ?? null],
-            ], [$ours ? 'LabMan added this name to the host and nothing asks for it any more.' : 'LabMan has no record of adding this name; it is offered because you asked for it.',
+            ], [$ours ? 'LabMan has this name on record for the host and nothing asks for it any more.' : 'LabMan has no record of this name on the host; it is offered because you asked for it.',
                 'The host stays with its other names and its certificate. Removing the name cannot be undone from LabMan.']);
         }
 
         return $items;
+    }
+
+    /**
+     * Once per zone, the first time a full preview looks: put every name currently on a proxy host LabMan keeps track of (one it
+     * created, a mirror it made, or one a service is linked to) on record, so those names can be offered for removal when unused.
+     * Names added from then on are recorded as they are added.
+     *
+     * @param  Collection<int, array<string, mixed>>  $hosts
+     */
+    private function adoptNames(Collection $hosts): void
+    {
+        $flag = 'npm.names.adopted.'.$this->zone->id;
+        if (Secrets::plain($flag) !== null) {
+            return;
+        }
+
+        $own = []; // host id => the names LabMan's other records already cover
+        foreach (ManagedHost::query()->where('zone_id', $this->zone->id)->get() as $m) {
+            $own[$m->host_id][] = mb_strtolower($m->domain);
+        }
+        foreach (Mirror::query()->where('zone_id', $this->zone->id)->whereNotNull('npm_host_id')->get() as $m) {
+            $own[(int) $m->npm_host_id][] = mb_strtolower($m->domain);
+        }
+        foreach (Zones::servicesIn($this->zone)->get(['npm_host_id', 'npm_public_host_id']) as $s) {
+            foreach ([$s->npm_host_id, $s->npm_public_host_id] as $id) {
+                if ($id) {
+                    $own[(int) $id] ??= [];
+                }
+            }
+        }
+
+        foreach ($hosts as $host) {
+            if (! isset($own[(int) $host['id']])) {
+                continue;
+            }
+            foreach ((array) ($host['domain_names'] ?? []) as $name) {
+                if (! in_array(mb_strtolower((string) $name), $own[(int) $host['id']], true)) {
+                    ManagedName::query()->firstOrCreate(['zone_id' => $this->zone->id, 'host_id' => (int) $host['id'], 'domain' => mb_strtolower((string) $name)]);
+                }
+            }
+        }
+
+        Secrets::putPlain($flag, '1');
     }
 
     /**
@@ -358,7 +429,7 @@ final class NpmSync
      * @param  array<string, string>  $selected  item key => fingerprint shown in the preview
      * @return array{applied: int, results: list<array<string, string>>}
      */
-    public function applyPush(array $selected, array $removeNames = []): array
+    public function applyPush(array $selected, array $names = []): array
     {
         $results = [];
         $applied = 0;
@@ -366,7 +437,7 @@ final class NpmSync
         $requested = [];
 
         $already = [];
-        $chosen = $this->selectedItems($this->pushPlan(null, false, $removeNames), $selected, ['create', 'update', 'delete'], $already);
+        $chosen = $this->selectedItems($this->pushPlan(null, false, $names), $selected, ['create', 'update', 'delete'], $already);
         foreach ($already as $item) {
             $results[] = ['title' => $item['title'], 'outcome' => 'applied', 'message' => 'Already up to date: it was applied since the preview (for example by automatic updates), so nothing more was needed.'];
         }
@@ -375,6 +446,15 @@ final class NpmSync
             try {
                 $data = $item['data'];
                 $note = '';
+
+                if ($item['action'] === 'update' && ($data['kind'] ?? '') === 'add-name') {
+                    $this->client->updateProxyHost($data['host_id'], $data['payload']);
+                    ManagedName::query()->updateOrCreate(['zone_id' => $this->zone->id, 'host_id' => $data['host_id'], 'domain' => $data['domain']]);
+                    $applied++;
+                    $results[] = ['title' => $item['title'], 'outcome' => 'applied', 'message' => $data['domain'].' added to proxy host #'.$data['host_id'].'; it now serves '.implode(', ', $data['payload']['domain_names']).'.'];
+
+                    continue;
+                }
 
                 if ($item['action'] === 'delete' && $data['kind'] === 'name') {
                     $this->client->updateProxyHost($data['host_id'], $data['payload']);

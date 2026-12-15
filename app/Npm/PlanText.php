@@ -21,6 +21,9 @@ final class PlanText
         if (($item['action'] ?? '') === 'orphan') {
             return "{$title}: nothing asks for it any more, and it is no longer in NPM as LabMan made it, so LabMan will not delete it. Remove it in NPM yourself if it is still there, then forget it here.";
         }
+        if (($data['kind'] ?? '') === 'add-name') {
+            return "Add the name {$data['domain']} to proxy host #{$data['host_id']} on the {$proxy} proxy. The host keeps serving its other names and gives this one the same forward target and certificate.";
+        }
         if (($item['action'] ?? '') === 'delete' && ($data['kind'] ?? '') === 'name') {
             return "Take the name {$data['domain']} off proxy host #{$data['host_id']} on the {$proxy} proxy. The host stays, with its other names and its certificate; only that name stops being served.";
         }

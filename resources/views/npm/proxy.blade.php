@@ -36,6 +36,7 @@
                 <a class="btn btn-primary" href="{{ route('npm.wizard', $zp) }}" data-progress='["Connecting to Nginx Proxy Manager","Reading its proxy hosts and certificates","Matching them with your services and servers"]'>Match everything up (guided)</a>
                 <a class="btn" href="{{ route('npm.import', $zp) }}" data-progress='["Connecting to Nginx Proxy Manager","Reading its proxy hosts","Working out what would change in LabMan"]'>Preview import (NPM → LabMan)</a>
                 <a class="btn" href="{{ route('npm.push', $zp) }}" data-progress='["Connecting to Nginx Proxy Manager","Reading its proxy hosts","Working out what would change in Nginx Proxy Manager"]'>Preview push (LabMan → NPM)</a>
+                <a class="btn" href="{{ route('npm.names', $zp) }}">Names on hosts</a>
                 <a class="btn" href="{{ route('npm.proxy.edit', $zone) }}">Edit connection</a>
                 <a class="btn" href="{{ $connection['url'] }}" target="_blank" rel="noopener noreferrer">Open NPM</a>
                 <form method="POST" action="{{ route('npm.disconnect', $zp) }}">
