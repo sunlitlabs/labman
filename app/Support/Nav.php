@@ -26,6 +26,20 @@ final class Nav
      */
     public static function sections(?User $user): array
     {
+        // Built once per request: the layout, the tab strip and the breadcrumbs all ask, and each build runs a dozen queries.
+        $attributes = request()->attributes;
+        $key = 'nav.sections.'.($user?->getKey() ?? 'guest');
+        if ($attributes->has($key)) {
+            return $attributes->get($key);
+        }
+        $attributes->set($key, $built = self::build($user));
+
+        return $built;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function build(?User $user): array
+    {
         $admin = Access::isAdmin($user);
         $sections = [];
 
