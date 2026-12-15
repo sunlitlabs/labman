@@ -7,7 +7,7 @@ Public, self-hostable home-lab manager (Laravel 12 + FrankenPHP). These rules co
 - **Tests run in Docker**: `docker build --target test -t labman-test .`, then from PowerShell in the repo `docker run --rm -v "${PWD}:/app" -w /app labman-test vendor/bin/phpunit`. Git Bash mangles `-w`. Run the app with `docker compose up -d --build`, then open http://localhost:8080.
 - **Delete rule**: LabMan deletes only what it created and recorded (managed hosts, mirrors, AdGuard rewrites), and only as a ticked, previewed item.
 - **Foundation, LabMan's way**: the package's Admin area is off (`foundation.admin.routes`) and its Tailwind/Alpine screens cannot be used (no build step, strict CSP). AI access is **Settings > AI access**, invitations **Settings > Invitations**; override a package page in `resources/views/vendor/foundation/` with plain markup.
-- Branch: work on `feature/…` branches and fast-forward `main` once the suite passes.
+- Branch: work on `feature/…` branches, merge to `dev`, then `dev` into `main` once the suite passes (`dev` created 2026-12-14).
 
 <!-- sunlitlabs/foundation:start (managed by `php artisan foundation:sync`; edit outside this block) -->
 # Sunlit Labs baseline (from sunlitlabs/foundation)
