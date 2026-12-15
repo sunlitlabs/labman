@@ -361,7 +361,7 @@ docker compose exec labman php artisan labman:monitor --once
 
 Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runner with run history and server users, replacing Semaphore, and no Ansible inventory any more (servers and groups are organised in LabMan only); dashboard links, per-service updates, and zones with per-zone proxies, certificate matching, mirrors, a DNS plan, a setup wizard and MCP tools.
 
-2. **More NPM coverage**: redirection hosts, streams and 404 hosts, and optional deletion with a separate explicit confirmation.
+2. **More NPM coverage**: redirection hosts, streams and 404 hosts. (Deleting a proxy host that LabMan created is done: it is previewed and needs a tick.)
 3. **MCP**: finer-grained token scopes (per tool group), and resources/prompts for common workflows.
 4. **DNS**: push the public records to a DNS provider (a `DnsProvider` interface marks where it plugs in; AdGuard Home is done for the inside records), and an inside record for a lower zone to reach a higher zone's hosts directly.
 5. Later ideas: websocket-aware checks (the `websockets` flag is informational today), notifications on state changes, history graphs.
