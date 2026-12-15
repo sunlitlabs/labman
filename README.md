@@ -374,6 +374,8 @@ Done: Nginx Proxy Manager import and push, an MCP server (v0.2); a scripts runne
 
 **Who is where.** The **Servers > Users** page is a table of accounts against machines. **Scan** (all or ticked machines, with live progress), tick who belongs where and save, then preview and apply. An account found on a machine can be added to LabMan (with the keys and sudo it has there, on that machine only) or queued to lose its access. **Stop managing** makes LabMan forget a user without touching any machine.
 
+**Deleting proxy hosts.** LabMan deletes in NPM only a host it created and recorded, and only when you tick it. When you delete a service, its page (and the MCP `delete_service` tool, with `delete_proxy_hosts`) offers to delete that service's hosts too. Hosts left unused for any other reason are listed, unticked, in the push preview, and the guided match-up links to it. A host renamed in NPM, or one LabMan did not create, is never offered.
+
 ## Deployments through Coolify
 
 LabMan can deploy your [Coolify](https://coolify.io) applications when you push to GitHub. Whoever pushes needs no access to LabMan, Coolify or your network: LabMan looks at the branch itself (every 10 seconds by default, with conditional requests that cost nothing when nothing changed).

@@ -153,4 +153,67 @@ class NpmDeleteTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/value="host-orphan:\d+" checked/', $html);
         $this->assertMatchesRegularExpression('/name="apply\[\]" value="host-orphan:\d+"/', $html);
     }
+    public function test_deleting_a_service_can_take_its_host_out_of_npm(): void
+    {
+        $service = $this->wiki();
+        $hostId = $service->npm_host_id;
+
+        $this->get(route('services.edit', $service))->assertOk()->assertSee('name="delete_hosts"', false)->assertSee('wiki.home.example.com');
+        $this->delete(route('services.destroy', $service), ['delete_hosts' => '1'])->assertRedirect(route('services.index'))->assertSessionHasNoErrors();
+
+        $this->assertArrayNotHasKey($hostId, $this->npm->hosts);
+        $this->assertSame(0, ManagedHost::count());
+    }
+
+    public function test_deleting_a_service_leaves_npm_alone_unless_ticked(): void
+    {
+        $service = $this->wiki();
+        $hostId = $service->npm_host_id;
+
+        $this->delete(route('services.destroy', $service))->assertSessionHas('status');
+
+        $this->assertArrayHasKey($hostId, $this->npm->hosts);
+        $this->assertNotContains('DELETE', $this->npm->methods());
+    }
+
+    public function test_deleting_over_mcp_can_remove_the_host_and_otherwise_says_it_is_left(): void
+    {
+        [, $token] = \App\Models\ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+        $hostId = $this->wiki()->npm_host_id;
+
+        $done = $this->mcp($token, 'delete_service', ['name' => 'Wiki', 'delete_proxy_hosts' => true]);
+
+        $this->assertSame(['wiki.home.example.com'], $done['structuredContent']['proxy_hosts_deleted'], json_encode($done));
+        $this->assertArrayNotHasKey($hostId, $this->npm->hosts);
+
+        $kept = $this->wiki()->npm_host_id;
+        $left = $this->mcp($token, 'delete_service', ['name' => 'Wiki']);
+        $this->assertSame(['wiki.home.example.com'], $left['structuredContent']['proxy_hosts_left_in_npm']);
+        $this->assertArrayHasKey($kept, $this->npm->hosts);
+    }
+
+    public function test_the_same_name_in_another_zone_does_not_keep_an_old_host(): void
+    {
+        $service = $this->wiki();
+        $other = \App\Models\Zone::create(['name' => 'External', 'level' => 10]);
+        $service->delete();
+        Service::create(['name' => 'Wiki outside', 'address' => '192.0.2.60', 'domain' => 'wiki.home.example.com', 'scheme' => 'http', 'path' => '/', 'zone_id' => $other->id]);
+
+        $this->assertNotNull(collect($this->sync()->pushPlan())->firstWhere('action', 'delete'));
+    }
+
+    public function test_the_guided_match_up_points_to_unused_hosts_instead_of_re_adding_them(): void
+    {
+        $this->wiki()->delete();
+
+        $html = $this->get(route('npm.wizard'))->assertOk()->assertSee('no longer used')->assertSee(route('npm.push'), false)->getContent();
+
+        $this->assertStringNotContainsString('Add it to LabMan', $html);
+    }
+    private function mcp(string $token, string $tool, array $args): array
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => (object) $args]], ['Authorization' => 'Bearer '.$token])->json('result') ?? ['isError' => true];
+    }
 }

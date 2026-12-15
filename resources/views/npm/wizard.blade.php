@@ -37,6 +37,13 @@
         </p>
     @endif
 
+    @if ($unused)
+        <div class="notice">
+            {{ count($unused) }} proxy {{ count($unused) === 1 ? 'host' : 'hosts' }} LabMan created {{ count($unused) === 1 ? 'is' : 'are' }} no longer used: <span class="mono">{{ implode(', ', $unused) }}</span>.
+            <a href="{{ route('npm.push', $zp ?? []) }}">Review and delete</a>
+        </div>
+    @endif
+
     <form class="formcard suggest-toggle" method="GET" action="{{ route('npm.wizard') }}">
         @if (! empty($zp))<input type="hidden" name="zone" value="{{ $zp['zone'] }}">@endif
         @if ($only)<input type="hidden" name="service" value="{{ $only }}">@endif

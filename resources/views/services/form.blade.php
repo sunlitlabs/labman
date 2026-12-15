@@ -308,6 +308,14 @@
         @if ($service->exists)
             <form class="card danger-zone" method="POST" action="{{ route('services.destroy', $service) }}">
                 @csrf @method('DELETE')
+                @if (! empty($hosts))
+                    <label class="check">
+                        <input type="checkbox" name="delete_hosts" value="1">
+                        <span>Also delete from NPM the proxy {{ count($hosts) === 1 ? 'host' : 'hosts' }} LabMan created for it:
+                            @foreach ($hosts as $h)<span class="mono">{{ $h['domain'] }}</span> (#{{ $h['host_id'] }}, {{ $h['zone']->name }}){{ $loop->last ? '' : ', ' }}@endforeach
+                        </span>
+                    </label>
+                @endif
                 <button class="btn-danger" type="submit" data-confirm>Delete this service</button>
             </form>
         @endif

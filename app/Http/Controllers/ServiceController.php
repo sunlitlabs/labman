@@ -9,6 +9,7 @@ use App\Models\Service;
 use App\Models\TrackedApp;
 use App\Coolify\Discovery;
 use App\Support\Access;
+use App\Npm\ServiceHosts;
 use App\Monitoring\Diagnoser;
 use App\Monitoring\StatusView;
 use App\Support\Settings;
@@ -74,6 +75,7 @@ class ServiceController extends Controller
     {
         return view('services.form', [
             'service' => $service,
+            'hosts' => ServiceHosts::of($service),
             'apps' => TrackedApp::query()->with('services')->orderBy('name')->get(),
             'servers' => Server::orderBy('name')->get(['id', 'name', 'address', 'zone_id']),
             'scripts' => $this->updateScripts(),
@@ -133,10 +135,22 @@ class ServiceController extends Controller
         return redirect()->route('services.edit', $service)->with('status', 'Health check settings updated. The result appears after the next check round.');
     }
 
-    public function destroy(Service $service): RedirectResponse
+    public function destroy(Request $request, Service $service): RedirectResponse
     {
+        $hosts = ServiceHosts::of($service);
         $service->delete();
 
-        return redirect()->route('services.index')->with('status', 'Service deleted.');
+        if ($hosts === []) {
+            return redirect()->route('services.index')->with('status', 'Service deleted.');
+        }
+        if (! $request->boolean('delete_hosts')) {
+            return redirect()->route('services.index')->with('status', 'Service deleted. Its proxy host stays in NPM: you can delete it from Network > Proxies > Preview push.');
+        }
+
+        @set_time_limit(120);
+        $done = ServiceHosts::remove($hosts);
+        $back = redirect()->route('services.index')->with('status', 'Service deleted.'.($done['deleted'] ? ' Deleted from NPM: '.implode(', ', $done['deleted']).'.' : ''));
+
+        return $done['left'] ? $back->withErrors(['npm' => 'Still in NPM: '.implode('; ', $done['left']).'.']) : $back;
     }
 }

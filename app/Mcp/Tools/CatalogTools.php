@@ -14,6 +14,7 @@ use App\Mcp\Tool;
 use App\Mcp\ToolException;
 use App\Models\Server;
 use App\Models\Service;
+use App\Npm\ServiceHosts;
 use App\Models\User;
 use App\Monitoring\Diagnoser;
 use App\Monitoring\HealthChecker;
@@ -233,12 +234,22 @@ final class CatalogTools
                     return ['service' => Present::service($model->fresh('server'))];
                 }),
 
-            new Tool('delete_service', 'Delete a service', 'Delete a service. (This never touches Nginx Proxy Manager.)',
-                self::IDENT, [], 'admin', false, true, function (array $a) {
+            new Tool('delete_service', 'Delete a service', 'Delete a service. With delete_proxy_hosts true it also deletes from Nginx Proxy Manager the proxy hosts LabMan created for it (never others): tell the user which domains those are and set it only after they agree. Without it nothing in NPM changes, and the hosts left behind are listed.',
+                self::IDENT + ['delete_proxy_hosts' => Tool::bool('The user agreed to delete the service\'s LabMan-created proxy hosts from NPM.')], [], 'admin', false, true, function (array $a, McpContext $ctx) {
                     $model = self::service($a);
+                    $hosts = ServiceHosts::of($model);
                     $model->delete();
 
-                    return ['deleted' => $model->name];
+                    if ($hosts === []) {
+                        return ['deleted' => $model->name];
+                    }
+                    if (($a['delete_proxy_hosts'] ?? false) !== true) {
+                        return ['deleted' => $model->name, 'proxy_hosts_left_in_npm' => array_column($hosts, 'domain'),
+                            'next' => 'To remove them, use npm_push_preview for the zone and npm_push_apply with the delete items the user approves.'];
+                    }
+                    $done = ServiceHosts::remove($hosts, $ctx->label());
+
+                    return ['deleted' => $model->name, 'proxy_hosts_deleted' => $done['deleted'], 'proxy_hosts_left_in_npm' => $done['left']];
                 }),
 
             new Tool('update_settings', 'Update settings', 'Change settings; omitted ones keep their value. This includes registration mode and who may see each screen, so changing it can expose or hide data.',

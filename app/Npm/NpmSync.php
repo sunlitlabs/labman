@@ -250,6 +250,7 @@ final class NpmSync
     {
         $items = [];
         $mirrorHosts = Mirror::query()->where('zone_id', $this->zone->id)->pluck('npm_host_id')->filter()->all();
+        $mirrored = array_keys(Mirrors::wanted($this->zone));
 
         foreach (ManagedHost::query()->where('zone_id', $this->zone->id)->orderBy('domain')->get() as $m) {
             $host = $hosts->first(fn ($h) => (int) $h['id'] === $m->host_id);
@@ -257,7 +258,8 @@ final class NpmSync
             if ($host === null || ! in_array(mb_strtolower($m->domain), $names, true) || in_array($m->host_id, $mirrorHosts, true)) {
                 continue;
             }
-            $used = Service::query()->where(fn ($q) => $q
+            // The same name in another zone is that zone's business: it must not keep this proxy's old host alive.
+            $used = array_intersect($names, $mirrored) !== [] || Zones::servicesIn($this->zone)->where(fn ($q) => $q
                 ->where(fn ($w) => $w->where('npm_host_id', $m->host_id)->whereNotNull('domain')->where('domain', '!=', ''))
                 ->orWhere(fn ($w) => $w->where('npm_public_host_id', $m->host_id)->whereNotNull('public_domain')->where('public_domain', '!=', ''))
                 ->orWhereIn(\Illuminate\Support\Facades\DB::raw('lower(domain)'), $names)

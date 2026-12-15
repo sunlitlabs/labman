@@ -24,7 +24,7 @@ final class NpmWizard
     public function __construct(private readonly NpmSync $sync) {}
 
     /**
-     * @return array{rows: list<array<string, mixed>>, counts: array<string, int>}
+     * @return array{rows: list<array<string, mixed>>, counts: array<string, int>, unused: list<string>}
      */
     public function build(?int $onlyService = null, bool $suggestDomains = false): array
     {
@@ -32,6 +32,12 @@ final class NpmWizard
         $push = collect($this->sync->pushPlan())->keyBy('key');
         $rows = [];
         $coveredPush = [];
+
+        // Hosts LabMan made that nothing uses any more are for the push preview to delete, not to match up again.
+        $unused = $push->where('action', 'delete');
+        $unusedHosts = $unused->pluck('data.host_id')->all();
+        $push = $push->reject(fn (array $i) => $i['action'] === 'delete');
+        $import = $import->reject(fn (array $i) => in_array($i['data']['host_id'] ?? null, $unusedHosts, true));
 
         foreach ($import as $item) {
             $serviceId = $item['data']['service_id'] ?? null;
@@ -68,7 +74,7 @@ final class NpmWizard
             $counts[$row['kind']]++;
         }
 
-        return ['rows' => $rows, 'counts' => $counts];
+        return ['rows' => $rows, 'counts' => $counts, 'unused' => $onlyService === null ? $unused->pluck('data.domain')->values()->all() : []];
     }
 
     /**
