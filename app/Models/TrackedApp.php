@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,6 +50,12 @@ class TrackedApp extends Model
     public function running(): ?Deployment
     {
         return $this->deployments()->whereIn('status', Deployment::ACTIVE)->first();
+    }
+
+    /** Apps whose branch has a commit that Coolify has not deployed. */
+    public function scopeBehind(Builder $query): Builder
+    {
+        return $query->whereNotNull('latest_commit')->where(fn (Builder $q) => $q->whereNull('deployed_commit')->orWhereColumn('latest_commit', '<>', 'deployed_commit'));
     }
 
     public function behind(): bool

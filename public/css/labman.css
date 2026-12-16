@@ -769,3 +769,102 @@ td.row-actions form { margin: 0; }
 .name-list .check { margin: 0; }
 .name-hosts .card { margin-bottom: 14px; }
 .name-hosts .field { margin-bottom: 0; }
+
+/* Apps with updates waiting: one card each, tick to update several at once. */
+.app-stats .stat-attn { border-color: var(--degraded); background: var(--degraded-bg); }
+.app-stats .stat-attn strong { color: var(--degraded); }
+.updates { margin: 18px 0 8px; }
+.updates-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.updates-bar h2 { margin: 0; display: flex; gap: 8px; align-items: center; }
+.updates-bar .count { background: var(--degraded-bg); color: var(--degraded); border-radius: 999px; padding: 0 10px; font-size: 0.85rem; }
+.updates-bar .check { margin: 0; }
+.update-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.update-card { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--degraded); }
+.update-head { display: flex; gap: 10px; align-items: flex-start; }
+.update-tick { display: grid; place-items: center; min-width: 32px; min-height: 32px; margin: -6px 0 0 -8px; cursor: pointer; }
+.update-tick input { width: 18px; height: 18px; }
+.update-title { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.update-versions { margin: 0; font-size: 0.9rem; }
+.update-card .commits { margin: 0; padding-left: 18px; font-size: 0.88rem; }
+.update-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 6px; }
+.section-title { margin: 22px 0 10px; }
+
+/* ======================================================================================================
+   Design layer: depth, motion and a livelier sidebar. Everything above still works without it.
+   ====================================================================================================== */
+:root {
+  --glow: color-mix(in srgb, var(--accent) 10%, transparent);
+  --lift: 0 6px 18px rgba(16, 24, 40, 0.10);
+}
+@media (prefers-color-scheme: dark) { :root { --lift: 0 8px 22px rgba(0, 0, 0, 0.5); --glow: color-mix(in srgb, var(--accent) 14%, transparent); } }
+
+body {
+  background:
+    radial-gradient(900px 360px at 85% -80px, var(--glow), transparent 70%),
+    radial-gradient(700px 300px at 0% 100%, color-mix(in srgb, var(--up) 5%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+h1 { font-weight: 750; }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* sidebar */
+.top { background: linear-gradient(190deg, color-mix(in srgb, var(--side) 78%, var(--accent)) 0%, var(--side) 38%, var(--side) 100%); }
+.brand-mark { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 4px 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+.nav a { position: relative; transition: background 0.14s, color 0.14s, transform 0.14s; }
+.nav a:hover { transform: translateX(2px); }
+.nav a[aria-current="page"] { background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)); box-shadow: inset 3px 0 0 #8fb0ff; }
+.nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: #f2b134; color: #2b1d00; font-size: 0.72rem; font-weight: 800; line-height: 1; }
+@media (max-width: 959px) { .nav-count { margin-left: 2px; } }
+.who-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.who-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-name small { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 4px; }
+.avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 0.85rem; color: #fff; background: linear-gradient(135deg, #5b7cff, #9b6bff); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18); }
+.who a { text-decoration: none; opacity: 0.85; }
+.who a:hover { opacity: 1; text-decoration: underline; }
+
+/* buttons */
+.btn, button { transition: border-color 0.14s, box-shadow 0.14s, transform 0.14s, filter 0.14s, background 0.14s; box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04); }
+.btn:hover, button:hover { box-shadow: 0 2px 8px rgba(16, 24, 40, 0.10); }
+.btn:active, button:active { transform: translateY(1px); box-shadow: none; }
+.btn-primary, .btn.primary, button.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+.who button, .nav button { box-shadow: none; }
+
+/* cards, lists and tables */
+.card, .formcard, .rows, table.plain { transition: box-shadow 0.18s, border-color 0.18s; }
+form.card:hover, .formcard:hover { box-shadow: var(--lift); }
+.acard:hover { box-shadow: var(--lift); }
+.row:not(.head), table.plain tbody tr { transition: background 0.12s; }
+.rows .row:not(.head):hover, table.plain tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.cell.actions a, td.row-actions a { display: inline-block; padding: 3px 11px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--card); color: var(--fg); text-decoration: none; font-size: 0.88rem; font-weight: 500; transition: border-color 0.14s, color 0.14s, background 0.14s; }
+.cell.actions a:hover, td.row-actions a:hover { border-color: var(--accent); color: var(--accent); }
+table.plain th { background: color-mix(in srgb, var(--unknown-bg) 55%, transparent); }
+.stats > div { box-shadow: var(--shadow); transition: transform 0.14s; }
+.stats > div:hover { transform: translateY(-1px); }
+
+/* messages */
+.flash, .errors, .notice { box-shadow: var(--shadow); }
+.flash { display: flex; gap: 10px; align-items: center; }
+.flash::before { content: "\2713"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--up); color: var(--up-bg); font-weight: 800; font-size: 0.8rem; }
+
+/* tabs under a section */
+.subnav-item { transition: color 0.14s, border-color 0.14s; }
+.subnav-item:hover { border-bottom-color: var(--border-strong); }
+.subnav-item.is-active:hover { border-bottom-color: var(--accent); }
+
+/* the update cards */
+.update-card { transition: box-shadow 0.18s, transform 0.18s; border-left-color: #f2b134; background-image: linear-gradient(135deg, color-mix(in srgb, var(--degraded-bg) 55%, transparent), transparent 42%); }
+.update-card:hover { box-shadow: var(--lift); transform: translateY(-1px); }
+.update-card:has(input:checked) { border-color: var(--accent); border-left-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.update-versions { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 2px 10px; border-radius: 8px; background: var(--unknown-bg); }
+.update-versions span { color: var(--accent); font-weight: 700; }
+.update-card .commits { padding-left: 0; display: grid; gap: 3px; }
+.update-card .commits li { padding-left: 0; overflow-wrap: anywhere; }
+.update-card .commits .mono { color: var(--muted); margin-right: 4px; }
+.update-title { gap: 1px; }
+.update-title .mono { font-size: 0.8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav a, .btn, button, .card, .formcard, .rows, table.plain, .stats > div, .update-card, .acard { transition: none; }
+  .nav a:hover, .stats > div:hover, .update-card:hover, .acard:hover { transform: none; }
+}

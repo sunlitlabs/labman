@@ -76,7 +76,7 @@ class McpCoverageTest extends TestCase
         'adguard' => ['adguard_get_connection', 'adguard_set_connection', 'adguard_test_connection', 'adguard_remove_connection', 'adguard_preview', 'adguard_apply'],
         'scripts' => ['scripts_get_repository', 'scripts_set_repository', 'scripts_remove_repository', 'scripts_pull', 'scripts_list', 'scripts_run', 'scripts_run_status', 'scripts_stop_run', 'scripts_history', 'ssh_key_get', 'ssh_key_generate', 'ssh_check'],
         'coolify' => ['coolify_set_connection', 'coolify_remove_connection', 'coolify_status', 'coolify_resources', 'coolify_link', 'coolify_create_service'],
-        'deployments' => ['deploy_app_check', 'deploy_apps_list', 'deploy_history', 'deploy_app_track', 'deploy_app_untrack', 'deploy_app_update', 'deploy_app_deploy'],
+        'deployments' => ['deploy_app_check', 'deploy_apps_list', 'deploy_history', 'deploy_app_track', 'deploy_app_untrack', 'deploy_app_update', 'deploy_app_deploy', 'deploy_apps_with_updates', 'deploy_apps_deploy'],
         'API tokens and connected apps' => ['api_tokens_list', 'api_token_create', 'api_token_revoke', 'connected_apps_list', 'connected_app_revoke'],
         'notices and icons' => ['notices_list', 'notice_dismiss', 'search_icons'],
         'vault' => ['credential_list', 'credential_save', 'credential_delete'],

@@ -24,12 +24,12 @@
         @unless (request()->is('setup') || \App\Node\Mode::isNode())
         <nav class="nav" aria-label="Main">
             @foreach ($sections as $section)
-                <a href="{{ route($section['route']) }}" @if(request()->routeIs($section['match'])) aria-current="page" @endif class="nav-{{ $section['key'] }}">{{ $section['title'] }}</a>
+                <a href="{{ route($section['route']) }}" @if(request()->routeIs($section['match'])) aria-current="page" @endif class="nav-{{ $section['key'] }}">{{ $section['title'] }}@if (($count = collect($section['items'])->sum('badge')) > 0)<span class="nav-count" title="{{ $count }} waiting">{{ $count }}</span>@endif</a>
             @endforeach
         </nav>
         <div class="who">
             @auth
-                <span>{{ auth()->user()->name }}@if(auth()->user()->isAdmin()) <span class="muted">(admin)</span>@endif</span>
+                <span class="who-name"><i class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</i><span>{{ auth()->user()->name }}@if(auth()->user()->isAdmin()) <small class="muted">admin</small>@endif</span></span>
                 @unless (auth()->user()->isAdmin())
                     @if (app(\Sunlit\Foundation\Invitations\Invitations::class)->mayInvite(auth()->user()))
                         <a href="{{ route('foundation.invitations') }}">Invite</a>

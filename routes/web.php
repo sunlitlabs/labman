@@ -76,6 +76,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/deployments/status', [DeploymentController::class, 'status'])->name('deployments.status');
     Route::get('/deployments/track', [DeploymentController::class, 'create'])->name('deployments.create');
     Route::post('/deployments', [DeploymentController::class, 'store'])->name('deployments.store');
+    Route::post('/deployments/update', [DeploymentController::class, 'deployMany'])->name('deployments.update-many');
     Route::get('/deployments/{app}', [DeploymentController::class, 'show'])->whereNumber('app')->name('deployments.show');
     Route::put('/deployments/{app}', [DeploymentController::class, 'update'])->whereNumber('app')->name('deployments.update');
     Route::delete('/deployments/{app}', [DeploymentController::class, 'destroy'])->whereNumber('app')->name('deployments.destroy');

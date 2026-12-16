@@ -171,6 +171,39 @@ final class DeployTools
 
                     return ['deployment' => ['commit' => $d->commit, 'status' => $d->status, 'coolify_uuid' => $d->coolify_uuid]];
                 })),
+
+            new Tool('deploy_apps_with_updates', 'Apps with updates waiting', 'The tracked apps whose branch has commits Coolify has not deployed yet, with the commits waiting. Look here before offering to deploy.',
+                [], [], 'admin', true, false, fn () => ['apps' => TrackedApp::query()->behind()->orderBy('name')->get()->map(fn ($a) => self::present($a))->values()]),
+
+            new Tool('deploy_apps_deploy', 'Deploy several apps now', 'CHANGES WHAT IS RUNNING: asks Coolify to deploy the newest commit of each named app, or of every app with updates waiting (all true). Each app is asked separately and the answer says which started and which could not. Show the user the apps and their waiting commits first and set confirm only after they agree.',
+                ['apps' => Tool::strs('Names or Coolify application ids of the tracked apps.'), 'all' => Tool::bool('Every app that has updates waiting, instead of a list.'), 'confirm' => Tool::bool('Must be true: the user approved.')], ['confirm'], 'admin', false, true,
+                function (array $a, McpContext $ctx) {
+                    if (($a['confirm'] ?? false) !== true) {
+                        throw new ToolException('Not deployed: set confirm to true only after the user approved.');
+                    }
+                    if (($a['all'] ?? false) === true) {
+                        $apps = TrackedApp::query()->behind()->orderBy('name')->get();
+                    } else {
+                        $names = array_values(array_filter((array) ($a['apps'] ?? [])));
+                        if ($names === []) {
+                            throw new ToolException('Name the apps to deploy, or set all to true.');
+                        }
+                        $apps = collect($names)->map(fn ($n) => self::app(['app' => $n]));
+                    }
+
+                    $started = [];
+                    $failed = [];
+                    foreach ($apps as $found) {
+                        try {
+                            $d = Deployer::deploy($found, $ctx->label());
+                            $started[] = ['app' => $found->name, 'commit' => $d->commit, 'status' => $d->status];
+                        } catch (CoolifyException $e) {
+                            $failed[] = ['app' => $found->name, 'problem' => $e->getMessage()];
+                        }
+                    }
+
+                    return ['started' => $started, 'failed' => $failed];
+                }),
         ];
     }
 

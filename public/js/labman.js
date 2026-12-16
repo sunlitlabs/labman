@@ -178,6 +178,13 @@
     if (btn && !window.confirm(btn.getAttribute('data-confirm') || 'Delete this? This cannot be undone.')) e.preventDefault();
   });
 
+  // "All" tick box above a list of ticked items.
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches || !e.target.matches('[data-tick-all]')) return;
+    var form = e.target.closest('form');
+    if (form) form.querySelectorAll('input[type=checkbox][name="apps[]"]').forEach(function (box) { box.checked = e.target.checked; });
+  });
+
   document.addEventListener('keydown', function (e) {
     var row = e.target.closest && e.target.closest('.clickable[data-ssh], .clickable[data-href]');
     if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) {

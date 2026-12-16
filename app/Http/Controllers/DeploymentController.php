@@ -143,6 +143,47 @@ class DeploymentController extends Controller
         return redirect()->route('deployments.show', $app)->with('status', 'Deployment started.');
     }
 
+    /**
+     * Update apps from the list: one (`only`), the ticked ones (`apps`) or every app with something waiting (`all`).
+     * Each app is asked separately, so one that cannot be deployed does not stop the others.
+     */
+    public function deployMany(Request $request): RedirectResponse
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Confirm to deploy.']);
+        $query = TrackedApp::query()->orderBy('name');
+        if ($request->boolean('all')) {
+            $query->behind();
+        } elseif ($request->filled('only')) {
+            $query->whereKey((int) $request->input('only'));
+        } else {
+            $ids = array_filter(array_map('intval', (array) $request->input('apps', [])));
+            if ($ids === []) {
+                return back()->withErrors(['deploy' => 'Tick at least one app to update.']);
+            }
+            $query->whereKey($ids);
+        }
+
+        $started = [];
+        $problems = [];
+        foreach ($query->get() as $app) {
+            try {
+                Deployer::deploy($app, (string) $request->user()->name);
+                $started[] = $app->name;
+            } catch (CoolifyException $e) {
+                $problems[] = "{$app->name}: {$e->getMessage()}";
+            }
+        }
+
+        $redirect = redirect()->route('deployments.index');
+        if ($problems !== []) {
+            $redirect = $redirect->withErrors(['deploy' => implode(' ', $problems)]);
+        }
+
+        return $started === [] && $problems === []
+            ? $redirect->with('status', 'Nothing is waiting to be updated.')
+            : ($started === [] ? $redirect : $redirect->with('status', 'Updating '.implode(', ', $started).'. Progress shows here as it happens.'));
+    }
+
     public function destroy(TrackedApp $app): RedirectResponse
     {
         $app->delete();

@@ -276,6 +276,67 @@ class DeploymentsTest extends TestCase
         }
     }
 
+    public function test_apps_with_updates_are_listed_and_can_be_updated_one_by_one_or_all_at_once(): void
+    {
+        $this->head = self::NEW;
+        $first = $this->track();
+        $second = TrackedApp::create(['uuid' => 'app2', 'name' => 'Blog', 'repository' => 'example-org/blog', 'branch' => 'main', 'deployed_commit' => self::OLD, 'latest_commit' => self::NEW]);
+        $current = TrackedApp::create(['uuid' => 'app3', 'name' => 'Docs', 'repository' => 'example-org/docs', 'branch' => 'main', 'deployed_commit' => self::NEW, 'latest_commit' => self::NEW]);
+
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], TrackedApp::query()->behind()->pluck('id')->all());
+
+        $page = $this->get(route('deployments.index'))->assertOk();
+        $page->assertSee('Updates available')->assertSee('Update all');
+        $page->assertSee('name="only" value="'.$first->id.'"', false);
+        $page->assertDontSee('name="only" value="'.$current->id.'"', false);
+
+        $this->post(route('deployments.update-many'), ['only' => $first->id])->assertSessionHas('errors');
+        $this->assertSame(0, $this->deploys, 'confirmation is needed');
+
+        $this->post(route('deployments.update-many'), ['confirm' => '1', 'only' => $first->id])->assertSessionHas('status');
+        $this->assertSame(1, $this->deploys);
+        $this->assertSame('deploying', $first->refresh()->state());
+
+        $this->post(route('deployments.update-many'), ['confirm' => '1'])->assertSessionHasErrors('deploy');
+        $this->assertSame(1, $this->deploys, 'nothing ticked, nothing sent');
+
+        // "All" skips the app that is already deploying (it reports why) and the app that is up to date.
+        $this->post(route('deployments.update-many'), ['confirm' => '1', 'all' => '1'])->assertSessionHasErrors('deploy');
+        $this->assertSame(2, $this->deploys, 'the other app with an update was sent');
+        $this->assertSame('deploying', $second->refresh()->state());
+        $this->assertSame('up to date', $current->refresh()->state());
+    }
+
+    public function test_the_menu_counts_apps_with_updates(): void
+    {
+        $this->head = self::NEW;
+        $this->track();
+
+        $apps = collect(\App\Support\Nav::sections($this->admin(['email' => 'nav@example.com'])))->firstWhere('key', 'deploy')['items'][0];
+        $this->assertSame(1, $apps['badge']);
+    }
+
+    public function test_updates_can_be_listed_and_requested_over_mcp_with_approval(): void
+    {
+        $this->head = self::NEW;
+        $this->track();
+        TrackedApp::create(['uuid' => 'app2', 'name' => 'Blog', 'repository' => 'example-org/blog', 'branch' => 'main', 'deployed_commit' => self::OLD, 'latest_commit' => self::NEW]);
+        [, $token] = ApiToken::issue($this->admin(['email' => 'agent@example.com']), 'agent', 'admin');
+
+        $this->assertCount(2, $this->mcp($token, 'deploy_apps_with_updates')['structuredContent']['apps']);
+
+        $this->assertTrue($this->mcp($token, 'deploy_apps_deploy', ['all' => true])['isError'], 'needs approval');
+        $this->assertSame(0, $this->deploys);
+
+        $one = $this->mcp($token, 'deploy_apps_deploy', ['apps' => ['Blog'], 'confirm' => true]);
+        $this->assertSame(['Blog'], array_column($one['structuredContent']['started'], 'app'));
+        $this->assertSame(1, $this->deploys);
+
+        $all = $this->mcp($token, 'deploy_apps_deploy', ['all' => true, 'confirm' => true])['structuredContent'];
+        $this->assertSame(['Wiki'], array_column($all['started'], 'app'));
+        $this->assertSame(['Blog'], array_column($all['failed'], 'app'), 'one already deploying does not stop the rest');
+    }
+
     private function mcp(string $token, string $tool, array $args = []): array
     {
         $this->app['auth']->forgetGuards();
