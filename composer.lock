@@ -4117,16 +4117,16 @@
         },
         {
             "name": "sunlitlabs/foundation",
-            "version": "v1.32.1",
+            "version": "v1.34.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sunlitlabs/foundation.git",
-                "reference": "a9688749179632846d06ce71cc77261e39b209b6"
+                "reference": "9cf285c2cf5eeed3b8cb4eaa89d53a2e6dec22eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/a9688749179632846d06ce71cc77261e39b209b6",
-                "reference": "a9688749179632846d06ce71cc77261e39b209b6",
+                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/9cf285c2cf5eeed3b8cb4eaa89d53a2e6dec22eb",
+                "reference": "9cf285c2cf5eeed3b8cb4eaa89d53a2e6dec22eb",
                 "shasum": ""
             },
             "require": {
@@ -4193,10 +4193,10 @@
                 "oauth"
             ],
             "support": {
-                "source": "https://github.com/sunlitlabs/foundation/tree/v1.32.1",
+                "source": "https://github.com/sunlitlabs/foundation/tree/v1.34.0",
                 "issues": "https://github.com/sunlitlabs/foundation/issues"
             },
-            "time": "2026-12-15T05:26:38+00:00"
+            "time": "2026-12-17T19:42:58+00:00"
         },
         {
             "name": "symfony/clock",

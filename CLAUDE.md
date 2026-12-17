@@ -22,7 +22,7 @@ Never hand-roll: admin checks, a users/approvals screen, site name or sign-up se
 
 Rules that are easy to get wrong:
 - Check abilities (`@can('admin:tickets.reply')`, `ability:` middleware), never `is_admin` or a role name. Grant or revoke admin with `Admins::grant()`/`revoke()`, never by writing the column.
-- "Admin" is linked from the account area at the bottom of the sidebar, above Profile and Log out, with a shield icon, for `@can('admin:panel')`. Keys and connections go on Admin > Setup (`SystemSetup::group()`), not in `.env` instructions.
+- "Admin" is linked from the account area at the bottom of the sidebar, above Profile and Log out, with a shield icon, for `@can('admin:panel')`. The Admin area has its own shell and menu (`Admin\AdminMenu`): list an app screen with `Admins::link()` and draw its page in `<x-foundation::admin.shell :title="...">`, never in the app layout, and never build an admin menu of your own. Keys and connections go on Admin > Setup (`SystemSetup::group()`), not in `.env` instructions. Default roles are editable on Admin > Roles.
 - MCP has two addresses (`/mcp` personal, `/mcp/system` admin) and sign-in, all switched on Admin > AI access. Never add env vars or config that turn MCP or OAuth on.
 - Never call `Notification.requestPermission()` cold; use `<x-foundation::push-prompt />`.
 - Texts only through `Sms\Sms` (double opt-in); in the homelab through Switchboard (`SMS_DRIVER=switchboard`).
