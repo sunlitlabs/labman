@@ -11,6 +11,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use \Laravel\Passport\HasApiTokens;
+    use \Sunlit\Foundation\Support\Concerns\HasTimezone;
 
     public const ROLE_ADMIN = 'admin';
 

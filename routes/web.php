@@ -63,6 +63,7 @@ Route::get('/users', [UserController::class, 'index'])->name('users.index')->mid
 
 // Each person's own AI access (personal tokens). Invitations of one's own are the package's /invitations.
 Route::middleware('auth')->group(function () {
+    Route::view('/account', 'account')->name('account');
     Route::get('/ai', [AiAccessController::class, 'mine'])->name('ai.index');
     Route::post('/ai/tokens', [AiAccessController::class, 'storeToken'])->middleware('throttle:20,1')->name('ai.tokens.store');
     Route::delete('/ai/tokens/{token}', [AiAccessController::class, 'destroyToken'])->whereNumber('token')->name('ai.tokens.destroy');

@@ -29,7 +29,7 @@
         </nav>
         <div class="who">
             @auth
-                <span class="who-name"><i class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</i><span>{{ auth()->user()->name }}@if(auth()->user()->isAdmin()) <small class="muted">admin</small>@endif</span></span>
+                <a class="who-name" href="{{ route('account') }}" title="Your settings"><i class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</i><span>{{ auth()->user()->name }}@if(auth()->user()->isAdmin()) <small class="muted">admin</small>@endif</span></a>
                 @unless (auth()->user()->isAdmin())
                     @if (app(\Sunlit\Foundation\Invitations\Invitations::class)->mayInvite(auth()->user()))
                         <a href="{{ route('foundation.invitations') }}">Invite</a>
@@ -63,5 +63,7 @@
 @include('partials.unsaved')
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+{{-- Shows times in the viewer's zone and keeps "5 minutes ago" current. After the content, on purpose. --}}
+<x-foundation::time-script :nonce="$cspNonce ?? null" />
 </body>
 </html>

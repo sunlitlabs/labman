@@ -42,8 +42,8 @@
                 <p><strong>{{ $label }}</strong> <span class="tag">{{ $status }}</span></p>
                 <p class="muted">
                     @if ($admin && $invitation->inviter) From {{ $invitation->inviter->name }} · @endif
-                    {{ $invitation->created_at->toFormattedDateString() }}
-                    @if ($status === 'pending' && $invitation->expires_at) · expires {{ $invitation->expires_at->toFormattedDateString() }} @endif
+                    <x-foundation::time :value="$invitation->created_at" format="date" />
+                    @if ($status === 'pending' && $invitation->expires_at) · expires <x-foundation::time :value="$invitation->expires_at" format="date" /> @endif
                 </p>
                 @if ($status === 'pending')
                     <details @if ((int) session('foundation_invitation') === $invitation->getKey()) open @endif>

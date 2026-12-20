@@ -6,7 +6,7 @@
                 @if ($repo)
                     <span class="mono">{{ $repo['url'] }}</span> on <span class="mono">{{ $repo['branch'] }}</span>
                     @if ($status['commit']) · at <span class="mono">{{ substr($status['commit'], 0, 8) }}</span> @endif
-                    @if ($status['pulled_at']) <span class="muted">· pulled {{ \Illuminate\Support\Carbon::parse($status['pulled_at'])->diffForHumans() }}</span> @endif
+                    @if ($status['pulled_at']) <span class="muted">· pulled <x-when :at="$status['pulled_at']" /></span> @endif
                 @else
                     <span class="muted">Not connected yet.</span>
                 @endif

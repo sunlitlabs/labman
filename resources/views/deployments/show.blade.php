@@ -10,7 +10,7 @@
             <h1>{{ $app->name }} <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $app->id }}" data-feed="{{ route('deployments.status') }}" data-reload="{{ $state === 'deploying' ? 'done' : 'start' }}">{{ $badge['text'] }}</span></h1>
             @include('partials.deploy-script')
             <p class="muted"><span class="mono">{{ $app->repository }}</span>, branch <span class="mono">{{ $app->branch }}</span>.
-                @if ($app->checked_at) Checked {{ $app->checked_at->diffForHumans() }}. @endif</p>
+                @if ($app->checked_at) Checked <x-when :at="$app->checked_at" />. @endif</p>
         </div>
         <form class="page-actions" method="POST" action="{{ route('deployments.check', $app) }}">@csrf <button class="btn" type="submit">Check now</button></form>
     </div>
@@ -36,7 +36,7 @@
 
     <section class="formcard">
         <dl class="facts">
-            <div><dt>Deployed</dt><dd class="mono">{{ $app->deployed_commit ? substr($app->deployed_commit, 0, 8) : 'unknown' }}</dd></div>
+            <div><dt>Deployed</dt><dd class="mono">{{ $app->deployed_commit ? substr($app->deployed_commit, 0, 8) : 'unknown' }} <x-when class="muted" :at="$app->deployedAt()" /></dd></div>
             <div><dt>Newest</dt><dd><span class="mono">{{ $app->latest_commit ? substr($app->latest_commit, 0, 8) : 'unknown' }}</span> {{ $app->latest_message }}</dd></div>
             @if ($app->behind() && $app->waiting_commits)
                 <div><dt>Waiting ({{ $app->waiting }})</dt>
@@ -115,8 +115,8 @@
                         <td><span class="mono">{{ substr($d->commit, 0, 8) }}</span> {{ $d->message }} @if ($d->url) <a href="{{ $d->url }}" target="_blank" rel="noopener">Coolify</a> @endif</td>
                         <td><span class="pill pill-{{ ['finished' => 'up', 'failed' => 'down', 'cancelled-by-user' => 'degraded', 'skipped' => 'degraded'][$d->status] ?? 'unknown' }}">{{ $d->status }}</span></td>
                         <td>{{ $d->trigger }}</td>
-                        <td class="muted">{{ $d->started_at?->format('Y-m-d H:i') }}</td>
-                        <td class="muted">{{ $d->finished_at?->format('Y-m-d H:i') }}</td>
+                        <td class="muted" data-label="Started"><x-when :at="$d->started_at" /></td>
+                        <td class="muted" data-label="Finished"><x-when :at="$d->finished_at" /></td>
                     </tr>
                 @endforeach
             </tbody>

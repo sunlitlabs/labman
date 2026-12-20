@@ -20,7 +20,7 @@
                         <tr>
                             <td>{{ $connection->user->name ?? '#'.$connection->user_id }}</td>
                             <td>{{ $connection->client_name }}</td>
-                            <td>{{ \Illuminate\Support\Carbon::parse($connection->authorized_at)->diffForHumans() }}</td>
+                            <td><x-when :at="$connection->authorized_at" /></td>
                             <td>
                                 <form method="POST" action="{{ route('foundation.connected-apps.admin.revoke', [$connection->client_id, $connection->user_id]) }}">
                                     @csrf @method('DELETE')

@@ -875,3 +875,11 @@ table.plain th { background: color-mix(in srgb, var(--unknown-bg) 55%, transpare
 #foundation-unsaved-dialog h2 { margin-top: 0; }
 #foundation-unsaved-dialog form > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 #foundation-unsaved-dialog button { min-height: 44px; }
+
+/* Times. The package hides its screen-reader copy of the exact time with a style attribute, which our CSP blocks. */
+[data-foundation-exact] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; user-select: none; }
+.when { cursor: help; }
+.when-exact { display: none; }
+.when:focus .when-exact { display: inline; }
+a.who-name { color: inherit; text-decoration: none; }
+.update-versions .when, .update-versions .when span { color: var(--muted); font-weight: 400; }

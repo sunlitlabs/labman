@@ -33,16 +33,24 @@ class StatusController extends Controller
 
         if ($canServices) {
             $services = Service::query()->when($onlyDashboard, fn ($q) => $q->where('on_dashboard', true))->get();
-            $payload['services'] = $services->map(fn ($s) => StatusView::of($s))->values();
+            $payload['services'] = $services->map(fn ($s) => self::row($s))->values();
             $payload['summary']['services'] = StatusView::summary($services);
         }
 
         if ($canServers) {
             $servers = Server::query()->when($onlyDashboard, fn ($q) => $q->where('on_dashboard', true))->get();
-            $payload['servers'] = $servers->map(fn ($s) => StatusView::of($s))->values();
+            $payload['servers'] = $servers->map(fn ($s) => self::row($s))->values();
             $payload['summary']['servers'] = StatusView::summary($servers);
         }
 
         return response()->json($payload)->header('Cache-Control', 'no-store');
+    }
+
+    /** @return array<string, mixed> the health row, with its tooltip worded for this viewer */
+    private static function row(Server|Service $model): array
+    {
+        $row = StatusView::of($model);
+
+        return $row + ['checked_title' => StatusView::checkedTitle($row['checked_at'])];
     }
 }

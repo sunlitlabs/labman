@@ -30,6 +30,13 @@ class UnsavedChangesTest extends TestCase
         }
     }
 
+    public function test_the_time_zone_form_on_the_account_page_is_guarded(): void
+    {
+        $this->actingAs($this->admin())->get(route('account'))->assertOk()
+            ->assertSee('action="'.route('foundation.timezone.update').'" x-data x-unsaved', false)
+            ->assertSee('id="foundation-unsaved-dialog"', false);
+    }
+
     public function test_the_keep_npm_up_to_date_form_is_guarded(): void
     {
         FakeNpm::install();

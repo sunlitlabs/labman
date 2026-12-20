@@ -542,7 +542,7 @@
       var label = item.state === 'off' ? 'not monitored' : item.state;
       pill.className = 'pill pill-' + item.state + (stale ? ' is-stale' : '');
       pill.textContent = stale ? label + ' (stale)' : label;
-      pill.title = item.checked_at ? 'Checked ' + new Date(item.checked_at).toLocaleString() : 'Not checked yet';
+      pill.title = item.checked_title || 'Not checked yet';
     }
     if (family) {
       // A family tile shows its worst member.

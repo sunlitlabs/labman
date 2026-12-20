@@ -19,7 +19,7 @@
 
     @php($st = \App\Machine\UserSync::state($server))
     @if ($st['state'] === 'failed')
-        <div class="notice">Not up to date: the last attempt on this server failed {{ $st['at']?->diffForHumans() }}. If the server is switched off or not in use, that is fine; nothing else is held up by it.</div>
+        <div class="notice">Not up to date: the last attempt on this server failed <x-when :at="$st['at']" />. If the server is switched off or not in use, that is fine; nothing else is held up by it.</div>
     @elseif ($st['state'] === 'pending')
         <div class="notice">Not up to date: there are changes waiting to be previewed and applied.</div>
     @elseif ($st['state'] === 'current')
@@ -30,7 +30,7 @@
         <div class="toolbar">
             <input type="checkbox" hidden checked data-pick value="{{ $server->id }}" data-name="{{ $server->name }}" data-scan-url="{{ route('machine-users.scan', $server) }}">
             <button class="btn btn-primary" type="button" data-scan-start="all" @disabled(! $hasKey)>{{ $scan ? 'Scan again' : 'Scan this machine' }}</button>
-            @if ($scan) <span class="muted">Scanned {{ \Illuminate\Support\Carbon::createFromTimestamp($scan['at'])->diffForHumans() }}</span> @endif
+            @if ($scan) <span class="muted">Scanned <x-when :at="$scan['at']" /></span> @endif
             @if ($last) <a href="{{ route('runs.show', $last->script_run_id) }}" class="muted">Last run here: #{{ $last->script_run_id }} ({{ $last->status }})</a> @endif
         </div>
         <p data-scan-summary role="status" aria-live="polite"></p>

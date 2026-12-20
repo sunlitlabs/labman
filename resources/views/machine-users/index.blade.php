@@ -38,10 +38,10 @@
                                 <th>
                                     <label class="check"><input type="checkbox" form="preview" name="servers[]" value="{{ $s->id }}" checked data-pick data-name="{{ $s->name }}" data-scan-url="{{ route('machine-users.scan', $s) }}"> <a href="{{ route('machine-users.machine', $s) }}">{{ $s->name }}</a></label>
                                     @if ($st['state'] === 'current') <span class="pill pill-up">up to date</span>
-                                    @elseif ($st['state'] === 'failed') <span class="pill pill-degraded">not up to date</span> <span class="scan-state muted">last attempt failed {{ $st['at']?->diffForHumans() }}</span>
+                                    @elseif ($st['state'] === 'failed') <span class="pill pill-degraded">not up to date</span> <span class="scan-state muted">last attempt failed <x-when :at="$st['at']" /></span>
                                     @elseif ($st['state'] === 'pending') <span class="pill pill-degraded">changes to apply</span>
                                     @endif
-                                    <span class="scan-state muted">{{ $scan && $scan['error'] ? 'last scan failed' : '' }}{{ $scan && ! $scan['error'] ? 'scanned '.\Illuminate\Support\Carbon::createFromTimestamp($scan['at'])->diffForHumans() : '' }}{{ $scan ? '' : 'never scanned' }}</span>
+                                    <span class="scan-state muted">{{ $scan && $scan['error'] ? 'last scan failed' : '' }}@if ($scan && ! $scan['error'])scanned <x-when :at="$scan['at']" />@endif{{ $scan ? '' : 'never scanned' }}</span>
                                     @if ($scan && $scan['error']) <span class="scan-state warn">{{ $scan['error'] }}</span> @endif
                                     <span class="scan-state" data-scan-state="{{ $s->id }}"></span>
                                 </th>

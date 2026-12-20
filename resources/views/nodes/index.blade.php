@@ -31,7 +31,7 @@
                     <div class="cell">
                         @if ($node->pushed_at)
                             <span class="pill {{ $node->push_ok ? 'pill-up' : 'pill-down' }}" title="{{ $node->push_message }}">{{ $node->push_ok ? 'in step' : 'failed' }}</span>
-                            <small class="muted" title="{{ $node->pushed_at }}">{{ $node->pushed_at->diffForHumans() }}</small>
+                            <small class="muted"><x-when :at="$node->pushed_at" /></small>
                             @unless ($node->push_ok)<small class="field-error">{{ $node->push_message }}</small>@endunless
                         @else
                             <span class="pill pill-unknown">not sent yet</span>
