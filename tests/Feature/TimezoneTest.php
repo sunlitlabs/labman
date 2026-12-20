@@ -119,4 +119,15 @@ class TimezoneTest extends TestCase
         $this->assertMatchesRegularExpression('/<script data-navigate-once\s+nonce="'.$m[1].'"/', $html);
         $this->assertStringContainsString('FoundationTime.start();', $html);
     }
+
+    public function test_the_zone_search_box_script_is_allowed_and_searching_is_not_unsaved_input(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/account');
+
+        preg_match("/script-src 'self' 'nonce-([A-Za-z0-9]+)'/", (string) $response->headers->get('Content-Security-Policy'), $m);
+        $this->assertNotEmpty($m);
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('/<script\s+nonce="'.$m[1].'"\s*>\s*\(function \(\) \{\s*var search /', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]+data-timezone-search data-unsaved-ignore/', $html);
+    }
 }
