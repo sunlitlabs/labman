@@ -45,7 +45,7 @@
     @endif
 
     @if ($rows !== [])
-        <form method="POST" action="{{ route('machine-users.removals.store', $server) }}">
+        <form method="POST" action="{{ route('machine-users.removals.store', $server) }}" x-data x-unsaved>
             @csrf
             <table class="plain">
                 <thead><tr><th></th><th>Account</th><th>Where it came from</th><th>Sudo</th><th>SSH keys</th><th>Login</th></tr></thead>

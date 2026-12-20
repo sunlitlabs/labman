@@ -17,6 +17,7 @@
     event.preventDefault();
     target = document.getElementById(opener.getAttribute('data-new-credential'));
     form.reset();
+    if (window.FoundationUnsaved) window.FoundationUnsaved.saved(form);
     errors.hidden = true;
     var kind = target.getAttribute('data-credential-kind');
     userField.hidden = kind === 'token';
@@ -26,16 +27,12 @@
 
   dialog.querySelector('[data-close]').addEventListener('click', function () { dialog.close(); });
 
-  // Cancel throws the entry away on purpose; Escape asks first when something was typed.
-  var unsaved = window.FoundationUnsaved;
-  dialog.addEventListener('close', function () {
-    form.reset();
-    if (unsaved) unsaved.saved(form);
-  });
+  // Escape closes the dialog: ask first when something was typed.
   dialog.addEventListener('cancel', function (event) {
-    if (!unsaved || !unsaved.isDirty(form)) return;
+    var guard = window.FoundationUnsaved;
+    if (!guard || !guard.isDirty(form)) return;
     event.preventDefault();
-    unsaved.confirm(form).then(function (leave) { if (leave) dialog.close(); });
+    guard.confirm(form).then(function (leave) { if (leave) dialog.close(); });
   });
 
   form.addEventListener('submit', function (event) {
@@ -58,6 +55,7 @@
         });
         target.value = String(saved.id);
         target.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.FoundationUnsaved) window.FoundationUnsaved.saved(form);
         dialog.close();
       })
       .catch(function (error) {

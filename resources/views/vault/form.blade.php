@@ -7,7 +7,7 @@
 @section('admin')
     <h1>{{ $credential->exists ? 'Edit '.$credential->name : 'Add credential' }}</h1>
 
-    <form x-unsaved class="card" method="POST" action="{{ $credential->exists ? route('vault.update', $credential) : route('vault.store') }}">
+    <form class="card" method="POST" action="{{ $credential->exists ? route('vault.update', $credential) : route('vault.store') }}" x-data x-unsaved>
         @csrf
         @if ($credential->exists) @method('PUT') @endif
         <div class="field">
@@ -24,7 +24,7 @@
         </div>
         <div class="savebar">
             <button class="primary" type="submit">Save</button>
-            <a class="btn" data-unsaved-discard href="{{ route('vault.index') }}">Cancel</a>
+            <a data-unsaved-discard class="btn" href="{{ route('vault.index') }}">Cancel</a>
         </div>
     </form>
 @endsection

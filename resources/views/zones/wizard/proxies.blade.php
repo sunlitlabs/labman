@@ -19,7 +19,7 @@
             @endif
             <details @if (! $c) open @endif>
                 <summary>{{ $c ? 'Change the connection' : 'Connect a proxy' }}</summary>
-                <form x-unsaved method="POST" action="{{ route('npm.connect', ['zone' => $z->id]) }}">
+                <form method="POST" action="{{ route('npm.connect', ['zone' => $z->id]) }}" x-data x-unsaved>
                     @csrf
                     <input type="hidden" name="return" value="wizard">
                     <div class="grid2">

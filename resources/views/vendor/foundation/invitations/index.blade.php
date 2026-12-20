@@ -16,7 +16,7 @@
             @if ($remaining === 0)
                 <p>You have used all of your invitations. Withdraw one that has not been used to free it up.</p>
             @else
-                <form x-unsaved method="POST" action="{{ route($admin ? 'foundation.admin.invitations.store' : 'foundation.invitations.store') }}">
+                <form method="POST" action="{{ route($admin ? 'foundation.admin.invitations.store' : 'foundation.invitations.store') }}" x-data x-unsaved>
                     @csrf
                     <p class="sub">Fill in what you know, or nothing at all to just make a link you can share.@if ($remaining !== null) {{ $remaining }} left.@endif</p>
                     <div class="grid2">

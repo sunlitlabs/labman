@@ -21,7 +21,7 @@
     @endpush
     @push('dialogs')
         <dialog class="modal" id="credential-dialog" aria-labelledby="credential-dialog-title">
-            <form x-unsaved method="POST" action="{{ route('vault.store') }}">
+            <form method="POST" action="{{ route('vault.store') }}" x-data x-unsaved>
                 @csrf
                 <h2 id="credential-dialog-title">Add credential</h2>
                 <div class="errors" role="alert" hidden></div>
@@ -30,7 +30,7 @@
                 <div class="field"><label for="cred-secret">Password or token</label><input id="cred-secret" name="secret" type="password" required maxlength="4000" autocomplete="new-password"></div>
                 <div class="toolbar">
                     <button class="primary" type="submit">Save to vault</button>
-                    <button type="button" data-close>Cancel</button>
+                    <button type="button" data-close data-unsaved-discard>Cancel</button>
                 </div>
             </form>
         </dialog>

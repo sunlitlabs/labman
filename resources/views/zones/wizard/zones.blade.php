@@ -1,5 +1,5 @@
 @php($next = route('zones.wizard', ['step' => 'servers']))
-<form x-unsaved method="POST" action="{{ route('zones.wizard.save', 'zones') }}">
+<form method="POST" action="{{ route('zones.wizard.save', 'zones') }}" x-data x-unsaved>
     @csrf
     <section class="formcard">
         <h2>1. Name the zones</h2>
@@ -35,6 +35,6 @@
     </section>
     <div class="savebar">
         <button class="primary" type="submit">Save and continue</button>
-        <a class="btn" href="{{ $next }}">Skip this step</a>
+        <a data-unsaved-discard class="btn" href="{{ $next }}">Skip this step</a>
     </div>
 </form>

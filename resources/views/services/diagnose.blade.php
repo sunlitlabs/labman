@@ -20,7 +20,7 @@
                 @endif
 
                 @if ($result['changes'])
-                    <form x-unsaved method="POST" action="{{ route('services.diagnose.apply', $service) }}">
+                    <form method="POST" action="{{ route('services.diagnose.apply', $service) }}" x-data x-unsaved>
                         @csrf
                         <ul>
                             @foreach ($result['changes'] as $field => $value)

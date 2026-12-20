@@ -14,7 +14,7 @@
             Anyone who can reach this page right now can claim the install, so finish setup before exposing it.
         </p>
 
-        <form x-unsaved method="POST" action="{{ route('setup.store') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('setup.store') }}" enctype="multipart/form-data" x-data x-unsaved>
             @csrf
 
             <div class="card">

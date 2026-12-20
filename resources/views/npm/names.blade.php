@@ -14,7 +14,7 @@
     @if ($hosts->isEmpty())
         <div class="card empty">This proxy has no proxy hosts.</div>
     @else
-        <form x-unsaved method="POST" action="{{ route('npm.names.review', $zp) }}">
+        <form method="POST" action="{{ route('npm.names.review', $zp) }}" x-data x-unsaved>
             @csrf
             <div class="name-hosts">
                 @foreach ($hosts as $host)
@@ -48,7 +48,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Review the change</button>
-                <a class="btn" data-unsaved-discard href="{{ route('npm.proxy', $zone) }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('npm.proxy', $zone) }}">Cancel</a>
             </div>
         </form>
     @endif

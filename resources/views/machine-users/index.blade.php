@@ -13,12 +13,12 @@
         <div class="notice">LabMan has no SSH key yet, so it cannot reach the servers. <a href="{{ route('machines.access') }}">Make one</a> first.</div>
     @endunless
 
-    <div x-unsaved data-scan-root data-token="{{ csrf_token() }}">
+    <div data-scan-root data-token="{{ csrf_token() }}">
         <div class="toolbar">
             <button class="btn" type="button" data-scan-start="picked" @disabled(! $hasKey)>Scan ticked servers</button>
             <button class="btn" type="button" data-scan-start="all" @disabled(! $hasKey)>Scan all</button>
-            <button class="btn btn-primary" type="submit" data-unsaved-confirm form="preview" @disabled(! $hasKey)>Preview changes on ticked</button>
-            <button class="btn" type="submit" data-unsaved-confirm form="preview" name="everything" value="1" @disabled(! $hasKey)>Preview all</button>
+            <button class="btn btn-primary" type="submit" form="preview" @disabled(! $hasKey)>Preview changes on ticked</button>
+            <button class="btn" type="submit" form="preview" name="everything" value="1" @disabled(! $hasKey)>Preview all</button>
             @if ($last) <a href="{{ route('runs.show', $last) }}" class="muted">Last run #{{ $last->id }}</a> @endif
         </div>
         <p data-scan-summary role="status" aria-live="polite"></p>
@@ -27,16 +27,17 @@
         @if ($servers->isEmpty())
             <div class="card empty">Add a server first, under Servers.</div>
         @else
+            <div x-data x-unsaved="assignments">
             <div class="matrix-wrap">
                 <table class="matrix">
-                    <thead data-unsaved-ignore>
+                    <thead>
                         <tr>
-                            <th><label class="check"><input type="checkbox" data-pick-all checked> All servers</label></th>
+                            <th><label class="check"><input type="checkbox" data-pick-all data-unsaved-ignore checked> All servers</label></th>
                             @foreach ($servers as $s)
                                 @php($st = $states[$s->id])
                                 @php($scan = $scans[$s->id])
                                 <th>
-                                    <label class="check"><input type="checkbox" form="preview" name="servers[]" value="{{ $s->id }}" checked data-pick data-name="{{ $s->name }}" data-scan-url="{{ route('machine-users.scan', $s) }}"> <a href="{{ route('machine-users.machine', $s) }}">{{ $s->name }}</a></label>
+                                    <label class="check"><input type="checkbox" form="preview" name="servers[]" value="{{ $s->id }}" checked data-pick data-unsaved-ignore data-name="{{ $s->name }}" data-scan-url="{{ route('machine-users.scan', $s) }}"> <a href="{{ route('machine-users.machine', $s) }}">{{ $s->name }}</a></label>
                                     @if ($st['state'] === 'current') <span class="pill pill-up">up to date</span>
                                     @elseif ($st['state'] === 'failed') <span class="pill pill-degraded">not up to date</span> <span class="scan-state muted">last attempt failed <x-when :at="$st['at']" /></span>
                                     @elseif ($st['state'] === 'pending') <span class="pill pill-degraded">changes to apply</span>
@@ -58,7 +59,7 @@
                                     <span class="cell-note muted">{{ $u->keys->count() }} key(s)</span>
                                     <div class="cell-actions">
                                         <a class="btn" href="{{ route('machine-users.edit', $u) }}">Edit</a>
-                                        <button type="submit" data-unsaved-confirm form="forget-{{ $u->id }}" data-confirm="Stop managing {{ $u->username }}? Its accounts stay on the servers exactly as they are.">Stop managing</button>
+                                        <button type="submit" form="forget-{{ $u->id }}" data-confirm="Stop managing {{ $u->username }}? Its accounts stay on the servers exactly as they are.">Stop managing</button>
                                     </div>
                                 </td>
                                 @foreach ($servers as $s)
@@ -93,11 +94,11 @@
                                             <span class="muted">{{ $a['sudo'] !== 'no' ? 'sudo · ' : '' }}{{ $a['keys'] }} key(s){{ $a['locked'] ? ' · disabled' : '' }}</span>
                                             @if (isset($removals[$s->id][$name]))
                                                 <span class="cell-note"><span class="pill pill-degraded">access to be removed</span></span>
-                                                <div class="cell-actions"><button type="submit" data-unsaved-confirm form="keep-{{ $removals[$s->id][$name]->id }}">Keep</button></div>
+                                                <div class="cell-actions"><button type="submit" form="keep-{{ $removals[$s->id][$name]->id }}">Keep</button></div>
                                             @else
                                                 <div class="cell-actions">
-                                                    <button type="submit" data-unsaved-confirm form="adopt-{{ $s->id }}" name="username" value="{{ $name }}">Add to LabMan</button>
-                                                    @unless ($a['locked']) <button class="btn-danger" type="submit" data-unsaved-confirm form="remove-{{ $s->id }}" name="accounts[]" value="{{ $name }}">Remove access</button> @endunless
+                                                    <button type="submit" form="adopt-{{ $s->id }}" name="username" value="{{ $name }}">Add to LabMan</button>
+                                                    @unless ($a['locked']) <button class="btn-danger" type="submit" form="remove-{{ $s->id }}" name="accounts[]" value="{{ $name }}">Remove access</button> @endunless
                                                 </div>
                                             @endif
                                         @endif
@@ -119,6 +120,7 @@
                 @foreach ($servers as $s) <input type="hidden" name="machines[]" value="{{ $s->id }}"> @endforeach
                 @if ($users->isNotEmpty()) <button class="btn btn-primary" type="submit">Save who is where</button> @endif
             </form>
+            </div>
 
             @foreach ($users as $u)
                 <form id="forget-{{ $u->id }}" method="POST" action="{{ route('machine-users.forget', $u) }}">@csrf</form>

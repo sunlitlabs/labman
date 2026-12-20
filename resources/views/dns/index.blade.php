@@ -12,7 +12,7 @@
 
     <div class="toolbar">
         @foreach ($formats as $key => $label)
-            <a class="btn" href="{{ route('dns.export', ['format' => $key]) }}">{{ $label }}</a>
+            <a class="btn" href="{{ route('dns.export', ['format' => $key]) }}" download>{{ $label }}</a>
         @endforeach
         <a class="btn" href="{{ route('dns.adguard') }}">AdGuard Home</a>
     </div>
@@ -37,7 +37,7 @@
                     <p class="{{ $c['severity'] === 'resolved' ? 'muted' : 'warn' }}">{{ $c['message'] }}</p>
 
                     @if (in_array($c['kind'], ['domain', 'name'], true))
-                        <form x-unsaved class="inline-form" method="POST" action="{{ route('dns.owner') }}">
+                        <form class="inline-form" method="POST" action="{{ route('dns.owner') }}" x-data x-unsaved>
                             @csrf
                             <input type="hidden" name="kind" value="{{ $c['kind'] }}">
                             <input type="hidden" name="key" value="{{ $c['key'] }}">

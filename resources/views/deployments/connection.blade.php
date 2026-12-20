@@ -8,7 +8,7 @@
     <h1>Coolify connection</h1>
     <p class="muted">The tokens come from the <a href="{{ route('vault.index') }}">vault</a>: encrypted, and never shown again, exported or readable over MCP.</p>
 
-    <form x-unsaved method="POST" action="{{ route('coolify.connect') }}" class="card">
+    <form method="POST" action="{{ route('coolify.connect') }}" class="card" x-data x-unsaved>
         @csrf
         <label for="url">Coolify address</label>
         <input id="url" type="url" name="url" value="{{ old('url', $url) }}" placeholder="https://coolify.example.com" required>

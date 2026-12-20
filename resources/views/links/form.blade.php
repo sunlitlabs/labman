@@ -6,7 +6,7 @@
     <div class="wide">
         <h1>{{ $link->exists ? 'Edit '.$link->name : 'Add link' }}</h1>
 
-        <form x-unsaved method="POST" action="{{ $link->exists ? route('links.update', $link) : route('links.store') }}">
+        <form method="POST" action="{{ $link->exists ? route('links.update', $link) : route('links.store') }}" x-data x-unsaved>
             @csrf
             @if ($link->exists) @method('PUT') @endif
 
@@ -48,7 +48,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" data-unsaved-discard href="{{ route('links.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('links.index') }}">Cancel</a>
             </div>
         </form>
 

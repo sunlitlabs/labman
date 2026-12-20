@@ -35,7 +35,7 @@
                     <p class="muted">No tokens yet.</p>
                 @endif
 
-                <form x-unsaved method="POST" action="{{ route('ai.tokens.store') }}" class="grid2 token-form">
+                <form method="POST" action="{{ route('ai.tokens.store') }}" class="grid2 token-form" x-data x-unsaved>
                     @csrf
                     <div class="field">
                         <label for="token_name">New token name</label>

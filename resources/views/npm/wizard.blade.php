@@ -58,7 +58,7 @@
             <a href="{{ route('npm.index', $zp ?? []) }}">Back to Nginx Proxy Manager</a>
         </div>
     @else
-        <form x-unsaved method="POST" action="{{ route('npm.wizard.apply', $zp ?? []) }}">
+        <form method="POST" action="{{ route('npm.wizard.apply', $zp ?? []) }}" x-data x-unsaved>
             @csrf
 
             @foreach ($sections as $kind => [$heading, $explain])
@@ -113,7 +113,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Apply my choices</button>
-                <a class="btn" href="{{ route('npm.index', $zp ?? []) }}">Skip for now</a>
+                <a data-unsaved-discard class="btn" href="{{ route('npm.index', $zp ?? []) }}">Skip for now</a>
             </div>
         </form>
     @endif

@@ -76,7 +76,7 @@
     </section>
 
     @if ($connected > 0)
-        <form x-unsaved class="formcard" method="POST" action="{{ route('npm.auto') }}">
+        <form class="formcard" method="POST" action="{{ route('npm.auto') }}" x-data x-unsaved>
             @csrf
             <h2>Keep NPM up to date</h2>
             <label class="check">

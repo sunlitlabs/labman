@@ -23,7 +23,7 @@
     @if ($items === [])
         <div class="card empty">The DNS plan has no inside records yet. Give a zone a local domain and a proxy address first.</div>
     @else
-        <form x-unsaved method="POST" action="{{ route('dns.adguard.apply') }}">
+        <form method="POST" action="{{ route('dns.adguard.apply') }}" x-data x-unsaved>
             @csrf
             <div class="rows plan">
                 @foreach ($items as $item)

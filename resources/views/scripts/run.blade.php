@@ -23,7 +23,7 @@
             <div class="notice">LabMan has no SSH key yet, so nothing can run. <a href="{{ route('scripts.index') }}">Make one</a> and add its public key to your servers.</div>
         @endunless
 
-        <form x-unsaved method="POST" action="{{ route('scripts.run.confirm', $script->key) }}">
+        <form method="POST" action="{{ route('scripts.run.confirm', $script->key) }}" x-data x-unsaved>
             @csrf
 
             <div class="card">
@@ -33,7 +33,7 @@
                 @if (count($targets['servers']) > 8)
                     <div class="field">
                         <label for="target-filter">Find a server or group</label>
-                        <input id="target-filter" type="search" data-unsaved-ignore autocomplete="off" placeholder="Type to filter…" data-filter-targets>
+                        <input id="target-filter" type="search" autocomplete="off" placeholder="Type to filter…" data-filter-targets data-unsaved-ignore>
                     </div>
                 @endif
 
@@ -100,7 +100,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit" @disabled(! $hasKey)>Review the run</button>
-                <a class="btn" data-unsaved-discard href="{{ route('scripts.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('scripts.index') }}">Cancel</a>
             </div>
         </form>
     </div>

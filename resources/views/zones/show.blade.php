@@ -58,7 +58,7 @@
                 <div class="cell">
                     @if ($suggestions->has($s->id))
                         <small>Its address fits the <strong>{{ $suggestions[$s->id]->name }}</strong> zone.</small>
-                        <form method="POST" action="{{ route('zones.assign') }}" class="inline-form">
+                        <form method="POST" action="{{ route('zones.assign') }}" class="inline-form" x-data x-unsaved>
                             @csrf
                             <input type="hidden" name="server_id" value="{{ $s->id }}">
                             <input type="hidden" name="zone_id" value="{{ $suggestions[$s->id]->id }}">
@@ -68,7 +68,7 @@
                 </div>
                 <div class="cell actions">
                     @if ($others->isNotEmpty())
-                        <form x-unsaved method="POST" action="{{ route('zones.assign') }}" class="inline-form">
+                        <form method="POST" action="{{ route('zones.assign') }}" class="inline-form" x-data x-unsaved>
                             @csrf
                             <input type="hidden" name="server_id" value="{{ $s->id }}">
                             <label class="sr-only" for="move-{{ $s->id }}">Move {{ $s->name }} to</label>

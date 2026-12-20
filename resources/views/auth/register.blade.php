@@ -9,7 +9,7 @@
             <p class="muted">An administrator has to approve new accounts before you can sign in.</p>
         @endif
         @include('partials.invite-banner')
-        <form x-unsaved class="card" method="POST" action="{{ route('register.store') }}">
+        <form class="card" method="POST" action="{{ route('register.store') }}" x-data x-unsaved>
             @csrf
             <div class="field">
                 <label for="name">Name</label>

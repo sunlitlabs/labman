@@ -20,7 +20,7 @@
                 'servers' => $servers->mapWithKeys(fn ($s) => [$s->id => ['zone' => $s->zone_id, 'address' => $s->address]])->all(),
             ];
         @endphp
-        <form x-unsaved method="POST" action="{{ $service->exists ? route('services.update', $service) : route('services.store') }}" data-zone-info="{{ json_encode($zoneInfo, JSON_UNESCAPED_SLASHES) }}">
+        <form method="POST" action="{{ $service->exists ? route('services.update', $service) : route('services.store') }}" data-zone-info="{{ json_encode($zoneInfo, JSON_UNESCAPED_SLASHES) }}" x-data x-unsaved>
             @csrf
             @if ($service->exists) @method('PUT') @endif
 
@@ -259,7 +259,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" data-unsaved-discard href="{{ route('services.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('services.index') }}">Cancel</a>
             </div>
         </form>
 
@@ -281,7 +281,7 @@
                     <p class="sub">No Coolify apps are tracked yet. <a href="{{ route('deployments.create') }}">Track apps</a> to deploy this service from here.</p>
                 @else
                     <p class="sub">The Coolify app that deploys this service. Its state then shows next to the service, and you can deploy from there.</p>
-                    <form x-unsaved method="POST" action="{{ route('services.deployment', $service) }}">
+                    <form method="POST" action="{{ route('services.deployment', $service) }}" x-data x-unsaved>
                         @csrf @method('PUT')
                         <div class="field">
                             <label for="app_id">Deployed by</label>
