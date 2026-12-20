@@ -268,7 +268,7 @@ In the main LabMan open **Network > Other dashboards > Add node**: give the node
 
 ## Unsaved changes
 
-Leaving a form with unsaved input asks first. The guard is foundation's (`partials/unsaved-changes` adds the CSP nonce to its script); LabMan has no Alpine, so `labman.js` attaches it to every `x-unsaved` element. On a new form add `x-data x-unsaved` (on a wrapper when its fields sit outside the `<form>`); mark search and filter boxes `data-unsaved-ignore` and Cancel links `data-unsaved-discard`. A script that changes a guarded form without an input or change event (adding a row, picking an icon) calls `markChanged()`.
+Leaving a form with unsaved input asks first. The guard is foundation's (`partials/unsaved-changes` passes it the CSP nonce) and attaches itself to every `x-unsaved` element. On a new form add `x-data x-unsaved` (on a wrapper when its fields sit outside the `<form>`); mark search and filter boxes `data-unsaved-ignore` and Cancel links `data-unsaved-discard`. A script that changes a guarded form without an input or change event (adding a row, picking an icon) calls `markChanged()`.
 
 ## Times and time zones
 

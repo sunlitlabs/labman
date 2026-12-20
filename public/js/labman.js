@@ -20,12 +20,9 @@
   }
 
   // ---------------------------------------------------------- unsaved changes
-  // The package's guard (partials/unsaved-changes) attaches through Alpine; LabMan has none, so it is done here.
-  // Its script is at the end of <body> and has run by now.
+  // The package's guard (partials/unsaved-changes) attaches itself to each [x-unsaved]. Its script is at the end
+  // of <body> and has run by now.
   var guard = window.FoundationUnsaved;
-  if (guard) {
-    document.querySelectorAll('[x-unsaved]').forEach(function (el) { guard.attach(el, el.getAttribute('x-unsaved')); });
-  }
   // For edits that fire no input or change event: rows added or removed, a picked icon.
   function markChanged(el) {
     var box = guard && el.closest('[x-unsaved]');

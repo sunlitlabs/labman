@@ -6,6 +6,7 @@ use App\Models\Server;
 use App\Npm\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Vite;
 use Tests\Support\FakeNpm;
 use Tests\TestCase;
 
@@ -36,9 +37,18 @@ class UnsavedChangesTest extends TestCase
 
         preg_match("/script-src 'self' 'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $nonce);
         $this->assertNotEmpty($nonce);
-        $this->assertStringContainsString('<script data-navigate-once nonce="'.$nonce[1].'">', $html);
+        $this->assertMatchesRegularExpression('/<script data-navigate-once\s+nonce="'.$nonce[1].'"\s*>\s*\(function \(\) \{\s*if \(window\.FoundationUnsaved\)/', $html);
+        $this->assertSame($nonce[1], Vite::cspNonce());
         $this->assertSame(1, substr_count($html, 'id="foundation-unsaved-dialog"'));
         $this->assertStringContainsString('x-data x-unsaved', $html);
+    }
+
+    public function test_the_dialog_stylesheet_is_served_from_labman(): void
+    {
+        $html = $this->actingAs($this->admin())->get('/account')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~href="(/foundation/unsaved\.css\?v=\w+)"~', $html, $href));
+        $this->get($href[1])->assertOk()->assertHeader('Content-Type', 'text/css; charset=UTF-8');
     }
 
     public function test_forms_are_guarded(): void
