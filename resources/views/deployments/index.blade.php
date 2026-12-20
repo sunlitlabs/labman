@@ -53,7 +53,7 @@
                                 </div>
                                 <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $a->id }}" data-feed="{{ route('deployments.status') }}">{{ $badge['text'] }}</span>
                             </div>
-                            <p class="update-versions mono">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : 'unknown' }} <span aria-hidden="true">&rarr;</span> {{ substr($a->latest_commit, 0, 7) }}</p>
+                            <p class="update-versions mono">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : 'unknown' }} <x-when class="muted" :at="$a->deployedAt()" /> <span aria-hidden="true">&rarr;</span> {{ substr($a->latest_commit, 0, 7) }}</p>
                             @if ($a->waiting_commits)
                                 <ul class="commits">
                                     @foreach (array_slice($a->waiting_commits, 0, 3) as $c)
@@ -96,7 +96,7 @@
                             <span class="depchip depchip-{{ $badge['tone'] }}" data-deploy="{{ $a->id }}" data-feed="{{ route('deployments.status') }}">{{ $badge['text'] }}</span>
                             @if ($a->error) <br><span class="muted">{{ $a->error }}</span> @endif
                         </td>
-                        <td class="mono" data-label="Deployed">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : '—' }}</td>
+                        <td class="mono" data-label="Deployed">{{ $a->deployed_commit ? substr($a->deployed_commit, 0, 7) : '—' }}@if ($at = $a->deployedAt())<br><x-when class="muted" :at="$at" />@endif</td>
                         <td class="mono" data-label="Newest">{{ $a->latest_commit ? substr($a->latest_commit, 0, 7) : '—' }}<br><span class="muted">{{ $a->latest_message }}</span></td>
                         <td data-label="Mode">{{ $a->mode === 'auto' ? 'automatic' : 'manual' }}</td>
                     </tr>

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /** A Coolify application LabMan watches: its repository branch, and whether new commits deploy by themselves. */
 class TrackedApp extends Model
@@ -44,6 +45,15 @@ class TrackedApp extends Model
     public function deployments(): HasMany
     {
         return $this->hasMany(Deployment::class)->latest('id');
+    }
+
+    /** When the version now deployed went out, if LabMan has that deployment on record. */
+    public function deployedAt(): ?Carbon
+    {
+        $d = $this->deployed_commit === null ? null
+            : $this->deployments()->where('commit', $this->deployed_commit)->where('status', 'finished')->first();
+
+        return $d?->finished_at ?? $d?->started_at;
     }
 
     /** The deployment Coolify has not finished yet, if any. */

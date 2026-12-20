@@ -20,7 +20,7 @@
                                 <tr>
                                     <td>{{ $token->name }}</td>
                                     <td class="mono">{{ $token->token_prefix }}…</td>
-                                    <td>{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
+                                    <td>@if ($token->last_used_at)<x-when :at="$token->last_used_at" />@else never @endif</td>
                                     <td>
                                         <form method="POST" action="{{ route('ai.tokens.destroy', $token) }}">
                                             @csrf @method('DELETE')
@@ -35,7 +35,7 @@
                     <p class="muted">No tokens yet.</p>
                 @endif
 
-                <form method="POST" action="{{ route('ai.tokens.store') }}" class="grid2 token-form">
+                <form method="POST" action="{{ route('ai.tokens.store') }}" class="grid2 token-form" x-data x-unsaved>
                     @csrf
                     <div class="field">
                         <label for="token_name">New token name</label>

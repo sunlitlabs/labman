@@ -5,6 +5,7 @@ namespace App\Monitoring;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Settings;
+use Sunlit\Foundation\Support\Time;
 
 /** The stored health of a row, in the shape both the Blade pages and the JSON endpoint use. */
 final class StatusView
@@ -22,6 +23,12 @@ final class StatusView
             'checked_at' => $model->checked_at?->toIso8601String(),
             'checks' => $model->checks ?? [],
         ];
+    }
+
+    /** The tooltip on a health pill, in the viewer's zone. */
+    public static function checkedTitle(?string $checkedAt): string
+    {
+        return $checkedAt === null ? 'Not checked yet' : 'Checked '.Time::title($checkedAt);
     }
 
     /** What a state is called on screen. */

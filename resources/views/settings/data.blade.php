@@ -11,7 +11,7 @@
     <div class="formcard">
         <h2>Export</h2>
         <p class="sub">Download everything as <code>labman.yml</code>. Secrets (tokens, passwords) are never included.</p>
-        <form method="GET" action="{{ route('settings.export') }}">
+        <form method="GET" action="{{ route('settings.export') }}" target="_blank">
             <label class="check">
                 <input type="checkbox" name="suggest_domains" value="1" @disabled(! \App\Support\DomainSuggestions::available())>
                 <span>Suggest a local domain for every service and server that has none
@@ -21,7 +21,7 @@
         </form>
     </div>
 
-    <form class="formcard" method="POST" action="{{ route('settings.import') }}" enctype="multipart/form-data">
+    <form class="formcard" method="POST" action="{{ route('settings.import') }}" enctype="multipart/form-data" x-data x-unsaved>
         @csrf
         <h2>Import</h2>
         <p class="sub">Paste YAML or choose a file. If anything in it is wrong, nothing is imported and every problem is listed.</p>

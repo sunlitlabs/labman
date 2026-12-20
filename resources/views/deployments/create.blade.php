@@ -11,7 +11,7 @@
     @elseif ($choices === [])
         <div class="card empty">Nothing left to track.</div>
     @else
-        <form method="POST" action="{{ route('deployments.store') }}">
+        <form method="POST" action="{{ route('deployments.store') }}" x-data x-unsaved>
             @csrf
             <table class="plain">
                 <thead><tr><th>Application</th><th>Repository</th><th>Branch</th><th>Service it deploys</th></tr></thead>

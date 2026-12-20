@@ -8,7 +8,7 @@
     <h1>AI access (MCP)</h1>
     <p class="muted">Let an AI assistant (Claude, Claude Code or any MCP client) use LabMan.</p>
 
-    <form method="POST" action="{{ route('settings.mcp.update') }}" class="formcard">
+    <form method="POST" action="{{ route('settings.mcp.update') }}" class="formcard" x-data x-unsaved>
         @csrf @method('PUT')
         <h2>What is switched on</h2>
         <label class="check">
@@ -46,7 +46,7 @@
                             <td><span class="tag">{{ $token->scope === 'admin' ? 'system' : 'personal' }}</span></td>
                             <td class="mono">{{ $token->token_prefix }}…</td>
                             <td>{{ $token->user?->name }}</td>
-                            <td>{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
+                            <td>@if ($token->last_used_at)<x-when :at="$token->last_used_at" />@else never @endif</td>
                             <td>
                                 <form method="POST" action="{{ route('tokens.destroy', $token) }}">
                                     @csrf @method('DELETE')
@@ -61,7 +61,7 @@
             <p class="muted">No tokens yet.</p>
         @endif
 
-        <form method="POST" action="{{ route('tokens.store') }}" class="grid2 token-form">
+        <form method="POST" action="{{ route('tokens.store') }}" class="grid2 token-form" x-data x-unsaved>
             @csrf
             <div class="field">
                 <label for="token_name">New token name</label>

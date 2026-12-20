@@ -6,7 +6,7 @@
                 @if ($repo)
                     <span class="mono">{{ $repo['url'] }}</span> on <span class="mono">{{ $repo['branch'] }}</span>
                     @if ($status['commit']) · at <span class="mono">{{ substr($status['commit'], 0, 8) }}</span> @endif
-                    @if ($status['pulled_at']) <span class="muted">· pulled {{ \Illuminate\Support\Carbon::parse($status['pulled_at'])->diffForHumans() }}</span> @endif
+                    @if ($status['pulled_at']) <span class="muted">· pulled <x-when :at="$status['pulled_at']" /></span> @endif
                 @else
                     <span class="muted">Not connected yet.</span>
                 @endif
@@ -25,7 +25,7 @@
 
     <details @if (! $repo || $errors->has('repo_url')) open @endif>
         <summary>{{ $repo ? 'Change the repository' : 'Connect the scripts repository' }}</summary>
-        <form class="formcard" method="POST" action="{{ route('scripts.connect') }}">
+        <form class="formcard" method="POST" action="{{ route('scripts.connect') }}" x-data x-unsaved>
             @csrf
             <div class="field">
                 <label for="repo_url">Repository address</label>

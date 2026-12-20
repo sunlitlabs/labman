@@ -76,7 +76,7 @@
     </section>
 
     @if ($connected > 0)
-        <form class="formcard" method="POST" action="{{ route('npm.auto') }}">
+        <form class="formcard" method="POST" action="{{ route('npm.auto') }}" x-data x-unsaved>
             @csrf
             <h2>Keep NPM up to date</h2>
             <label class="check">
@@ -90,7 +90,7 @@
         @if ($last)
             <div class="card sync-status" role="status">
                 <h2>Last automatic update <span class="pill pill-{{ $last['ok'] ? 'up' : 'down' }}">{{ $last['ok'] ? 'ok' : 'failed' }}</span></h2>
-                <p class="muted">{{ \Illuminate\Support\Carbon::parse($last['at'])->diffForHumans() }} · {{ $last['applied'] }} proxy host(s) written</p>
+                <p class="muted"><x-when :at="$last['at']" /> · {{ $last['applied'] }} proxy host(s) written</p>
                 <ul class="results">
                     @foreach ($last['results'] as $r)
                         <li class="{{ $r['outcome'] === 'applied' ? 'ok' : 'bad' }}"><strong>{{ $r['title'] }}</strong>: {{ $r['message'] }}</li>

@@ -28,7 +28,7 @@
         @else You can view these settings but only administrators can change them. @endif
     </p>
 
-    <form method="POST" action="{{ route('settings.update') }}">
+    <form method="POST" action="{{ route('settings.update') }}" x-data x-unsaved>
         @csrf @method('PUT')
         <input type="hidden" name="section" value="access">
 

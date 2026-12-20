@@ -4,6 +4,7 @@ namespace App\Coolify;
 
 use App\Models\Deployment;
 use App\Models\TrackedApp;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -52,12 +53,18 @@ final class Deployer
             $app->deployments()->create([
                 'commit' => $last['commit'], 'message' => mb_substr((string) ($last['commit_message'] ?? ''), 0, 300) ?: null, 'trigger' => 'imported from Coolify',
                 'coolify_uuid' => $last['deployment_uuid'] ?? null, 'status' => 'finished', 'url' => self::link($last['deployment_url'] ?? null),
-                'started_at' => $last['created_at'] ?? null, 'finished_at' => $last['finished_at'] ?? null,
+                'started_at' => self::utc($last['created_at'] ?? null), 'finished_at' => self::utc($last['finished_at'] ?? null),
             ]);
         }
         self::look($app);
 
         return $app->refresh();
+    }
+
+    /** Coolify's timestamp as UTC: an offset would otherwise be dropped on save, not converted. */
+    private static function utc(mixed $time): ?CarbonImmutable
+    {
+        return is_string($time) && $time !== '' && strtotime($time) !== false ? CarbonImmutable::parse($time, 'UTC')->utc() : null;
     }
 
     /**
