@@ -185,11 +185,20 @@
     if (btn) copyText(btn.getAttribute('data-copy')).then(function (ok) { toast(ok ? 'Copied' : 'Could not copy: select the text instead'); });
   });
 
-  // Destructive buttons carry data-confirm (inline handlers are blocked by the CSP).
-  document.addEventListener('click', function (e) {
+  // Destructive buttons carry data-confirm (inline handlers are blocked by the CSP). Asked on window in the capture
+  // phase, so it comes before the unsaved-changes guard: "Leave" there counts the form as discarded, which must
+  // not happen for an action that is then cancelled here. After "Leave" the guard clicks the button again from
+  // script, and that click is not asked a second time.
+  var confirmed = null;
+  window.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('button[data-confirm]');
-    if (btn && !window.confirm(btn.getAttribute('data-confirm') || 'Delete this? This cannot be undone.')) e.preventDefault();
-  });
+    if (!btn) return;
+    if (!e.isTrusted && btn === confirmed) { confirmed = null; return; }
+    confirmed = null;
+    if (window.confirm(btn.getAttribute('data-confirm') || 'Delete this? This cannot be undone.')) { confirmed = btn; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 
   // "All" tick box above a list of ticked items.
   document.addEventListener('change', function (e) {

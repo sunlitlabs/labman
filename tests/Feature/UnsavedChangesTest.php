@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Server;
+use App\Npm\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Tests\Support\FakeNpm;
 use Tests\TestCase;
 
 /** Every form that can lose typed or chosen input asks before it is left (README "Unsaved changes"). */
@@ -44,7 +46,7 @@ class UnsavedChangesTest extends TestCase
         $admin = $this->admin();
         $server = Server::create(['name' => 'nas', 'address' => '192.0.2.10']);
 
-        foreach (['/settings', '/settings/access', '/settings/data', '/servers/create', '/servers/'.$server->id.'/edit', '/services/create', '/vault/create', '/links/create', '/users/create'] as $url) {
+        foreach (['/settings', '/settings/access', '/settings/data', '/servers/create', '/servers/'.$server->id.'/edit', '/services/create', '/vault/create', '/links/create', '/users/create', '/zones/create'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk()->assertSee('x-unsaved', false);
         }
     }
@@ -78,5 +80,27 @@ class UnsavedChangesTest extends TestCase
 
         $this->assertSame([], $missing);
         $this->assertStringContainsString('<div x-data x-unsaved="assignments">', File::get(resource_path('views/machine-users/index.blade.php')));
+    }
+
+    public function test_the_time_zone_form_on_the_account_page_is_guarded(): void
+    {
+        $this->actingAs($this->admin())->get(route('account'))->assertOk()
+            ->assertSee('action="'.route('foundation.timezone.update').'" x-data x-unsaved', false)
+            ->assertSee('id="foundation-unsaved-dialog"', false);
+    }
+
+    public function test_the_keep_npm_up_to_date_form_is_guarded(): void
+    {
+        FakeNpm::install();
+        Connection::save(FakeNpm::URL, 'npm@example.com', 'npm-secret', true);
+
+        $this->actingAs($this->admin())->get(route('npm.index'))->assertOk()
+            ->assertSee('action="'.route('npm.auto').'" x-data x-unsaved', false);
+    }
+
+    public function test_the_icon_search_box_is_not_counted_as_input(): void
+    {
+        $this->actingAs($this->admin())->get(route('services.create'))->assertOk()
+            ->assertSee('data-search data-unsaved-ignore>', false);
     }
 }
