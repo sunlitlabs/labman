@@ -23,7 +23,7 @@
     <div class="card">
         <ul class="changes">
             <li><span class="field">Who</span> {{ $run->actor }} <span class="muted">({{ $run->source }})</span></li>
-            <li><span class="field">When</span> {{ $run->created_at->format('Y-m-d H:i:s') }}@if ($run->duration() !== null) · {{ $run->duration() }}s @endif</li>
+            <li><span class="field">When</span> <x-foundation::time :value="$run->created_at" />@if ($run->duration() !== null) · {{ $run->duration() }}s @endif</li>
             <li><span class="field">Servers</span> {{ $run->target_label }}</li>
             @if ($run->script_key)
                 <li><span class="field">Script</span> <span class="mono">{{ $run->script_key }}</span> @if ($run->script_commit) at commit <span class="mono">{{ substr($run->script_commit, 0, 8) }}</span> @endif <span class="muted">(sha256 {{ substr((string) $run->script_sha, 0, 12) }})</span></li>

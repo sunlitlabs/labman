@@ -11,7 +11,7 @@
         @forelse ($connections as $connection)
             <div class="card">
                 <p><strong>{{ $connection->client_name }}</strong></p>
-                <p class="muted">Connected {{ \Illuminate\Support\Carbon::parse($connection->authorized_at)->diffForHumans() }}</p>
+                <p class="muted">Connected <x-when :at="$connection->authorized_at" /></p>
                 <form method="POST" action="{{ route('foundation.connected-apps.destroy', $connection->client_id) }}">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn-danger">Disconnect</button>

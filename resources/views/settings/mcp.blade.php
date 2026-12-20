@@ -46,7 +46,7 @@
                             <td><span class="tag">{{ $token->scope === 'admin' ? 'system' : 'personal' }}</span></td>
                             <td class="mono">{{ $token->token_prefix }}…</td>
                             <td>{{ $token->user?->name }}</td>
-                            <td>{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
+                            <td>@if ($token->last_used_at)<x-when :at="$token->last_used_at" />@else never @endif</td>
                             <td>
                                 <form method="POST" action="{{ route('tokens.destroy', $token) }}">
                                     @csrf @method('DELETE')

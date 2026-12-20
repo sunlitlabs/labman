@@ -90,7 +90,7 @@
         @if ($last)
             <div class="card sync-status" role="status">
                 <h2>Last automatic update <span class="pill pill-{{ $last['ok'] ? 'up' : 'down' }}">{{ $last['ok'] ? 'ok' : 'failed' }}</span></h2>
-                <p class="muted">{{ \Illuminate\Support\Carbon::parse($last['at'])->diffForHumans() }} · {{ $last['applied'] }} proxy host(s) written</p>
+                <p class="muted"><x-when :at="$last['at']" /> · {{ $last['applied'] }} proxy host(s) written</p>
                 <ul class="results">
                     @foreach ($last['results'] as $r)
                         <li class="{{ $r['outcome'] === 'applied' ? 'ok' : 'bad' }}"><strong>{{ $r['title'] }}</strong>: {{ $r['message'] }}</li>

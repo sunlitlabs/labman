@@ -121,7 +121,7 @@
                                         <a class="tile-alt" href="{{ $alt['domain'] ? 'https://'.$alt['domain'].$service->path : $service->scheme.'://'.\App\Support\Hosts::forUrl($alt['address']).':'.$service->effectivePort().$service->path }}" target="_blank" rel="noopener noreferrer" title="{{ $alt['address'] }}"><span class="dot" data-dot="alt:{{ $i }}" data-dot-state="{{ $ad['state'] }}" title="{{ $ad['title'] }}"></span><span class="alt-label">{{ $alt['label'] }}</span> {{ $alt['domain'] ?: $alt['address'] }}</a>
                                     @endforeach
                                 </div>
-                                <span data-pill class="pill pill-{{ $st['state'] }}{{ $st['stale'] && $st['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ $st['checked_at'] ? 'Checked '.$st['checked_at'] : 'Not checked yet' }}">{{ \App\Monitoring\StatusView::label($st['state']) }}</span>
+                                <span data-pill class="pill pill-{{ $st['state'] }}{{ $st['stale'] && $st['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ \App\Monitoring\StatusView::checkedTitle($st['checked_at']) }}">{{ \App\Monitoring\StatusView::label($st['state']) }}</span>
                             </article>
                         @elseif ($entry['kind'] === 'family')
                             @php
@@ -141,7 +141,7 @@
                                                 $short = trim(preg_replace('/^'.preg_quote($entry['name'], '/').'[\s:\-–—·]*/iu', '', $m->name));
                                             @endphp
                                             <a class="fam-member" href="{{ $m->openUrl() ?: '#' }}" target="_blank" rel="noopener noreferrer" data-kind="services" data-id="{{ $m->id }}" data-state="{{ $ms['state'] }}" title="{{ $m->name }}">
-                                                <span data-pill class="pill pill-{{ $ms['state'] }}{{ $ms['stale'] && $ms['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ $ms['checked_at'] ? 'Checked '.$ms['checked_at'] : 'Not checked yet' }}">{{ \App\Monitoring\StatusView::label($ms['state']) }}</span>{{ $short !== '' ? $short : $m->name }}
+                                                <span data-pill class="pill pill-{{ $ms['state'] }}{{ $ms['stale'] && $ms['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ \App\Monitoring\StatusView::checkedTitle($ms['checked_at']) }}">{{ \App\Monitoring\StatusView::label($ms['state']) }}</span>{{ $short !== '' ? $short : $m->name }}
                                             </a>
                                         @endforeach
                                     </div>
@@ -177,7 +177,7 @@
                                         <a class="tile-alt" href="{{ $alt['domain'] ? 'http://'.$alt['domain'] : 'http://'.\App\Support\Hosts::forUrl($alt['address']) }}" target="_blank" rel="noopener noreferrer" title="{{ $alt['address'] }}"><span class="dot" data-dot="alt:{{ $i }}" data-dot-state="{{ $ad['state'] }}" title="{{ $ad['title'] }}"></span><span class="alt-label">{{ $alt['label'] }}</span> {{ $alt['domain'] ?: $alt['address'] }}</a>
                                     @endforeach
                                 </div>
-                                <span data-pill class="pill pill-{{ $st['state'] }}{{ $st['stale'] && $st['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ $st['checked_at'] ? 'Checked '.$st['checked_at'] : 'Not checked yet' }}">{{ \App\Monitoring\StatusView::label($st['state']) }}</span>
+                                <span data-pill class="pill pill-{{ $st['state'] }}{{ $st['stale'] && $st['state'] !== 'off' ? ' is-stale' : '' }}" title="{{ \App\Monitoring\StatusView::checkedTitle($st['checked_at']) }}">{{ \App\Monitoring\StatusView::label($st['state']) }}</span>
                             </article>
                         @else
                             @php $link = $entry['model']; @endphp
