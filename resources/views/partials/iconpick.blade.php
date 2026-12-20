@@ -13,7 +13,7 @@
         <span class="iconpick-caret" aria-hidden="true">▾</span>
     </button>
     <div class="iconpick-panel" hidden>
-        <input type="search" class="iconpick-search" placeholder="Search the icon library…" autocomplete="off" spellcheck="false" aria-label="Search the icon library" data-search>
+        <input type="search" class="iconpick-search" placeholder="Search the icon library…" autocomplete="off" spellcheck="false" aria-label="Search the icon library" data-search data-unsaved-ignore>
         <ul class="iconpick-list" role="listbox" data-list>
             <li><button type="button" role="option" data-value="">Automatic <small>guess from the name{{ $auto ? ': '.$auto : '' }}</small></button></li>
             <li><button type="button" role="option" data-value="none">No icon</button></li>

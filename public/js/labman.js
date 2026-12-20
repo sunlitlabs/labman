@@ -19,6 +19,19 @@
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2600);
   }
 
+  // ---------------------------------------------------------- unsaved changes
+  // The package's guard (partials/unsaved-changes) attaches through Alpine; LabMan has none, so it is done here.
+  // Its script is at the end of <body> and has run by now.
+  var guard = window.FoundationUnsaved;
+  if (guard) {
+    document.querySelectorAll('[x-unsaved]').forEach(function (el) { guard.attach(el, el.getAttribute('x-unsaved')); });
+  }
+  // For edits that fire no input or change event: rows added or removed, a picked icon.
+  function markChanged(el) {
+    var box = guard && el.closest('[x-unsaved]');
+    if (box) guard.attach(box).changed();
+  }
+
   // ---------------------------------------------------------------- clipboard
   // navigator.clipboard only exists in secure contexts (https or localhost), so
   // over plain HTTP we fall back to a hidden textarea + execCommand('copy').
@@ -71,7 +84,7 @@
   });
 
   // A long action (a push to git, a sync) says what it is doing and cannot be double-submitted.
-  document.addEventListener('submit', function (e) {
+  window.addEventListener('submit', function (e) {
     var btn = e.submitter && e.submitter.matches && e.submitter.matches('button[data-busy]') ? e.submitter : null;
     if (!btn || e.defaultPrevented) return;
     var status = document.createElement('p');
@@ -309,6 +322,7 @@
         radio.value = input.value;
         if (rows.querySelectorAll('input[type=radio]').length === 1) radio.checked = true;
       }
+      if (input.value) markChanged(box);
       input.focus();
       input.select();
       return;
@@ -318,6 +332,7 @@
       var row = rm.closest('.listedit-row');
       var list = row.parentNode;
       var wasDefault = row.querySelector('input[type=radio]:checked');
+      if (row.querySelector('input[type=text]').value.trim() !== '') markChanged(list);
       list.removeChild(row);
       if (wasDefault) {
         var first = list.querySelector('input[type=radio]');
@@ -360,6 +375,7 @@
     }
 
     function choose(value) {
+      if (hidden.value !== value) markChanged(box);
       hidden.value = value;
       var auto = box.getAttribute('data-auto');
       toggle.querySelector('[data-label]').textContent = value === 'none' ? 'No icon' : value !== '' ? value : 'Automatic' + (auto ? ' (' + auto + ')' : '');
@@ -444,7 +460,7 @@
 
   // A checkbox that reloads the page with its setting (the wizard's suggestion switch).
   document.querySelectorAll('[data-autosubmit]').forEach(function (box) {
-    box.addEventListener('change', function () { box.form.submit(); });
+    box.addEventListener('change', function () { box.form.requestSubmit(); });
   });
 
   // Ctrl/Cmd+S saves the form on the page.

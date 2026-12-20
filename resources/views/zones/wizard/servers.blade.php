@@ -1,6 +1,6 @@
 @php($next = route('zones.wizard', ['step' => 'proxies']))
 @php($hasSuggestions = $suggestions->filter()->isNotEmpty())
-<form method="POST" action="{{ route('zones.wizard.save', 'servers') }}">
+<form method="POST" action="{{ route('zones.wizard.save', 'servers') }}" x-data x-unsaved>
     @csrf
     <section class="formcard">
         <h2>2. Place the servers</h2>
@@ -36,7 +36,7 @@
     <div class="savebar">
         <button class="primary" type="submit">Save and continue</button>
         @if ($hasSuggestions)<button class="btn" type="submit" name="suggest" value="1">Use the suggestions</button>@endif
-        <a class="btn" href="{{ $next }}">Skip this step</a>
+        <a data-unsaved-discard class="btn" href="{{ $next }}">Skip this step</a>
         <a class="btn" href="{{ route('zones.wizard', ['step' => 'zones']) }}">Back</a>
     </div>
 </form>

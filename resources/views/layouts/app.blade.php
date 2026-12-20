@@ -61,6 +61,7 @@
 </main>
 @stack('dialogs')
 
+@include('partials.unsaved-changes')
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 {{-- Shows times in the viewer's zone and keeps "5 minutes ago" current. After the content, on purpose. --}}
 <x-foundation::time-script :nonce="$cspNonce ?? null" />

@@ -8,7 +8,7 @@
     <h1>AI access (MCP)</h1>
     <p class="muted">Let an AI assistant (Claude, Claude Code or any MCP client) use LabMan.</p>
 
-    <form method="POST" action="{{ route('settings.mcp.update') }}" class="formcard">
+    <form method="POST" action="{{ route('settings.mcp.update') }}" class="formcard" x-data x-unsaved>
         @csrf @method('PUT')
         <h2>What is switched on</h2>
         <label class="check">
@@ -61,7 +61,7 @@
             <p class="muted">No tokens yet.</p>
         @endif
 
-        <form method="POST" action="{{ route('tokens.store') }}" class="grid2 token-form">
+        <form method="POST" action="{{ route('tokens.store') }}" class="grid2 token-form" x-data x-unsaved>
             @csrf
             <div class="field">
                 <label for="token_name">New token name</label>

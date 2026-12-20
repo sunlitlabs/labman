@@ -17,6 +17,7 @@
     event.preventDefault();
     target = document.getElementById(opener.getAttribute('data-new-credential'));
     form.reset();
+    if (window.FoundationUnsaved) window.FoundationUnsaved.saved(form);
     errors.hidden = true;
     var kind = target.getAttribute('data-credential-kind');
     userField.hidden = kind === 'token';
@@ -25,6 +26,14 @@
   });
 
   dialog.querySelector('[data-close]').addEventListener('click', function () { dialog.close(); });
+
+  // Escape closes the dialog: ask first when something was typed.
+  dialog.addEventListener('cancel', function (event) {
+    var guard = window.FoundationUnsaved;
+    if (!guard || !guard.isDirty(form)) return;
+    event.preventDefault();
+    guard.confirm(form).then(function (leave) { if (leave) dialog.close(); });
+  });
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -45,6 +54,8 @@
           if (kind === 'any' || (kind === 'login') === Boolean(saved.username)) select.add(new Option(text, saved.id));
         });
         target.value = String(saved.id);
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.FoundationUnsaved) window.FoundationUnsaved.saved(form);
         dialog.close();
       })
       .catch(function (error) {

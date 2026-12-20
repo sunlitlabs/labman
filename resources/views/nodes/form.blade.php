@@ -7,7 +7,7 @@
 @section('admin')
     <h1>{{ $node->exists ? 'Edit '.$node->name : 'Add node' }}</h1>
 
-    <form method="POST" action="{{ $node->exists ? route('nodes.update', $node) : route('nodes.store') }}">
+    <form method="POST" action="{{ $node->exists ? route('nodes.update', $node) : route('nodes.store') }}" x-data x-unsaved>
         @csrf
         @if ($node->exists) @method('PUT') @endif
 
@@ -50,6 +50,6 @@
             </label>
         </section>
 
-        <p><button class="btn primary" type="submit">{{ $node->exists ? 'Save and send' : 'Add and send' }}</button> <a class="btn" href="{{ route('nodes.index') }}">Cancel</a></p>
+        <p><button class="btn primary" type="submit">{{ $node->exists ? 'Save and send' : 'Add and send' }}</button> <a data-unsaved-discard class="btn" href="{{ route('nodes.index') }}">Cancel</a></p>
     </form>
 @endsection

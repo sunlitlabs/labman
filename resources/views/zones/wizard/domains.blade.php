@@ -1,5 +1,5 @@
 @php($next = route('zones.wizard', ['step' => 'review']))
-<form method="POST" action="{{ route('zones.wizard.save', 'domains') }}">
+<form method="POST" action="{{ route('zones.wizard.save', 'domains') }}" x-data x-unsaved>
     @csrf
     <section class="formcard">
         <h2>4. Domains and certificates</h2>
@@ -42,7 +42,7 @@
     </section>
     <div class="savebar">
         <button class="primary" type="submit">Save and continue</button>
-        <a class="btn" href="{{ $next }}">Skip this step</a>
+        <a data-unsaved-discard class="btn" href="{{ $next }}">Skip this step</a>
         <a class="btn" href="{{ route('zones.wizard', ['step' => 'proxies']) }}">Back</a>
     </div>
 </form>

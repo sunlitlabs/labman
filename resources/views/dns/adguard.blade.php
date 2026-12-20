@@ -51,7 +51,7 @@
         </div>
     @endif
 
-    <form class="card" id="connect" method="POST" action="{{ route('dns.adguard.connect') }}">
+    <form class="card" id="connect" method="POST" action="{{ route('dns.adguard.connect') }}" x-data x-unsaved>
         @csrf
         <h2>{{ $connection ? 'Change connection' : 'Connect' }}</h2>
         <div class="grid2">

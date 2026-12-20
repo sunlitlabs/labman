@@ -7,7 +7,7 @@
 @section('admin')
     <h1>{{ $connection ? 'Edit connection' : 'Connect' }}{{ $zones->count() > 1 ? ' · '.$zone->name : '' }}</h1>
 
-    <form class="card" id="connect" method="POST" action="{{ route('npm.connect', ['zone' => $zone->id]) }}">
+    <form class="card" id="connect" method="POST" action="{{ route('npm.connect', ['zone' => $zone->id]) }}" x-data x-unsaved>
         @csrf
         <div class="grid2">
             <div class="field">
@@ -33,7 +33,7 @@
         </p>
         <div class="savebar">
             <button class="primary" type="submit">Test and save</button>
-            <a class="btn" href="{{ $connection ? route('npm.proxy', $zone) : route('npm.index') }}">Cancel</a>
+            <a data-unsaved-discard class="btn" href="{{ $connection ? route('npm.proxy', $zone) : route('npm.index') }}">Cancel</a>
         </div>
     </form>
 

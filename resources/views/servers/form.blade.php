@@ -6,7 +6,7 @@
     <div class="wide">
         <h1>{{ $server->exists ? 'Edit '.$server->name : 'Add server' }}</h1>
 
-        <form method="POST" action="{{ $server->exists ? route('servers.update', $server) : route('servers.store') }}">
+        <form method="POST" action="{{ $server->exists ? route('servers.update', $server) : route('servers.store') }}" x-data x-unsaved>
             @csrf
             @if ($server->exists) @method('PUT') @endif
 
@@ -119,7 +119,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" href="{{ route('servers.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('servers.index') }}">Cancel</a>
             </div>
         </form>
 

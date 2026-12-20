@@ -8,7 +8,7 @@
     <div class="wide">
         <h1>{{ $user->exists ? 'Edit user' : 'Add user' }}</h1>
 
-        <form class="card" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}">
+        <form class="card" method="POST" action="{{ $user->exists ? route('users.update', $user) : route('users.store') }}" x-data x-unsaved>
             @csrf
             @if ($user->exists) @method('PUT') @endif
 
@@ -50,7 +50,7 @@
             <p class="hint">You cannot demote or disable yourself, or the last active administrator.</p>
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" href="{{ route('users.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('users.index') }}">Cancel</a>
             </div>
         </form>
     </div>
