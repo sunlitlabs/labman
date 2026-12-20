@@ -868,3 +868,11 @@ table.plain th { background: color-mix(in srgb, var(--unknown-bg) 55%, transpare
   .nav a, .btn, button, .card, .formcard, .rows, table.plain, .stats > div, .update-card, .acard { transition: none; }
   .nav a:hover, .stats > div:hover, .update-card:hover, .acard:hover { transform: none; }
 }
+
+/* Times. The package hides its screen-reader copy of the exact time with a style attribute, which our CSP blocks. */
+[data-foundation-exact] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; user-select: none; }
+.when { cursor: help; }
+.when-exact { display: none; }
+.when:focus .when-exact { display: inline; }
+a.who-name { color: inherit; text-decoration: none; }
+.update-versions .when, .update-versions .when span { color: var(--muted); font-weight: 400; }

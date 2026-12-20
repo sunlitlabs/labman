@@ -20,7 +20,7 @@
                                 <tr>
                                     <td>{{ $token->name }}</td>
                                     <td class="mono">{{ $token->token_prefix }}…</td>
-                                    <td>{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
+                                    <td>@if ($token->last_used_at)<x-when :at="$token->last_used_at" />@else never @endif</td>
                                     <td>
                                         <form method="POST" action="{{ route('ai.tokens.destroy', $token) }}">
                                             @csrf @method('DELETE')

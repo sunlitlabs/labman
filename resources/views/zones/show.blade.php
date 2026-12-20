@@ -126,7 +126,7 @@
                     <span class="nm">{{ $entry->applied }} applied{{ $entry->failed ? ', '.$entry->failed.' failed' : '' }}</span>
                     <small>{{ ['preview' => 'from a preview', 'import' => 'import into LabMan', 'guided' => 'guided sync', 'automatic' => 'automatic update'][$entry->source] ?? $entry->source }}{{ $entry->who ? ' by '.$entry->who : '' }}</small>
                 </div>
-                <div class="cell"><small title="{{ $entry->created_at->toDayDateTimeString() }}">{{ $entry->created_at->diffForHumans() }}</small></div>
+                <div class="cell"><small><x-when :at="$entry->created_at" /></small></div>
                 <div class="cell">
                     <details><summary class="muted">Details</summary>
                         <ul class="results">

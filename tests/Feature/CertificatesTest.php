@@ -479,6 +479,19 @@ class CertificatesTest extends TestCase
         $this->assertSame(1, $report['counts']['expired']);
     }
 
+    public function test_an_expiry_date_that_cannot_be_read_does_not_lose_the_certificate_report(): void
+    {
+        $this->cert(1, ['*.home.example.com']);
+        $this->npm->certificates[0]['expires_on'] = 'Invalid date';
+        $wiki = $this->service('Wiki');
+        $wiki->update(['npm_host_id' => $this->npm->addHost(['domain_names' => ['wiki.home.example.com'], 'forward_host' => '192.0.2.50', 'forward_port' => 80, 'certificate_id' => 1])]);
+
+        $row = $this->sync()->certificateReport()['rows'][0];
+
+        $this->assertSame('ok', $row['state']);
+        $this->assertSame('Covered until an unknown date.', $row['detail']);
+    }
+
     // ------------------------------------------------------------------------- screens and YAML
 
     public function test_the_zone_form_saves_the_policy_and_rejects_a_cdn_zone_that_asks_for_lets_encrypt(): void

@@ -52,7 +52,7 @@
                     @else
                         <span class="pill pill-up">connected</span> <small>NPM {{ $st['version'] }} · {{ $st['hosts'] }} host(s)</small>
                     @endif
-                    @if ($st)<small class="muted" title="{{ \Illuminate\Support\Carbon::parse($st['checked_at'])->toDayDateTimeString() }}">checked {{ \Illuminate\Support\Carbon::parse($st['checked_at'])->diffForHumans() }}</small>@endif
+                    @if ($st)<small class="muted">checked <x-when :at="$st['checked_at']" /></small>@endif
                 </p>
 
                 <p class="zone-line">
