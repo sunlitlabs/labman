@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,6 +20,8 @@ class ScriptNonce
     {
         $nonce = Str::random(32);
         View::share('cspNonce', $nonce);
+        // Package pages render their components without LabMan's views, and take the nonce from here.
+        Vite::useCspNonce($nonce);
 
         $response = $next($request);
 
