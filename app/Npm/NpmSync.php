@@ -771,7 +771,7 @@ final class NpmSync
                             Certificates::expiring($cert) => 'expiring',
                             default => 'ok',
                         };
-                        $row['detail'] = $problems ? implode(' ', $problems) : 'Covered until '.($cert['expires_on'] ? \Sunlit\Foundation\Support\Time::date($cert['expires_on']) : 'an unknown date').'.';
+                        $row['detail'] = $problems ? implode(' ', $problems) : 'Covered until '.(Certificates::daysLeft($cert) === null ? 'an unknown date' : \Sunlit\Foundation\Support\Time::date($cert['expires_on'])).'.';
                     }
                 }
 
