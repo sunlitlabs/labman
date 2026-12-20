@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Npm\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeNpm;
 use Tests\TestCase;
 
 class UnsavedChangesTest extends TestCase
@@ -26,6 +28,21 @@ class UnsavedChangesTest extends TestCase
         foreach (['servers.create', 'services.create', 'links.create', 'zones.create', 'users.create', 'vault.create', 'settings.index'] as $route) {
             $this->get(route($route))->assertOk()->assertSee('<form x-unsaved', false);
         }
+    }
+
+    public function test_the_keep_npm_up_to_date_form_is_guarded(): void
+    {
+        FakeNpm::install();
+        Connection::save(FakeNpm::URL, 'npm@example.com', 'npm-secret', true);
+
+        $this->actingAs($this->admin())->get(route('npm.index'))->assertOk()
+            ->assertSee('<form x-unsaved class="formcard" method="POST" action="'.route('npm.auto').'"', false);
+    }
+
+    public function test_the_icon_search_box_is_not_counted_as_input(): void
+    {
+        $this->actingAs($this->admin())->get(route('services.create'))->assertOk()
+            ->assertSee('data-search data-unsaved-ignore>', false);
     }
 
     public function test_cancel_discards_without_asking(): void
