@@ -1,5 +1,5 @@
 @php($next = route('zones.wizard', ['step' => 'servers']))
-<form method="POST" action="{{ route('zones.wizard.save', 'zones') }}">
+<form x-unsaved method="POST" action="{{ route('zones.wizard.save', 'zones') }}">
     @csrf
     <section class="formcard">
         <h2>1. Name the zones</h2>

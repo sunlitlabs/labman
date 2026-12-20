@@ -26,6 +26,18 @@
 
   dialog.querySelector('[data-close]').addEventListener('click', function () { dialog.close(); });
 
+  // Cancel throws the entry away on purpose; Escape asks first when something was typed.
+  var unsaved = window.FoundationUnsaved;
+  dialog.addEventListener('close', function () {
+    form.reset();
+    if (unsaved) unsaved.saved(form);
+  });
+  dialog.addEventListener('cancel', function (event) {
+    if (!unsaved || !unsaved.isDirty(form)) return;
+    event.preventDefault();
+    unsaved.confirm(form).then(function (leave) { if (leave) dialog.close(); });
+  });
+
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     var button = form.querySelector('[type=submit]');
@@ -45,6 +57,7 @@
           if (kind === 'any' || (kind === 'login') === Boolean(saved.username)) select.add(new Option(text, saved.id));
         });
         target.value = String(saved.id);
+        target.dispatchEvent(new Event('change', { bubbles: true }));
         dialog.close();
       })
       .catch(function (error) {

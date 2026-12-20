@@ -37,7 +37,7 @@
                     <p class="{{ $c['severity'] === 'resolved' ? 'muted' : 'warn' }}">{{ $c['message'] }}</p>
 
                     @if (in_array($c['kind'], ['domain', 'name'], true))
-                        <form class="inline-form" method="POST" action="{{ route('dns.owner') }}">
+                        <form x-unsaved class="inline-form" method="POST" action="{{ route('dns.owner') }}">
                             @csrf
                             <input type="hidden" name="kind" value="{{ $c['kind'] }}">
                             <input type="hidden" name="key" value="{{ $c['key'] }}">

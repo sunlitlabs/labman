@@ -13,7 +13,7 @@
         <a href="{{ route('npm.all', ['mode' => $isImport ? 'push' : 'import']) }}">Switch to {{ $isImport ? 'push' : 'import' }}</a>
     </p>
 
-    <form method="POST" action="{{ route('npm.all.apply') }}">
+    <form x-unsaved method="POST" action="{{ route('npm.all.apply') }}">
         @csrf
         <input type="hidden" name="mode" value="{{ $mode }}">
 

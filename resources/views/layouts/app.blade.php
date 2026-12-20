@@ -60,6 +60,7 @@
     @yield('content')
 </main>
 @stack('dialogs')
+@include('partials.unsaved')
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>

@@ -312,7 +312,8 @@ Three kinds of visitor: **guest**, **user**, **admin**. For each of the four scr
 - Everything an admin types is validated: hosts/IPs (IPv6 allowed), ports 1-65535, paths start with `/`, domains are host names, and the SSH user may only contain letters, digits, `_`, `.` and `-` and must not start with `-`. The SSH command is built only from those stored fields, so a pasted command cannot smuggle options or shell syntax.
 - **Admins can make the server connect to any address they enter.** Health checks connect only to addresses stored by admins, but that includes internal ones, and failure details (such as `connection refused`) are shown to everyone who may see the page. Treat the admin role as trusted, and consider who you give the Services/Servers screens to.
 - **MCP tokens are powerful.** An `admin` token can change servers, services, settings (including who can see what), users and your NPM proxy hosts. Treat it like an admin password: create one per client, prefer `read` scope when that is enough, revoke it under Settings when done, and put LabMan behind HTTPS before using tokens over a network (a bearer token sent over plain HTTP can be sniffed). Switch off what you do not use under **Settings > AI access**.
-- **Script runs are the most powerful thing here.** An admin (or an admin MCP token) can run scripts as the run user (and with sudo) on your real hosts, and anyone who can push to the scripts repository changes what those scripts do. Every run needs an explicit confirmation, host limits and variables are validated, and ead tokens cannot run anything, but you are still handing out the ability to run your automation: use a dedicated, limited Semaphore user and keep admin MCP tokens few.
+- **Script runs are the most powerful thing here.** An admin (or an admin MCP token) can run scripts as the run user (and with sudo) on your real hosts, and anyone who can push to the scripts repository changes what those scripts do. Every run needs an explicit confirmation, host limits and variables are validated, and 
+ead tokens cannot run anything, but you are still handing out the ability to run your automation: use a dedicated, limited Semaphore user and keep admin MCP tokens few.
 - The NPM login in LabMan is encrypted at rest with the application key. Anyone who can read both the database and `/data/app.key` can decrypt it, so protect and back up the volume accordingly, and give LabMan its own NPM user.
 - The container runs as an unprivileged user (uid 10001); the only writable location is `/data`.
 
@@ -338,6 +339,14 @@ The image is built on **FrankenPHP** (Caddy + PHP in one binary): a single small
 ### Dependencies
 
 Runtime: `laravel/framework` (the application framework; its bundled HTTP client does the HTTP checks and talks to NPM) and `symfony/yaml` (reading and writing the YAML config). The MCP server uses `laravel/mcp` and `laravel/passport` (OAuth sign-in), through `sunlitlabs/foundation`, which also provides invitations (and pulls in `laravel/sanctum`, unused here). Development only: `phpunit/phpunit` (tests) and `mockery/mockery` (needed by Laravel's console test helpers). No front-end packages, no starter kit, no admin framework.
+
+## Unsaved changes
+
+A form that can lose input asks before you leave it: add `x-unsaved` to the `<form>` (or to a wrapper, when its
+fields sit outside it). Fields that lose nothing get `data-unsaved-ignore`, Cancel links `data-unsaved-discard`, and
+buttons that submit another form over unsaved input `data-unsaved-confirm`. The guard is sunlitlabs/foundation's;
+`labman.js` attaches it because there is no Alpine here, and `partials/unsaved.blade.php` gives its script the CSP
+nonce. A script that changes a guarded value without an input event has to call `markChanged()`.
 
 ## Development and tests
 

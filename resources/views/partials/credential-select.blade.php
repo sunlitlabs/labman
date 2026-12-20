@@ -12,7 +12,7 @@
             @endif
         @endforeach
     </select>
-    <a class="btn" href="{{ route('vault.create') }}" data-new-credential="{{ $id }}" title="Add credential">+ New</a>
+    <a class="btn" href="{{ route('vault.create') }}" data-new-credential="{{ $id }}" data-unsaved-ignore title="Add credential">+ New</a>
 </div>
 
 @once
@@ -21,7 +21,7 @@
     @endpush
     @push('dialogs')
         <dialog class="modal" id="credential-dialog" aria-labelledby="credential-dialog-title">
-            <form method="POST" action="{{ route('vault.store') }}">
+            <form x-unsaved method="POST" action="{{ route('vault.store') }}">
                 @csrf
                 <h2 id="credential-dialog-title">Add credential</h2>
                 <div class="errors" role="alert" hidden></div>

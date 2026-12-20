@@ -7,6 +7,18 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {}); });
   }
 
+  // Forms marked x-unsaved warn before their input is lost. Foundation's guard attaches through Alpine, which
+  // LabMan does not have, so attach it here (its script sits above this deferred one in the page).
+  var unsaved = window.FoundationUnsaved;
+  if (unsaved) {
+    document.querySelectorAll('[x-unsaved]').forEach(function (el) { unsaved.attach(el, el.getAttribute('x-unsaved')); });
+  }
+  // For changes that raise no input event: a removed row, a value set by script.
+  function markChanged(node) {
+    var scope = unsaved && node.closest('[x-unsaved]');
+    if (scope) unsaved.attach(scope).changed();
+  }
+
   var body = document.body;
   var toastEl = document.getElementById('toast');
   var toastTimer = null;
@@ -317,6 +329,7 @@
     if (rm) {
       var row = rm.closest('.listedit-row');
       var list = row.parentNode;
+      markChanged(list);
       var wasDefault = row.querySelector('input[type=radio]:checked');
       list.removeChild(row);
       if (wasDefault) {
@@ -360,6 +373,7 @@
     }
 
     function choose(value) {
+      if (hidden.value !== value) markChanged(box);
       hidden.value = value;
       var auto = box.getAttribute('data-auto');
       toggle.querySelector('[data-label]').textContent = value === 'none' ? 'No icon' : value !== '' ? value : 'Automatic' + (auto ? ' (' + auto + ')' : '');
@@ -444,7 +458,7 @@
 
   // A checkbox that reloads the page with its setting (the wizard's suggestion switch).
   document.querySelectorAll('[data-autosubmit]').forEach(function (box) {
-    box.addEventListener('change', function () { box.form.submit(); });
+    box.addEventListener('change', function () { box.form.requestSubmit(); });
   });
 
   // Ctrl/Cmd+S saves the form on the page.

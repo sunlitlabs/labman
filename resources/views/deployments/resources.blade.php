@@ -30,7 +30,7 @@
             </p>
 
             @if ($r['state'] === 'unlinked')
-                <form method="POST" action="{{ route('coolify.resource', $r['uuid']) }}" class="actions">
+                <form x-unsaved method="POST" action="{{ route('coolify.resource', $r['uuid']) }}" class="actions">
                     @csrf
                     <select name="service_id" aria-label="Service to link to {{ $r['name'] }}">
                         <option value="">Link to a service…</option>
@@ -42,7 +42,7 @@
                 </form>
                 <details>
                     <summary>Add to LabMan as a new service</summary>
-                    <form method="POST" action="{{ route('coolify.resource', $r['uuid']) }}">
+                    <form x-unsaved method="POST" action="{{ route('coolify.resource', $r['uuid']) }}">
                         @csrf
                         <label>Name <input type="text" name="name" value="{{ $r['name'] }}" required></label>
                         <label>Server

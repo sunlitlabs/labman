@@ -868,3 +868,10 @@ table.plain th { background: color-mix(in srgb, var(--unknown-bg) 55%, transpare
   .nav a, .btn, button, .card, .formcard, .rows, table.plain, .stats > div, .update-card, .acard { transition: none; }
   .nav a:hover, .stats > div:hover, .update-card:hover, .acard:hover { transform: none; }
 }
+
+/* Foundation's "Unsaved changes" dialog. Its classes are Tailwind's, which LabMan does not build. */
+#foundation-unsaved-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--fg); padding: 18px 20px; }
+#foundation-unsaved-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+#foundation-unsaved-dialog h2 { margin-top: 0; }
+#foundation-unsaved-dialog form > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#foundation-unsaved-dialog button { min-height: 44px; }

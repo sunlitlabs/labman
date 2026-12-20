@@ -1,6 +1,6 @@
 @php($next = route('zones.wizard', ['step' => 'proxies']))
 @php($hasSuggestions = $suggestions->filter()->isNotEmpty())
-<form method="POST" action="{{ route('zones.wizard.save', 'servers') }}">
+<form x-unsaved method="POST" action="{{ route('zones.wizard.save', 'servers') }}">
     @csrf
     <section class="formcard">
         <h2>2. Place the servers</h2>

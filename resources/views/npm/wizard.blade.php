@@ -58,7 +58,7 @@
             <a href="{{ route('npm.index', $zp ?? []) }}">Back to Nginx Proxy Manager</a>
         </div>
     @else
-        <form method="POST" action="{{ route('npm.wizard.apply', $zp ?? []) }}">
+        <form x-unsaved method="POST" action="{{ route('npm.wizard.apply', $zp ?? []) }}">
             @csrf
 
             @foreach ($sections as $kind => [$heading, $explain])

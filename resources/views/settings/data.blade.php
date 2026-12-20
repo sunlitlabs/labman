@@ -21,7 +21,7 @@
         </form>
     </div>
 
-    <form class="formcard" method="POST" action="{{ route('settings.import') }}" enctype="multipart/form-data">
+    <form x-unsaved class="formcard" method="POST" action="{{ route('settings.import') }}" enctype="multipart/form-data">
         @csrf
         <h2>Import</h2>
         <p class="sub">Paste YAML or choose a file. If anything in it is wrong, nothing is imported and every problem is listed.</p>

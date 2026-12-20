@@ -1,5 +1,5 @@
 @php($next = route('zones.wizard', ['step' => 'review']))
-<form method="POST" action="{{ route('zones.wizard.save', 'domains') }}">
+<form x-unsaved method="POST" action="{{ route('zones.wizard.save', 'domains') }}">
     @csrf
     <section class="formcard">
         <h2>4. Domains and certificates</h2>

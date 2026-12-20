@@ -75,7 +75,7 @@
     @endif
 
     @if ($zone->is_default)
-    <form class="formcard" method="POST" action="{{ route('npm.domains') }}">
+    <form x-unsaved class="formcard" method="POST" action="{{ route('npm.domains') }}">
         @csrf @method('PUT')
         <h2>Domains and certificates</h2>
         <p class="sub">

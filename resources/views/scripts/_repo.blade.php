@@ -25,7 +25,7 @@
 
     <details @if (! $repo || $errors->has('repo_url')) open @endif>
         <summary>{{ $repo ? 'Change the repository' : 'Connect the scripts repository' }}</summary>
-        <form class="formcard" method="POST" action="{{ route('scripts.connect') }}">
+        <form x-unsaved class="formcard" method="POST" action="{{ route('scripts.connect') }}">
             @csrf
             <div class="field">
                 <label for="repo_url">Repository address</label>

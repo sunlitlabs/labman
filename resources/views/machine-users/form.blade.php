@@ -19,7 +19,7 @@
             <div class="errors" role="alert"><ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
         @endif
 
-        <form method="POST" action="{{ $user->exists ? route('machine-users.update', $user) : route('machine-users.store') }}">
+        <form x-unsaved method="POST" action="{{ $user->exists ? route('machine-users.update', $user) : route('machine-users.store') }}">
             @csrf
             @if ($user->exists) @method('PUT') @endif
 
@@ -78,7 +78,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" href="{{ route('machine-users.index') }}">Cancel</a>
+                <a class="btn" data-unsaved-discard href="{{ route('machine-users.index') }}">Cancel</a>
             </div>
         </form>
     </div>

@@ -68,7 +68,7 @@
                 </div>
                 <div class="cell actions">
                     @if ($others->isNotEmpty())
-                        <form method="POST" action="{{ route('zones.assign') }}" class="inline-form">
+                        <form x-unsaved method="POST" action="{{ route('zones.assign') }}" class="inline-form">
                             @csrf
                             <input type="hidden" name="server_id" value="{{ $s->id }}">
                             <label class="sr-only" for="move-{{ $s->id }}">Move {{ $s->name }} to</label>

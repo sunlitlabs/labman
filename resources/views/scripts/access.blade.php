@@ -45,7 +45,7 @@
     <script src="{{ asset('js/sshcheck.js') }}" defer></script>
 @endpush
 
-        <form method="POST" action="{{ route('settings.update') }}">
+        <form x-unsaved method="POST" action="{{ route('settings.update') }}">
         @csrf @method('PUT')
         <input type="hidden" name="section" value="ssh">
 
