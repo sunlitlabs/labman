@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a5631d08db4dd05f120b8242b5ac9987",
+    "content-hash": "a018b1c02cd6083ba9ba02d5387b0497",
     "packages": [
         {
             "name": "brick/math",
@@ -4117,16 +4117,16 @@
         },
         {
             "name": "sunlitlabs/foundation",
-            "version": "v1.37.0",
+            "version": "v1.38.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sunlitlabs/foundation.git",
-                "reference": "73c4cf75c08e436222c2c71ee05be90a75030630"
+                "reference": "bb7e7823b2b2ff6d93b652889ba74bb11d7a5fb1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/73c4cf75c08e436222c2c71ee05be90a75030630",
-                "reference": "73c4cf75c08e436222c2c71ee05be90a75030630",
+                "url": "https://api.github.com/repos/sunlitlabs/foundation/zipball/bb7e7823b2b2ff6d93b652889ba74bb11d7a5fb1",
+                "reference": "bb7e7823b2b2ff6d93b652889ba74bb11d7a5fb1",
                 "shasum": ""
             },
             "require": {
@@ -4193,10 +4193,10 @@
                 "oauth"
             ],
             "support": {
-                "source": "https://github.com/sunlitlabs/foundation/tree/v1.37.0",
+                "source": "https://github.com/sunlitlabs/foundation/tree/v1.38.0",
                 "issues": "https://github.com/sunlitlabs/foundation/issues"
             },
-            "time": "2026-12-20T03:21:14+00:00"
+            "time": "2026-12-20T15:04:31+00:00"
         },
         {
             "name": "symfony/clock",
