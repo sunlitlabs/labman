@@ -9,7 +9,7 @@
     <div class="wide">
         <h1>{{ $zone->exists ? 'Edit '.$zone->name : 'Add zone' }}</h1>
 
-        <form method="POST" action="{{ $zone->exists ? route('zones.update', $zone) : route('zones.store') }}">
+        <form method="POST" action="{{ $zone->exists ? route('zones.update', $zone) : route('zones.store') }}" x-data x-unsaved>
             @csrf
             @if ($zone->exists) @method('PUT') @endif
 
@@ -188,7 +188,7 @@
 
             <div class="savebar">
                 <button class="primary" type="submit">Save</button>
-                <a class="btn" href="{{ route('zones.index') }}">Cancel</a>
+                <a data-unsaved-discard class="btn" href="{{ route('zones.index') }}">Cancel</a>
             </div>
         </form>
 

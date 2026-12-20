@@ -64,7 +64,7 @@
                     <span class="pill pill-{{ $health }}">{{ \App\Monitoring\StatusView::label($health) }}</span>
                 </p>
             @endforeach
-            <form method="POST" action="{{ route('deployments.service', $app) }}">
+            <form method="POST" action="{{ route('deployments.service', $app) }}" x-data x-unsaved>
                 @csrf @method('PUT')
                 <div class="field">
                     <label for="service_id">Linked service</label>
@@ -82,7 +82,7 @@
         <section class="formcard">
             <h2>How it deploys</h2>
             <p class="sub">Changing the branch puts the app back into manual mode. An app that deploys LabMan itself is best left manual.</p>
-            <form method="POST" action="{{ route('deployments.update', $app) }}">
+            <form method="POST" action="{{ route('deployments.update', $app) }}" x-data x-unsaved>
                 @csrf @method('PUT')
                 <div class="field">
                     <label for="mode">Mode</label>

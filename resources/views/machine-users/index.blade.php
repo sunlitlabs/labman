@@ -27,16 +27,17 @@
         @if ($servers->isEmpty())
             <div class="card empty">Add a server first, under Servers.</div>
         @else
+            <div x-data x-unsaved="assignments">
             <div class="matrix-wrap">
                 <table class="matrix">
                     <thead>
                         <tr>
-                            <th><label class="check"><input type="checkbox" data-pick-all checked> All servers</label></th>
+                            <th><label class="check"><input type="checkbox" data-pick-all data-unsaved-ignore checked> All servers</label></th>
                             @foreach ($servers as $s)
                                 @php($st = $states[$s->id])
                                 @php($scan = $scans[$s->id])
                                 <th>
-                                    <label class="check"><input type="checkbox" form="preview" name="servers[]" value="{{ $s->id }}" checked data-pick data-name="{{ $s->name }}" data-scan-url="{{ route('machine-users.scan', $s) }}"> <a href="{{ route('machine-users.machine', $s) }}">{{ $s->name }}</a></label>
+                                    <label class="check"><input type="checkbox" form="preview" name="servers[]" value="{{ $s->id }}" checked data-pick data-unsaved-ignore data-name="{{ $s->name }}" data-scan-url="{{ route('machine-users.scan', $s) }}"> <a href="{{ route('machine-users.machine', $s) }}">{{ $s->name }}</a></label>
                                     @if ($st['state'] === 'current') <span class="pill pill-up">up to date</span>
                                     @elseif ($st['state'] === 'failed') <span class="pill pill-degraded">not up to date</span> <span class="scan-state muted">last attempt failed <x-when :at="$st['at']" /></span>
                                     @elseif ($st['state'] === 'pending') <span class="pill pill-degraded">changes to apply</span>
@@ -119,6 +120,7 @@
                 @foreach ($servers as $s) <input type="hidden" name="machines[]" value="{{ $s->id }}"> @endforeach
                 @if ($users->isNotEmpty()) <button class="btn btn-primary" type="submit">Save who is where</button> @endif
             </form>
+            </div>
 
             @foreach ($users as $u)
                 <form id="forget-{{ $u->id }}" method="POST" action="{{ route('machine-users.forget', $u) }}">@csrf</form>
